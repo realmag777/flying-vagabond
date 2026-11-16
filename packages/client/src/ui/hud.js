@@ -43,7 +43,9 @@ export class Hud {
     this._tape(c, w - 100 * scale, h / 2, 84 * scale, 300 * scale, altitude, this.metric ? 50 : 100, this.metric ? 'М' : 'ФУТЫ', false, false);
     this._vsi(c, w - 12 * scale, h / 2, 300 * scale, vs, this.metric ? 10 : 2000, scale);
     this._heading(c, w / 2, 20 * scale, 360 * scale, heading, scale);
-    this._attitude(c, w / 2, h - 96 * scale, 70 * scale, s.pitch, s.roll, s.beta);
+    // flow angles mean nothing while standing still: show them as zero below taxi speed
+    const moving = s.tas > 8;
+    this._attitude(c, w / 2, h - 96 * scale, 70 * scale, s.pitch, s.roll, moving ? s.beta : 0);
     this._panel(c, 20 * scale, h - 150 * scale, s, info, scale);
 
     // text read-outs under the tapes
@@ -293,8 +295,9 @@ export class Hud {
     bar(1, 'ОБОРОТЫ', s.rpm / 2700, `${Math.round(s.rpm / 10) * 10}`, s.rpm > 2700 ? '#e0563c' : '#6fb6d0');
     bar(2, 'ЗАКРЫЛКИ', s.controls.flapsDeg / 30, `${Math.round(s.controls.flapsDeg)}°`, '#d0b46f');
     // angle of attack with the stall zone
-    const aoa = Math.max(0, Math.min(1, (s.alpha / DEG + 2) / 20));
-    bar(3, 'УГОЛ АТАКИ', aoa, `${(s.alpha / DEG).toFixed(0)}°`, s.stallWarning ? '#e0563c' : aoa > 0.6 ? '#e0b03c' : '#6fd08c');
+    const alpha = s.tas > 8 ? s.alpha : 0;
+    const aoa = Math.max(0, Math.min(1, (alpha / DEG + 2) / 20));
+    bar(3, 'УГОЛ АТАКИ', aoa, `${(alpha / DEG).toFixed(0)}°`, s.stallWarning ? '#e0563c' : aoa > 0.6 ? '#e0b03c' : '#6fd08c');
     // trim: centred marker
     c.fillStyle = 'rgba(255,255,255,0.85)';
     c.fillText('ТРИММЕР', x + 10 * scale, row(4));

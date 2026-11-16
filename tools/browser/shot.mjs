@@ -50,6 +50,14 @@ if (scenario === 'views') {
   await page.waitForTimeout(900);
   await shot('final-chase');
 }
+if (scenario === 'panel') {
+  await page.keyboard.press('F2');
+  for (const tab of ['realism', 'aircraft', 'flight', 'telemetry', 'controls', 'weather']) {
+    await page.click('#fv-tab-' + tab);
+    await page.waitForTimeout(tab === 'telemetry' ? 2500 : 400);
+    await shot('panel-' + tab);
+  }
+}
 const info = await page.evaluate(() => ({
   stats: window.__fv.game.stats,
   timings: window.__fv.timings,

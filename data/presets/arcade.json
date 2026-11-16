@@ -1,0 +1,25 @@
+{
+  "id": "arcade",
+  "name": "Аркада",
+  "realism": 0,
+  "assists": {
+    "autoCoordination": 1,
+    "pitchDamper": 1,
+    "rollDamper": 1,
+    "wingLeveler": 1,
+    "alphaLimiter": 1,
+    "autoTrim": 1,
+    "groundAssist": 1
+  },
+  "sim": {
+    "propEffects": 0,
+    "turbulence": 0,
+    "damageTolerance": 4,
+    "asymmetricStall": false,
+    "stallHysteresis": false
+  },
+  "input": {
+    "sensitivity": 0.7,
+    "expo": 0.5
+  }
+}

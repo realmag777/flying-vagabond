@@ -1,9 +1,25 @@
 {
   "id": "realistic",
-  "name": "Realistic",
-  "propEffects": 1,
-  "turbulence": 0,
-  "damageTolerance": 1,
-  "asymmetricStall": true,
-  "stallHysteresis": true
+  "name": "Реалистичный",
+  "realism": 75,
+  "assists": {
+    "autoCoordination": 0.25,
+    "pitchDamper": 0.15,
+    "rollDamper": 0.15,
+    "wingLeveler": 0,
+    "alphaLimiter": 0,
+    "autoTrim": 0,
+    "groundAssist": 0.2
+  },
+  "sim": {
+    "propEffects": 0.85,
+    "turbulence": 0.25,
+    "damageTolerance": 1.3,
+    "asymmetricStall": true,
+    "stallHysteresis": true
+  },
+  "input": {
+    "sensitivity": 1,
+    "expo": 0.35
+  }
 }

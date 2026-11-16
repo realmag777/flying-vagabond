@@ -1,0 +1,25 @@
+{
+  "id": "hardcore",
+  "name": "Хардкор",
+  "realism": 100,
+  "assists": {
+    "autoCoordination": 0,
+    "pitchDamper": 0,
+    "rollDamper": 0,
+    "wingLeveler": 0,
+    "alphaLimiter": 0,
+    "autoTrim": 0,
+    "groundAssist": 0
+  },
+  "sim": {
+    "propEffects": 1,
+    "turbulence": 0.5,
+    "damageTolerance": 1,
+    "asymmetricStall": true,
+    "stallHysteresis": true
+  },
+  "input": {
+    "sensitivity": 1,
+    "expo": 0.25
+  }
+}

@@ -12,11 +12,12 @@ export function loadData() {
     aircraft: readJson('data/aircraft/trainer.json'),
     surfaces: readJson('data/surfaces.json'),
     airfield: readJson('data/airfields/home.json'),
-    realistic: readJson('data/presets/realistic.json'),
+    presets: ['arcade', 'easy', 'realistic', 'hardcore'].map((id) => readJson(`data/presets/${id}.json`)),
   };
 }
 
-// A ready simulation on the flat home airfield with the realistic preset.
+// A ready simulation on the flat home airfield: the bare core, no assists, calm air
+// (the same as realism 100 without turbulence).
 export function createSim(overrides = {}) {
   const data = loadData();
   const aircraft = overrides.aircraft ?? data.aircraft;
@@ -25,7 +26,7 @@ export function createSim(overrides = {}) {
     aircraft,
     surfaces: makeSurfaceTable(data.surfaces),
     world: createFlatWorld(airfield),
-    config: { ...data.realistic, ...(overrides.config || {}) },
+    config: { ...(overrides.config || {}) },
     seed: overrides.seed ?? 1,
   });
 }

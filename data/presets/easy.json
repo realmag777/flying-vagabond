@@ -1,0 +1,25 @@
+{
+  "id": "easy",
+  "name": "Лёгкий",
+  "realism": 35,
+  "assists": {
+    "autoCoordination": 1,
+    "pitchDamper": 0.6,
+    "rollDamper": 0.6,
+    "wingLeveler": 0.5,
+    "alphaLimiter": 1,
+    "autoTrim": 1,
+    "groundAssist": 0.8
+  },
+  "sim": {
+    "propEffects": 0.3,
+    "turbulence": 0.1,
+    "damageTolerance": 2.5,
+    "asymmetricStall": false,
+    "stallHysteresis": false
+  },
+  "input": {
+    "sensitivity": 0.8,
+    "expo": 0.45
+  }
+}

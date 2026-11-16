@@ -208,7 +208,7 @@ export function createClouds() {
   const material = new THREE.ShaderMaterial({
     uniforms: commonUniforms({
       uNoise: { value: noiseTexture() },
-      uCoverage: { value: 0.45 },
+      uCoverage: { value: 0.42 },
       uWind: { value: new THREE.Vector2(6, 2) }, // m/s, east and north
       uCenter: { value: new THREE.Vector2() },
     }),
@@ -236,14 +236,15 @@ export function createClouds() {
         float big = texture2D(uNoise, q * 0.000045).r;
         float mid = texture2D(uNoise, q * 0.00021 + 0.3).g;
         float fine = texture2D(uNoise, q * 0.0011 + 0.7).b;
-        return big * 0.62 + mid * 0.28 + fine * 0.1;
+        // the sum of noises is bunched around 0.5: stretch it so that clouds get solid bodies
+        return clamp((big * 0.62 + mid * 0.28 + fine * 0.1 - 0.5) * 2.3 + 0.5, 0.0, 1.0);
       }
       void main() {
         vec2 p = vWorld.xz;
         float d = density(p);
         float threshold = 1.0 - uCoverage;
         // the upper sheet is a little smaller than the base: gives the layer some body
-        float a = smoothstep(threshold - 0.02 + vLayer * 0.03, threshold + 0.1 + vLayer * 0.03, d);
+        float a = smoothstep(threshold - 0.03 + vLayer * 0.05, threshold + 0.14 + vLayer * 0.05, d);
         if (a < 0.01) discard;
         // light: compare with the density a step towards the sun
         float lit = density(p + uSunDir.xz * 420.0);

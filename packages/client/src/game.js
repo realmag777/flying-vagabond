@@ -2,7 +2,8 @@
 // frame loop. Physics advances in fixed steps; the picture is interpolated between two physics states.
 
 import * as THREE from 'three';
-import { FlightSim, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
+import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
+import { Recorder } from './recorder.js';
 import { TerrainWorld } from './world/terrain-world.js';
 import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds } from './render/environment.js';
@@ -38,6 +39,8 @@ export class Game {
     this.lastFrame = 0;
     this.frameId = 0;
     this.listeners = { frame: [], step: [], reset: [] };
+    this.realism = Number(localStorage.getItem('fv.realism') ?? 35);
+    this.settings = null; // resolved assist, core and input settings
     this.stats = { fps: 0, frameMs: 0, physicsMs: 0, renderMs: 0, drawCalls: 0, triangles: 0, steps: 0, pixelRatio: 1, memoryMB: 0, chunks: 0 };
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
@@ -87,9 +90,11 @@ export class Game {
       aircraft: data.aircraft,
       surfaces: makeSurfaceTable(data.surfaces),
       world: this.world,
-      config: { ...data.presets.realistic },
       seed: 20261116,
     });
+    this.assists = new Assists(this.sim, data.airfield.runway);
+    this.recorder = new Recorder();
+    this.setRealism(this.realism);
 
     this.sky = createSky();
     this.terrainRenderer = new TerrainRenderer(terrain, data.airfield);
@@ -113,6 +118,74 @@ export class Game {
     this.renderer.compile(this.scene, this.camera);
   }
 
+  // Sets every assist from the master realism value (0 = arcade, 100 = no help at all).
+  setRealism(realism) {
+    this.realism = realism;
+    try {
+      localStorage.setItem('fv.realism', String(realism));
+    } catch {
+      // storage may be unavailable (private mode): the setting simply is not remembered
+    }
+    this.applySettings(settingsForRealism(this.data.presets, realism));
+  }
+
+  // Applies a full settings object { assists, sim, input }; used by presets and by the dev panel.
+  applySettings(settings) {
+    this.settings = {
+      realism: settings.realism ?? this.realism,
+      assists: { ...settings.assists },
+      sim: { ...settings.sim },
+      input: { ...settings.input },
+    };
+    this.assists.setSettings(this.settings.assists);
+    Object.assign(this.sim.config, this.settings.sim);
+    this.inputSettings.sensitivity = this.settings.input.sensitivity;
+    this.inputSettings.expo = this.settings.input.expo;
+  }
+
+  // ----- flight recorder -----
+  startRecording() {
+    this.recorder.begin({
+      sim: this.sim.serialize(),
+      assists: this.assists.serialize(),
+      settings: structuredClone(this.settings),
+      aircraft: structuredClone(this.sim.ac.json),
+    });
+  }
+
+  stopRecording() {
+    this.recorder.stop();
+  }
+
+  playRecording() {
+    const start = this.recorder.play();
+    if (!start) return false;
+    this.sim.setAircraft(start.aircraft);
+    this.applySettings(start.settings);
+    this.sim.restore(start.sim);
+    this.assists.restore(start.assists);
+    this.accumulator = 0;
+    this._capture(this.currPosition, this.currQuaternion);
+    this.prevPosition.copy(this.currPosition);
+    this.prevQuaternion.copy(this.currQuaternion);
+    this.rig.chaseInitialised = false;
+    this.paused = false;
+    this.ui.hideCrash();
+    return true;
+  }
+
+  // Draws one frame without advancing time (the picture behind the start screen).
+  preview() {
+    this.model.root.position.copy(this.position);
+    this.model.root.quaternion.copy(this.quaternion);
+    this.model.update(this.sim.getState(), 0);
+    this.sky.position.copy(this.camera.position);
+    this.ocean.userData.follow(this.camera);
+    this.clouds.userData.follow(this.camera);
+    this.terrainRenderer.update(this.camera);
+    this.renderer.render(this.scene, this.camera);
+  }
+
   // Places the aircraft: 'runway' (standing on the threshold), 'final' (on the approach),
   // 'cruise' (level flight above the island).
   reset(where = 'runway') {
@@ -122,6 +195,8 @@ export class Game {
     const elevation = this.data.airfield.elevation || 0;
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
     sim.reset();
+    this.assists.reset();
+    if (this.recorder.mode === 'playing') this.recorder.stop();
     this.input.centre();
     if (where === 'runway') {
       const p = along(-rw.length / 2 + 30);
@@ -265,8 +340,18 @@ export class Game {
       while (this.accumulator >= DT && steps < MAX_STEPS_PER_FRAME) {
         this.prevPosition.copy(this.currPosition);
         this.prevQuaternion.copy(this.currQuaternion);
-        this._emit('step', controls);
-        sim.setControls(controls);
+        let pilot = controls;
+        if (this.recorder.mode === 'playing') {
+          pilot = this.recorder.next();
+          if (!pilot) {
+            this.paused = true; // the recording is over
+            break;
+          }
+        } else if (this.recorder.mode === 'recording') {
+          this.recorder.push(controls);
+        }
+        this._emit('step', pilot);
+        sim.setControls(this.assists.apply(pilot, DT));
         this.world.time = sim.t;
         sim.step();
         this._capture(this.currPosition, this.currQuaternion);

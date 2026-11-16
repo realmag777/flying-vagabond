@@ -908,4 +908,18 @@ const SERIAL_FIELDS = [
   'vAir',
   'crash',
   'crashPoint',
+  // outputs of the last step that the assists and the instruments read between steps
+  'alpha',
+  'beta',
+  'qbar',
+  'rho',
+  'groundHeight',
+  'CL',
+  'CD',
+  'thrust',
+  'engineTorque',
+  'propTorque',
+  'nz',
+  'onGround',
+  'wheelsOnGround',
 ];

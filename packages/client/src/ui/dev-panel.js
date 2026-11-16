@@ -1,0 +1,728 @@
+// Developer panel (F2): the "levers".
+//   Realism   master slider, presets, every assist separately, export / import as JSON
+//   Aircraft  live editing of every number of the aircraft file
+//   Flight    time control, quick repositioning, flight recorder
+//   Telemetry graphs of the last 30 seconds
+//   Controls  sensitivity, gamepad mapping and calibration
+//   Weather   wind, turbulence, clouds, sun
+
+import { ASSIST_KEYS } from '../../../flight-core/src/index.js';
+import { globals, setSun } from '../render/common.js';
+
+const ASSIST_LABELS = {
+  autoCoordination: 'Автокоординация разворота (руль направления сам)',
+  pitchDamper: 'Демпфер тангажа',
+  rollDamper: 'Демпфер крена',
+  wingLeveler: 'Возврат крыльев в горизонт',
+  alphaLimiter: 'Ограничитель угла атаки (защита от сваливания и удара хвостом)',
+  autoTrim: 'Автотриммер',
+  groundAssist: 'Помощь на земле (удержание оси полосы)',
+};
+const SIM_LABELS = {
+  propEffects: 'Эффекты винта (реактивный момент, P-фактор, струя)',
+  turbulence: 'Турбулентность и порывы',
+  damageTolerance: 'Допуск по жёсткости посадки и ударам (×)',
+  asymmetricStall: 'Сваливание на крыло',
+  stallHysteresis: 'Затяжной срыв (гистерезис)',
+};
+const INPUT_LABELS = { sensitivity: 'Чувствительность ручки', expo: 'Мягкость около центра (экспонента)' };
+
+const CHANNELS = [
+  { key: 'alpha', label: 'Угол атаки, °', get: (s) => (s.alpha * 180) / Math.PI },
+  { key: 'beta', label: 'Скольжение, °', get: (s) => (s.beta * 180) / Math.PI },
+  { key: 'ias', label: 'Скорость, уз', get: (s) => s.ias / 0.514444 },
+  { key: 'vs', label: 'Вертикальная, фт/мин', get: (s) => s.verticalSpeed / 0.00508 },
+  { key: 'nz', label: 'Перегрузка', get: (s) => s.loadFactor },
+  { key: 'cl', label: 'CL', get: (s) => s.CL },
+  { key: 'cd', label: 'CD', get: (s) => s.CD },
+  { key: 'rpm', label: 'Обороты', get: (s) => s.rpm },
+  { key: 'thrust', label: 'Тяга, Н', get: (s) => s.thrust },
+  { key: 'gearN', label: 'Носовая стойка, Н', get: (s) => s.gearLoad[0] },
+  { key: 'gearL', label: 'Левая стойка, Н', get: (s) => s.gearLoad[1] },
+  { key: 'gearR', label: 'Правая стойка, Н', get: (s) => s.gearLoad[2] },
+];
+const HISTORY = 600; // 30 s at 20 samples per second
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node[k] = v;
+  }
+  node.append(...children);
+  return node;
+}
+
+export function createDevPanel(game, root) {
+  const panel = el('div', { class: 'fv-dev fv-hidden' });
+  const header = el('div', { class: 'fv-dev-head' });
+  const perf = el('div', { class: 'fv-dev-perf' });
+  const tabs = el('div', { class: 'fv-dev-tabs' });
+  const body = el('div', { class: 'fv-dev-body' });
+  header.append(el('b', { text: 'Панель разработчика' }), el('span', { class: 'fv-dev-hint', text: 'F2 — закрыть' }));
+  panel.append(header, perf, tabs, body);
+  root.append(panel);
+  const overlay = el('canvas', { class: 'fv-telemetry fv-hidden' });
+  root.append(overlay);
+  // give the keyboard back to the game after using a slider, a switch or a button
+  panel.addEventListener('change', (e) => {
+    if (e.target.type === 'range' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT') e.target.blur();
+  });
+  panel.addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') e.target.blur();
+  });
+
+  const pages = {};
+  let current = '';
+  const addPage = (id, title, build) => {
+    const page = el('div', { class: 'fv-dev-page fv-hidden' });
+    pages[id] = { page, refresh: build(page) || (() => {}) };
+    body.append(page);
+    tabs.append(
+      el('button', {
+        text: title,
+        onclick: () => show(id),
+        id: 'fv-tab-' + id,
+      }),
+    );
+  };
+  const show = (id) => {
+    current = id;
+    for (const [key, p] of Object.entries(pages)) {
+      p.page.classList.toggle('fv-hidden', key !== id);
+      document.getElementById('fv-tab-' + key).classList.toggle('fv-active', key === id);
+    }
+    pages[id].refresh();
+  };
+
+  // generic controls
+  const slider = (label, min, max, step, get, set) => {
+    const value = el('span', { class: 'fv-val' });
+    const input = el('input', { type: 'range', min, max, step });
+    const sync = () => {
+      input.value = get();
+      value.textContent = Number(get()).toFixed(step < 0.01 ? 4 : step < 1 ? 2 : 0);
+    };
+    input.addEventListener('input', () => {
+      set(Number(input.value));
+      sync();
+    });
+    sync();
+    const row = el('label', { class: 'fv-row' }, el('span', { class: 'fv-label', text: label }), input, value);
+    row.sync = sync;
+    return row;
+  };
+  const checkbox = (label, get, set) => {
+    const input = el('input', { type: 'checkbox' });
+    const sync = () => (input.checked = !!get());
+    input.addEventListener('change', () => set(input.checked));
+    sync();
+    const row = el('label', { class: 'fv-row' }, el('span', { class: 'fv-label', text: label }), input);
+    row.sync = sync;
+    return row;
+  };
+  const button = (text, onclick) => el('button', { text, onclick });
+  const section = (title) => el('h4', { text: title });
+
+  // ---------- realism ----------
+  addPage('realism', 'Реализм', (page) => {
+    const rows = [];
+    const master = slider(
+      'РЕАЛИЗМ (0 — аркада, 100 — как в жизни)',
+      0,
+      100,
+      1,
+      () => game.realism,
+      (v) => {
+        game.setRealism(v);
+        rows.forEach((r) => r.sync());
+        updateJson();
+      },
+    );
+    master.classList.add('fv-master');
+    const presetBar = el('div', { class: 'fv-bar' });
+    for (const preset of game.data.presets) {
+      presetBar.append(
+        button(preset.name, () => {
+          game.setRealism(preset.realism);
+          refresh();
+        }),
+      );
+    }
+    page.append(master, presetBar, section('Помощники (0 — выключен, 1 — полностью)'));
+    for (const key of ASSIST_KEYS) {
+      const row = slider(
+        ASSIST_LABELS[key],
+        0,
+        1,
+        0.05,
+        () => game.settings.assists[key],
+        (v) => {
+          game.settings.assists[key] = v;
+          game.applySettings(game.settings);
+          updateJson();
+        },
+      );
+      rows.push(row);
+      page.append(row);
+    }
+    page.append(section('Физика'));
+    for (const key of Object.keys(SIM_LABELS)) {
+      const isSwitch = typeof game.settings.sim[key] === 'boolean';
+      const apply = (v) => {
+        game.settings.sim[key] = v;
+        game.applySettings(game.settings);
+        updateJson();
+      };
+      const row = isSwitch
+        ? checkbox(SIM_LABELS[key], () => game.settings.sim[key], apply)
+        : slider(SIM_LABELS[key], key === 'damageTolerance' ? 0.5 : 0, key === 'damageTolerance' ? 5 : 1, 0.05, () => game.settings.sim[key], apply);
+      rows.push(row);
+      page.append(row);
+    }
+    page.append(section('Ручка'));
+    for (const key of Object.keys(INPUT_LABELS)) {
+      const row = slider(
+        INPUT_LABELS[key],
+        key === 'sensitivity' ? 0.3 : 0,
+        key === 'sensitivity' ? 1.5 : 0.9,
+        0.05,
+        () => game.settings.input[key],
+        (v) => {
+          game.settings.input[key] = v;
+          game.applySettings(game.settings);
+          updateJson();
+        },
+      );
+      rows.push(row);
+      page.append(row);
+    }
+
+    // own presets, export and import
+    page.append(section('Свои пресеты: сохранить, скопировать, вставить'));
+    const nameInput = el('input', { type: 'text', placeholder: 'название пресета', class: 'fv-text' });
+    const ownBar = el('div', { class: 'fv-bar' });
+    const json = el('textarea', { class: 'fv-json', rows: 7, spellcheck: false });
+    const status = el('span', { class: 'fv-dev-hint' });
+    const loadOwn = () => {
+      try {
+        return JSON.parse(localStorage.getItem('fv.presets') || '{}');
+      } catch {
+        return {};
+      }
+    };
+    const renderOwn = () => {
+      ownBar.replaceChildren();
+      for (const [name, preset] of Object.entries(loadOwn())) {
+        ownBar.append(
+          button(name, () => {
+            game.realism = preset.realism ?? game.realism;
+            game.applySettings(preset);
+            refresh();
+          }),
+        );
+      }
+    };
+    const updateJson = () => (json.value = JSON.stringify({ name: nameInput.value || 'Мой пресет', ...game.settings }, null, 1));
+    page.append(
+      el(
+        'div',
+        { class: 'fv-bar' },
+        nameInput,
+        button('Сохранить', () => {
+          const all = loadOwn();
+          all[nameInput.value || 'Мой пресет'] = structuredClone(game.settings);
+          localStorage.setItem('fv.presets', JSON.stringify(all));
+          renderOwn();
+        }),
+        button('Скопировать', async () => {
+          try {
+            await navigator.clipboard.writeText(json.value);
+            status.textContent = 'скопировано';
+          } catch {
+            json.select();
+            status.textContent = 'выделено — нажми Ctrl+C';
+          }
+        }),
+        button('Применить из поля', () => {
+          try {
+            const preset = JSON.parse(json.value);
+            if (!preset.assists || !preset.sim || !preset.input) throw new Error('нужны разделы assists, sim, input');
+            game.realism = preset.realism ?? game.realism;
+            game.applySettings(preset);
+            if (preset.name) nameInput.value = preset.name;
+            refresh();
+            status.textContent = 'применено';
+          } catch (error) {
+            status.textContent = 'ошибка: ' + error.message;
+          }
+        }),
+        status,
+      ),
+      ownBar,
+      json,
+    );
+    const refresh = () => {
+      master.sync();
+      rows.forEach((r) => r.sync());
+      renderOwn();
+      updateJson();
+    };
+    // keep the JSON field from stealing game keys
+    return refresh;
+  });
+
+  // ---------- aircraft ----------
+  addPage('aircraft', 'Самолёт', (page) => {
+    const original = structuredClone(game.data.aircraft);
+    let working = structuredClone(original);
+    const status = el('span', { class: 'fv-dev-hint', text: 'изменения действуют сразу' });
+    const tree = el('div', { class: 'fv-tree' });
+    const apply = () => {
+      try {
+        game.sim.setAircraft(working);
+        status.textContent = 'применено';
+      } catch (error) {
+        status.textContent = 'ошибка: ' + error.message;
+      }
+    };
+    const isTable = (v) => Array.isArray(v) && v.every((x) => typeof x === 'number' || (Array.isArray(x) && x.every((y) => typeof y === 'number')));
+    const build = (object, container, path) => {
+      for (const key of Object.keys(object)) {
+        if (key === 'sources' || key === 'axes' || key === 'units' || key === 'id') continue;
+        const value = object[key];
+        const title = path ? `${path}.${key}` : key;
+        if (typeof value === 'number') {
+          const input = el('input', { type: 'number', step: 'any', value, class: 'fv-num' });
+          input.addEventListener('input', () => {
+            const v = Number(input.value);
+            if (Number.isFinite(v)) {
+              object[key] = v;
+              apply();
+            }
+          });
+          const source = original.sources?.[title] || original.sources?.[path] || '';
+          container.append(el('label', { class: 'fv-row', title: source }, el('span', { class: 'fv-label', text: key }), input));
+        } else if (typeof value === 'boolean') {
+          const input = el('input', { type: 'checkbox', checked: value });
+          input.addEventListener('change', () => {
+            object[key] = input.checked;
+            apply();
+          });
+          container.append(el('label', { class: 'fv-row' }, el('span', { class: 'fv-label', text: key }), input));
+        } else if (typeof value === 'string') {
+          container.append(
+            el('div', { class: 'fv-row' }, el('span', { class: 'fv-label', text: key }), el('span', { class: 'fv-val', text: value })),
+          );
+        } else if (isTable(value)) {
+          const area = el('textarea', { class: 'fv-json', rows: Math.min(8, value.length + 1), spellcheck: false, value: JSON.stringify(value) });
+          area.addEventListener('input', () => {
+            try {
+              const parsed = JSON.parse(area.value);
+              if (!isTable(parsed)) throw new Error('not a table');
+              object[key] = parsed;
+              area.classList.remove('fv-bad');
+              apply();
+            } catch {
+              area.classList.add('fv-bad');
+            }
+          });
+          container.append(
+            el(
+              'div',
+              { class: 'fv-row fv-col', title: original.sources?.[title] || '' },
+              el('span', { class: 'fv-label', text: key + ' (таблица)' }),
+              area,
+            ),
+          );
+        } else if (Array.isArray(value)) {
+          const group = el('details', {}, el('summary', { text: `${key} [${value.length}]` }));
+          value.forEach((item, i) => {
+            const sub = el(
+              'details',
+              {},
+              el('summary', { text: item.name || item.deg !== undefined ? `${item.name ?? item.deg + '°'}` : String(i) }),
+            );
+            build(item, sub, `${title}[${i}]`);
+            group.append(sub);
+          });
+          container.append(group);
+        } else if (value && typeof value === 'object') {
+          const group = el('details', { open: !path }, el('summary', { text: key }));
+          build(value, group, title);
+          container.append(group);
+        }
+      }
+    };
+    const rebuild = () => {
+      tree.replaceChildren();
+      build(working, tree, '');
+    };
+    const io = el('textarea', { class: 'fv-json', rows: 4, spellcheck: false, placeholder: 'сюда можно вставить файл самолёта целиком (JSON)' });
+    page.append(
+      el(
+        'div',
+        { class: 'fv-bar' },
+        button('Сбросить к исходному', () => {
+          working = structuredClone(original);
+          apply();
+          rebuild();
+        }),
+        button('Скопировать файл', async () => {
+          io.value = JSON.stringify(working, null, 1);
+          try {
+            await navigator.clipboard.writeText(io.value);
+            status.textContent = 'скопировано';
+          } catch {
+            io.select();
+          }
+        }),
+        button('Применить из поля', () => {
+          try {
+            const parsed = JSON.parse(io.value);
+            game.sim.setAircraft(parsed);
+            working = parsed;
+            rebuild();
+            status.textContent = 'применено';
+          } catch (error) {
+            status.textContent = 'ошибка: ' + error.message;
+          }
+        }),
+        status,
+      ),
+      el('p', { class: 'fv-dev-hint', text: 'Наведи на параметр — покажу, откуда взято число.' }),
+      tree,
+      io,
+    );
+    rebuild();
+  });
+
+  // ---------- flight: time, repositioning, recorder ----------
+  let recStatus;
+  addPage('flight', 'Полёт', (page) => {
+    const timeBar = el('div', { class: 'fv-bar' });
+    timeBar.append(button('Пауза (P)', () => game.togglePause()));
+    for (const scale of [0.25, 0.5, 1, 2, 4]) timeBar.append(button('×' + scale, () => (game.timeScale = scale)));
+    const places = el('div', { class: 'fv-bar' });
+    places.append(
+      button('На торец полосы', () => game.reset('runway')),
+      button('Посадочная прямая: 3 км, 300 м', () => game.reset('final')),
+      button('Короткая прямая: 1 км, 80 м', () => game.reset('short_final')),
+      button('Крейсер, 1000 м', () => game.reset('cruise')),
+    );
+    recStatus = el('span', { class: 'fv-dev-hint' });
+    const rec = el('div', { class: 'fv-bar' });
+    rec.append(
+      button('● Запись', () => game.startRecording()),
+      button('■ Стоп', () => game.stopRecording()),
+      button('▶ Проиграть', () => game.playRecording()),
+      recStatus,
+    );
+    page.append(
+      section('Время'),
+      timeBar,
+      section('Быстрый перенос'),
+      places,
+      section('Запись и проигрывание полёта'),
+      rec,
+      el('p', {
+        class: 'fv-dev-hint',
+        text: 'Записываются начальное состояние и действия пилота на каждом шаге физики. При проигрывании полёт повторяется точь-в-точь.',
+      }),
+      section('Картинка'),
+      checkbox(
+        'Динамическое разрешение (снижать при просадках)',
+        () => game.dynamicResolution,
+        (v) => (game.dynamicResolution = v),
+      ),
+    );
+  });
+
+  // ---------- telemetry ----------
+  const history = {};
+  for (const c of CHANNELS) history[c.key] = new Float32Array(HISTORY);
+  let head = 0;
+  let filled = 0;
+  let lastSample = 0;
+  let overlayOn = false;
+  let graphCanvas;
+  addPage('telemetry', 'Телеметрия', (page) => {
+    graphCanvas = el('canvas', { class: 'fv-graphs' });
+    page.append(
+      checkbox(
+        'Показывать поверх экрана',
+        () => overlayOn,
+        (v) => {
+          overlayOn = v;
+          overlay.classList.toggle('fv-hidden', !v);
+        },
+      ),
+      el('p', { class: 'fv-dev-hint', text: 'Последние 30 секунд.' }),
+      graphCanvas,
+    );
+  });
+  const drawGraphs = (canvas, columns) => {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(200, Math.round(rect.width));
+    const rowsCount = Math.ceil(CHANNELS.length / columns);
+    const cellH = 62;
+    const h = rowsCount * cellH;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.height = h + 'px';
+    }
+    const c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const cellW = w / columns;
+    c.font = '11px system-ui, sans-serif';
+    CHANNELS.forEach((channel, index) => {
+      const x0 = (index % columns) * cellW + 4;
+      const y0 = Math.floor(index / columns) * cellH + 4;
+      const gw = cellW - 8;
+      const gh = cellH - 22;
+      const data = history[channel.key];
+      let min = Infinity;
+      let max = -Infinity;
+      for (let i = 0; i < filled; i++) {
+        const v = data[i];
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+      if (!Number.isFinite(min)) {
+        min = 0;
+        max = 1;
+      }
+      if (max - min < 1e-6) {
+        max += 0.5;
+        min -= 0.5;
+      }
+      c.fillStyle = 'rgba(0,0,0,0.45)';
+      c.fillRect(x0, y0 + 14, gw, gh);
+      c.strokeStyle = '#7fd0ff';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      for (let i = 0; i < filled; i++) {
+        const v = data[(head - filled + i + HISTORY) % HISTORY];
+        const px = x0 + (i / (HISTORY - 1)) * gw;
+        const py = y0 + 14 + gh - ((v - min) / (max - min)) * gh;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.stroke();
+      const last = filled ? data[(head - 1 + HISTORY) % HISTORY] : 0;
+      c.fillStyle = '#fff';
+      c.textAlign = 'left';
+      c.fillText(channel.label, x0, y0 + 10);
+      c.textAlign = 'right';
+      c.fillText(Math.abs(last) >= 100 ? last.toFixed(0) : last.toFixed(2), x0 + gw, y0 + 10);
+      c.fillStyle = 'rgba(255,255,255,0.55)';
+      c.fillText(max.toFixed(Math.abs(max) >= 100 ? 0 : 2), x0 + gw - 2, y0 + 24);
+      c.fillText(min.toFixed(Math.abs(min) >= 100 ? 0 : 2), x0 + gw - 2, y0 + 12 + gh);
+    });
+  };
+
+  // ---------- controls ----------
+  addPage('controls', 'Управление', (page) => {
+    const s = game.inputSettings;
+    const g = s.gamepad;
+    const padStatus = el('p', { class: 'fv-dev-hint' });
+    const axes = el('pre', { class: 'fv-axes' });
+    const axisSelect = (label, key) => {
+      const select = el('select');
+      for (let i = -1; i < 8; i++) select.append(el('option', { value: i, text: i < 0 ? 'нет' : 'ось ' + i }));
+      select.value = g[key];
+      select.addEventListener('change', () => (g[key] = Number(select.value)));
+      return el('label', { class: 'fv-row' }, el('span', { class: 'fv-label', text: label }), select);
+    };
+    page.append(
+      section('Клавиатура и мышь'),
+      slider(
+        'Скорость отклонения ручки с клавиатуры, 1/с',
+        0.5,
+        6,
+        0.1,
+        () => s.keyRate,
+        (v) => (s.keyRate = v),
+      ),
+      slider(
+        'Скорость возврата в центр, 1/с',
+        0.5,
+        8,
+        0.1,
+        () => s.keyReturn,
+        (v) => (s.keyReturn = v),
+      ),
+      slider(
+        'Чувствительность мыши-штурвала',
+        0.0005,
+        0.006,
+        0.0001,
+        () => s.mouseSensitivity,
+        (v) => (s.mouseSensitivity = v),
+      ),
+      section('Геймпад или джойстик'),
+      padStatus,
+      slider(
+        'Мёртвая зона',
+        0,
+        0.4,
+        0.01,
+        () => g.deadzone,
+        (v) => (g.deadzone = v),
+      ),
+      axisSelect('Крен', 'rollAxis'),
+      axisSelect('Тангаж', 'pitchAxis'),
+      axisSelect('Педали', 'yawAxis'),
+      axisSelect('Газ (рычаг; «нет» — курками)', 'throttleAxis'),
+      checkbox(
+        'Перевернуть тангаж',
+        () => g.invertPitch,
+        (v) => (g.invertPitch = v),
+      ),
+      checkbox(
+        'Перевернуть крен',
+        () => g.invertRoll,
+        (v) => (g.invertRoll = v),
+      ),
+      checkbox(
+        'Перевернуть педали',
+        () => g.invertYaw,
+        (v) => (g.invertYaw = v),
+      ),
+      checkbox(
+        'Перевернуть газ',
+        () => g.invertThrottle,
+        (v) => (g.invertThrottle = v),
+      ),
+      el(
+        'div',
+        { class: 'fv-bar' },
+        button('Калибровать центр (отпусти ручку и нажми)', () => {
+          padStatus.textContent = game.input.calibrateGamepad() ? 'центр запомнен' : 'геймпад не найден: нажми на нём любую кнопку';
+        }),
+      ),
+      axes,
+    );
+    return () => {
+      const list = game.input.gamepadAxes;
+      padStatus.textContent = list.length ? `подключён, осей: ${list.length}` : 'не подключён (нажми любую кнопку на геймпаде)';
+      axes.textContent = list.length ? Array.from(list, (v, i) => `ось ${i}: ${v.toFixed(2)}`).join('   ') : '';
+    };
+  });
+
+  // ---------- weather ----------
+  const weather = { windSpeed: 0, windFrom: 90, sunElevation: 38, sunAzimuth: 135 };
+  const applyWind = () => {
+    const a = (weather.windFrom * Math.PI) / 180;
+    game.sim.setWind(-weather.windSpeed * Math.cos(a), -weather.windSpeed * Math.sin(a));
+    game.clouds.material.uniforms.uWind.value.set(-(6 + weather.windSpeed) * Math.sin(a), -(6 + weather.windSpeed) * Math.cos(a));
+  };
+  addPage('weather', 'Погода', (page) => {
+    page.append(
+      slider(
+        'Ветер, м/с',
+        0,
+        15,
+        0.5,
+        () => weather.windSpeed,
+        (v) => ((weather.windSpeed = v), applyWind()),
+      ),
+      slider(
+        'Ветер дует с направления, °',
+        0,
+        359,
+        1,
+        () => weather.windFrom,
+        (v) => ((weather.windFrom = v), applyWind()),
+      ),
+      slider(
+        'Турбулентность (0–1)',
+        0,
+        1,
+        0.05,
+        () => game.settings.sim.turbulence,
+        (v) => {
+          game.settings.sim.turbulence = v;
+          game.applySettings(game.settings);
+        },
+      ),
+      slider(
+        'Облачность',
+        0,
+        1,
+        0.02,
+        () => game.clouds.material.uniforms.uCoverage.value,
+        (v) => (game.clouds.material.uniforms.uCoverage.value = v),
+      ),
+      slider(
+        'Высота солнца, °',
+        2,
+        80,
+        1,
+        () => weather.sunElevation,
+        (v) => ((weather.sunElevation = v), setSun(weather.sunElevation, weather.sunAzimuth)),
+      ),
+      slider(
+        'Азимут солнца, °',
+        0,
+        359,
+        1,
+        () => weather.sunAzimuth,
+        (v) => ((weather.sunAzimuth = v), setSun(weather.sunElevation, weather.sunAzimuth)),
+      ),
+      slider(
+        'Дымка',
+        0.00001,
+        0.0002,
+        0.000005,
+        () => globals.uFogDensity.value,
+        (v) => (globals.uFogDensity.value = v),
+      ),
+    );
+  });
+  game.on('reset', applyWind);
+
+  // ---------- per-frame updates ----------
+  game.on('frame', (s) => {
+    const now = performance.now();
+    if (now - lastSample >= 50 && !game.paused) {
+      lastSample = now;
+      for (const c of CHANNELS) history[c.key][head] = c.get(s);
+      head = (head + 1) % HISTORY;
+      if (filled < HISTORY) filled++;
+    }
+    if (overlayOn) drawGraphs(overlay, 2);
+    if (panel.classList.contains('fv-hidden')) return;
+    const st = game.stats;
+    perf.textContent = `${st.fps.toFixed(0)} кадр/с · кадр ${st.frameMs.toFixed(1)} мс · физика ${st.physicsMs.toFixed(3)} мс · рендер ${st.renderMs.toFixed(2)} мс · отрисовок ${st.drawCalls} · треугольников ${(st.triangles / 1000).toFixed(0)}к · память ${st.memoryMB ? st.memoryMB.toFixed(0) + ' МБ' : 'н/д'} · разрешение ×${st.pixelRatio.toFixed(2)} · время ×${game.timeScale}`;
+    if (current === 'telemetry' && graphCanvas) drawGraphs(graphCanvas, 2);
+    if (current === 'controls') pages.controls.refresh();
+    if (current === 'flight' && recStatus) {
+      const r = game.recorder;
+      recStatus.textContent =
+        r.mode === 'recording'
+          ? `идёт запись: ${r.seconds.toFixed(0)} с`
+          : r.mode === 'playing'
+            ? `проигрывание: ${r.position.toFixed(0)} из ${r.seconds.toFixed(0)} с`
+            : r.hasRecording()
+              ? `записано ${r.seconds.toFixed(0)} с`
+              : 'записи нет';
+    }
+  });
+
+  return {
+    toggle() {
+      panel.classList.toggle('fv-hidden');
+      if (!panel.classList.contains('fv-hidden')) show(current || 'realism');
+    },
+    get visible() {
+      return !panel.classList.contains('fv-hidden');
+    },
+    show,
+  };
+}

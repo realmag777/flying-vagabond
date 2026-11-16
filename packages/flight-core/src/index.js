@@ -4,3 +4,4 @@ export * from './util.js';
 export * from './world.js';
 export * from './sim.js';
 export * from './trim.js';
+export * from './assists.js';

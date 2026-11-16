@@ -2,13 +2,17 @@
 import aircraft from '../../../data/aircraft/trainer.json';
 import surfaces from '../../../data/surfaces.json';
 import airfield from '../../../data/airfields/home.json';
+import arcade from '../../../data/presets/arcade.json';
+import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
+import hardcore from '../../../data/presets/hardcore.json';
 import { Game } from './game.js';
 import { createOverlays } from './ui/overlays.js';
+import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
-const data = { aircraft, surfaces, airfield, presets: { realistic } };
+const data = { aircraft, surfaces, airfield, presets: [arcade, easy, realistic, hardcore] };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
 window.__fv = { game, timings: {} };
 
@@ -31,6 +35,10 @@ worker.onmessage = (event) => {
     game.build(terrain);
     window.__fv.timings.buildMs = performance.now() - b0;
     window.__fv.timings.readyMs = performance.now() - t0;
+    game.preview();
+    const devPanel = createDevPanel(game, document.getElementById('ui'));
+    ui.toggleDevPanel = () => devPanel.toggle();
+    window.__fv.devPanel = devPanel;
     ui.ready();
     worker.terminate();
     if (new URLSearchParams(location.search).has('autostart')) ui.onStart();

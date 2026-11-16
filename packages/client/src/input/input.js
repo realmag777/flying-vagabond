@@ -70,7 +70,16 @@ export class Input {
 
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return; // leave browser shortcuts alone
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      // typing in a text field of the dev panel must not fly the aircraft
+      const t = e.target;
+      if (
+        t instanceof HTMLTextAreaElement ||
+        t instanceof HTMLSelectElement ||
+        (t instanceof HTMLInputElement && (t.type === 'text' || t.type === 'number'))
+      ) {
+        if (e.code === 'F2') this.pressed.push(e.code);
+        return;
+      }
       if (!e.repeat) this.pressed.push(e.code);
       this.keys.add(e.code);
       if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'F2') e.preventDefault();

@@ -142,6 +142,75 @@ try {
   report.stats = await page.evaluate(() => window.__fv.game.stats);
   const end = await state();
   if (end.crashed) problems.push('crashed during the measurement: ' + end.reason);
+  report.audio = await page.evaluate(() => window.__fv.game.audio.ctx?.state ?? 'none');
+  if (report.audio !== 'running') problems.push('audio context is not running: ' + report.audio);
+
+  // ----- developer panel and realism lever -----
+  await page.keyboard.press('F2');
+  await page.waitForTimeout(200); // keys are handled on the next frame
+  report.devPanel = await page.evaluate(() => window.__fv.devPanel.visible);
+  if (!report.devPanel) problems.push('F2 did not open the developer panel');
+  const lever = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const out = {};
+    for (const r of [0, 35, 75, 100]) {
+      g.setRealism(r);
+      out[r] = { leveller: g.assists.settings.wingLeveler, prop: g.sim.config.propEffects, tolerance: g.sim.config.damageTolerance };
+    }
+    g.setRealism(35);
+    return out;
+  });
+  report.realismLever = lever;
+  if (!(
+    lever[0].leveller === 1 &&
+    lever[100].leveller === 0 &&
+    lever[0].prop === 0 &&
+    lever[100].prop === 1 &&
+    lever[0].tolerance > lever[100].tolerance
+  )) {
+    problems.push('the realism lever does not change the assists as expected');
+  }
+  // live edit of an aircraft parameter through the panel's own input field
+  await page.click('#fv-tab-aircraft');
+  const editOk = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const before = g.sim.ac.mass;
+    const label = [...document.querySelectorAll('.fv-tree .fv-row')].find((r) => r.querySelector('.fv-label')?.textContent === 'total');
+    const input = label.querySelector('input');
+    input.value = String(before + 100);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const changed = g.sim.ac.mass === before + 100;
+    input.value = String(before);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return changed && g.sim.ac.mass === before;
+  });
+  if (!editOk) problems.push('editing an aircraft parameter in the panel had no effect');
+  report.liveEdit = editOk;
+  await page.keyboard.press('F2');
+
+  // ----- flight recorder: a replay must end in exactly the same state -----
+  const replay = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    g.reset('cruise');
+    g.setRealism(35);
+    g.settings.sim.turbulence = 0.6; // gusts make any hidden non-determinism show up
+    g.applySettings(g.settings);
+    await wait(1500); // start recording in the middle of a flight, not at a clean reset
+    g.startRecording();
+    await wait(4000);
+    g.stopRecording();
+    const recorded = JSON.stringify(g.sim.serialize());
+    const steps = g.recorder.count;
+    g.playRecording();
+    while (g.recorder.mode === 'playing') await wait(100);
+    const replayed = JSON.stringify(g.sim.serialize());
+    g.paused = false;
+    g.setRealism(35);
+    return { steps, identical: recorded === replayed };
+  });
+  report.replay = replay;
+  if (!replay.identical) problems.push('the replay did not reproduce the recorded flight exactly');
   mkdirSync('tools/browser/out', { recursive: true });
   await page.screenshot({ path: 'tools/browser/out/flight-test.png' });
 } catch (error) {
