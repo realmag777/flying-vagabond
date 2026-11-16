@@ -68,7 +68,7 @@ test('a hard touchdown is a crash, a gentle one is not', () => {
   const drop = (sink) => {
     const sim = createSim();
     lineUp(sim);
-    sim.setState({ altitude: 2.2, u: 28, w: 0, pitch: 0.06 });
+    sim.setState({ altitude: sim.world.airfield.elevation + 2.2, u: 28, w: 0, pitch: 0.06 });
     sim.setControls({ parkingBrake: 0 });
     // give the whole aircraft a sink rate just above the runway
     const s0 = sim.getState();
@@ -94,7 +94,7 @@ test('touching water with a wheeled aircraft is a ditching event', () => {
 
 test('a wing tip strike in a steep bank near the ground is a crash', () => {
   const sim = createSim();
-  trimSim(sim, { altitude: 4, cas: 70 * KT, north: 0, east: -300, heading: Math.PI / 2 });
+  trimSim(sim, { altitude: sim.world.airfield.elevation + 4, cas: 70 * KT, north: 0, east: -300, heading: Math.PI / 2 });
   sim.setControls({ roll: 1 });
   for (let i = 0; i < 20 / DT && !sim.getState().crashed; i++) sim.step();
   const s = sim.getState();

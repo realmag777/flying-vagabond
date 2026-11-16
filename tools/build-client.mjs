@@ -1,0 +1,53 @@
+// Builds the browser client into packages/client/dist (static files, ready for any web server).
+//   node tools/build-client.mjs          production build (minified) and a size report
+//   node tools/build-client.mjs --dev    readable build with source maps
+import { build } from 'esbuild';
+import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const client = join(root, 'packages', 'client');
+const dist = join(client, 'dist');
+
+export async function buildClient({ dev = false } = {}) {
+  mkdirSync(dist, { recursive: true });
+  await build({
+    entryPoints: [join(client, 'src', 'main.js'), join(client, 'src', 'world', 'terrain-worker.js')],
+    outdir: dist,
+    entryNames: '[name]',
+    bundle: true,
+    minify: !dev,
+    sourcemap: dev,
+    format: 'esm',
+    target: 'es2022',
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
+  copyFileSync(join(client, 'index.html'), join(dist, 'index.html'));
+  copyFileSync(join(client, 'style.css'), join(dist, 'style.css'));
+  const sizes = {};
+  let total = { raw: 0, gzip: 0, brotli: 0 };
+  for (const name of readdirSync(dist)) {
+    if (name.endsWith('.map') || name === 'sizes.json') continue;
+    const bytes = readFileSync(join(dist, name));
+    const row = {
+      raw: bytes.length,
+      gzip: gzipSync(bytes, { level: 9 }).length,
+      brotli: brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+    };
+    sizes[name] = row;
+    total = { raw: total.raw + row.raw, gzip: total.gzip + row.gzip, brotli: total.brotli + row.brotli };
+  }
+  sizes.total = total;
+  writeFileSync(join(dist, 'sizes.json'), JSON.stringify(sizes, null, 2));
+  return sizes;
+}
+
+if (process.argv[1] && process.argv[1].endsWith('build-client.mjs')) {
+  const sizes = await buildClient({ dev: process.argv.includes('--dev') });
+  const kb = (n) => (n / 1024).toFixed(1);
+  for (const [name, s] of Object.entries(sizes))
+    console.log(`${name.padEnd(20)} ${kb(s.raw).padStart(8)} KB   gzip ${kb(s.gzip).padStart(7)} KB   brotli ${kb(s.brotli).padStart(7)} KB`);
+}

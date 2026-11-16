@@ -1,0 +1,322 @@
+// Flight instruments drawn on a 2D canvas over the 3D view: speed and altitude tapes, vertical speed,
+// heading tape, attitude indicator, engine and configuration panel, warnings.
+
+const KT = 0.514444;
+const FT = 0.3048;
+const DEG = Math.PI / 180;
+
+export class Hud {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.metric = false;
+    this.resize();
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.canvas.width = Math.round(this.w * dpr);
+    this.canvas.height = Math.round(this.h * dpr);
+    this.canvas.style.width = this.w + 'px';
+    this.canvas.style.height = this.h + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // s: state snapshot of the flight core; info: { camera, paused, parkingBrake, brake, trim, flapTarget, mouseYoke, realism }
+  draw(s, info) {
+    const c = this.ctx;
+    const w = this.w;
+    const h = this.h;
+    c.clearRect(0, 0, w, h);
+    const scale = Math.max(0.75, Math.min(1.15, h / 900));
+    c.save();
+    c.lineJoin = 'round';
+
+    const speed = this.metric ? s.ias * 3.6 : s.ias / KT;
+    const altitude = this.metric ? s.position.altitude : s.position.altitude / FT;
+    const vs = this.metric ? s.verticalSpeed : s.verticalSpeed / 0.00508;
+    const heading = (((s.heading / DEG) % 360) + 360) % 360;
+
+    this._tape(c, 26 * scale, h / 2, 74 * scale, 300 * scale, speed, this.metric ? 20 : 10, this.metric ? 'КМ/Ч' : 'УЗЛЫ', s.stallWarning, true);
+    this._tape(c, w - 100 * scale, h / 2, 84 * scale, 300 * scale, altitude, this.metric ? 50 : 100, this.metric ? 'М' : 'ФУТЫ', false, false);
+    this._vsi(c, w - 12 * scale, h / 2, 300 * scale, vs, this.metric ? 10 : 2000, scale);
+    this._heading(c, w / 2, 20 * scale, 360 * scale, heading, scale);
+    this._attitude(c, w / 2, h - 96 * scale, 70 * scale, s.pitch, s.roll, s.beta);
+    this._panel(c, 20 * scale, h - 150 * scale, s, info, scale);
+
+    // text read-outs under the tapes
+    c.font = `${12 * scale}px system-ui, sans-serif`;
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.textAlign = 'left';
+    const gs = this.metric ? `${(s.groundSpeed * 3.6).toFixed(0)} км/ч` : `${(s.groundSpeed / KT).toFixed(0)} уз`;
+    c.fillText(`путевая ${gs}`, 26 * scale, h / 2 + 172 * scale);
+    c.fillText(`перегрузка ${s.loadFactor.toFixed(1)}`, 26 * scale, h / 2 + 188 * scale);
+    c.textAlign = 'right';
+    const agl = this.metric ? `${s.agl.toFixed(0)} м` : `${(s.agl / FT).toFixed(0)} фт`;
+    c.fillText(`над землёй ${agl}`, w - 16 * scale, h / 2 + 172 * scale);
+    c.fillText(this.metric ? `${vs.toFixed(1)} м/с` : `${(Math.round(vs / 10) * 10).toFixed(0)} фт/мин`, w - 16 * scale, h / 2 + 188 * scale);
+
+    // warnings
+    let warn = '';
+    if (s.stallWarning) warn = 'СВАЛИВАНИЕ';
+    else if (s.overspeed) warn = 'ПРЕВЫШЕНА СКОРОСТЬ';
+    else if (info.parkingBrake && s.controls.throttle > 0.3 && s.onGround) warn = 'СТОЯНОЧНЫЙ ТОРМОЗ — B';
+    if (warn) {
+      c.font = `bold ${22 * scale}px system-ui, sans-serif`;
+      c.textAlign = 'center';
+      const tw = c.measureText(warn).width + 28;
+      c.fillStyle = s.stallWarning ? 'rgba(200,30,30,0.85)' : 'rgba(200,120,20,0.85)';
+      c.fillRect(w / 2 - tw / 2, 74 * scale, tw, 34 * scale);
+      c.fillStyle = '#fff';
+      c.fillText(warn, w / 2, 98 * scale);
+    }
+    if (info.paused) {
+      c.font = `bold ${30 * scale}px system-ui, sans-serif`;
+      c.textAlign = 'center';
+      c.fillStyle = 'rgba(0,0,0,0.5)';
+      c.fillRect(w / 2 - 110, h / 2 - 34, 220, 54);
+      c.fillStyle = '#fff';
+      c.fillText('ПАУЗА', w / 2, h / 2 + 4);
+    }
+    // top-left: camera and hints
+    c.font = `${12 * scale}px system-ui, sans-serif`;
+    c.textAlign = 'left';
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка`, 14, 18);
+    c.restore();
+  }
+
+  _box(c, x, y, w, h) {
+    c.fillStyle = 'rgba(10,16,24,0.5)';
+    c.fillRect(x, y, w, h);
+    c.strokeStyle = 'rgba(255,255,255,0.35)';
+    c.lineWidth = 1;
+    c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+
+  _tape(c, x, cy, w, h, value, step, label, alert, ticksRight) {
+    this._box(c, x, cy - h / 2, w, h);
+    c.save();
+    c.beginPath();
+    c.rect(x, cy - h / 2, w, h);
+    c.clip();
+    const pxPerUnit = h / (step * 8);
+    c.font = `${Math.round(w * 0.2)}px system-ui, sans-serif`;
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    c.strokeStyle = 'rgba(255,255,255,0.7)';
+    c.textAlign = ticksRight ? 'left' : 'right';
+    c.textBaseline = 'middle';
+    const first = Math.floor((value - step * 5) / step) * step;
+    for (let v = first; v < value + step * 5; v += step / 2) {
+      const y = cy - (v - value) * pxPerUnit;
+      const major = Math.abs(v / step - Math.round(v / step)) < 1e-6;
+      const tx = ticksRight ? x + w : x;
+      const len = major ? 10 : 5;
+      c.beginPath();
+      c.moveTo(tx, y);
+      c.lineTo(ticksRight ? tx - len : tx + len, y);
+      c.stroke();
+      if (major && v >= 0) c.fillText(String(Math.round(v)), ticksRight ? x + 6 : x + w - 6, y);
+    }
+    c.restore();
+    // current value box
+    const bh = Math.round(w * 0.42);
+    c.fillStyle = alert ? 'rgba(200,30,30,0.95)' : 'rgba(0,0,0,0.85)';
+    c.fillRect(x - 2, cy - bh / 2, w + 4, bh);
+    c.strokeStyle = '#fff';
+    c.lineWidth = 1.5;
+    c.strokeRect(x - 2, cy - bh / 2, w + 4, bh);
+    c.fillStyle = '#fff';
+    c.font = `bold ${Math.round(w * 0.3)}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(Math.round(value)), x + w / 2, cy + 1);
+    c.font = `${Math.round(w * 0.16)}px system-ui, sans-serif`;
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    c.fillText(label, x + w / 2, cy - h / 2 - 9);
+    c.textBaseline = 'alphabetic';
+  }
+
+  _vsi(c, x, cy, h, vs, range, scale) {
+    const w = 8 * scale;
+    c.fillStyle = 'rgba(10,16,24,0.5)';
+    c.fillRect(x - w, cy - h / 2, w, h);
+    const f = Math.max(-1, Math.min(1, vs / range));
+    c.fillStyle = f >= 0 ? 'rgba(90,220,120,0.95)' : 'rgba(255,170,60,0.95)';
+    c.fillRect(x - w, cy, w, (-f * h) / 2);
+    c.fillStyle = '#fff';
+    c.fillRect(x - w - 3, cy - 1, w + 3, 2);
+  }
+
+  _heading(c, cx, y, w, heading, scale) {
+    const h = 30 * scale;
+    this._box(c, cx - w / 2, y, w, h);
+    c.save();
+    c.beginPath();
+    c.rect(cx - w / 2, y, w, h);
+    c.clip();
+    const pxPerDeg = w / 90;
+    c.font = `${12 * scale}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    c.strokeStyle = 'rgba(255,255,255,0.7)';
+    const names = { 0: 'С', 90: 'В', 180: 'Ю', 270: 'З' };
+    for (let d = Math.floor((heading - 50) / 5) * 5; d < heading + 50; d += 5) {
+      const x = cx + (d - heading) * pxPerDeg;
+      const norm = ((d % 360) + 360) % 360;
+      const major = norm % 30 === 0;
+      c.beginPath();
+      c.moveTo(x, y + h);
+      c.lineTo(x, y + h - (major ? 9 : 5));
+      c.stroke();
+      if (major) c.fillText(names[norm] ?? String(norm / 10).padStart(2, '0'), x, y + 14 * scale);
+    }
+    c.restore();
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.moveTo(cx, y + h + 2);
+    c.lineTo(cx - 6, y + h + 11);
+    c.lineTo(cx + 6, y + h + 11);
+    c.fill();
+    c.font = `bold ${15 * scale}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.fillText(String(Math.round(heading) % 360).padStart(3, '0') + '°', cx, y + h + 28 * scale);
+  }
+
+  _attitude(c, cx, cy, r, pitch, roll, beta) {
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.clip();
+    c.translate(cx, cy);
+    c.rotate(-roll);
+    const pxPerRad = r / (25 * DEG);
+    const offset = pitch * pxPerRad;
+    c.fillStyle = '#3d86c9';
+    c.fillRect(-r * 2, -r * 3 + offset, r * 4, r * 3);
+    c.fillStyle = '#8a5a2b';
+    c.fillRect(-r * 2, offset, r * 4, r * 3);
+    c.strokeStyle = '#fff';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(-r * 2, offset);
+    c.lineTo(r * 2, offset);
+    c.stroke();
+    c.font = `${Math.round(r * 0.16)}px system-ui, sans-serif`;
+    c.fillStyle = '#fff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (let d = -30; d <= 30; d += 5) {
+      if (d === 0) continue;
+      const y = offset - d * DEG * pxPerRad;
+      const len = d % 10 === 0 ? r * 0.3 : r * 0.15;
+      c.beginPath();
+      c.moveTo(-len, y);
+      c.lineTo(len, y);
+      c.stroke();
+      if (d % 10 === 0) c.fillText(String(Math.abs(d)), len + r * 0.14, y);
+    }
+    c.restore();
+    // fixed aircraft symbol and bank scale
+    c.save();
+    c.translate(cx, cy);
+    c.strokeStyle = '#ffd23c';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-r * 0.55, 0);
+    c.lineTo(-r * 0.18, 0);
+    c.lineTo(-r * 0.18, r * 0.1);
+    c.moveTo(r * 0.55, 0);
+    c.lineTo(r * 0.18, 0);
+    c.lineTo(r * 0.18, r * 0.1);
+    c.stroke();
+    c.fillStyle = '#ffd23c';
+    c.fillRect(-2, -2, 4, 4);
+    c.strokeStyle = 'rgba(255,255,255,0.9)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.stroke();
+    for (const d of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+      const a = (d - 90) * DEG;
+      const inner = d % 30 === 0 ? r - 9 : r - 5;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      c.stroke();
+    }
+    // bank pointer
+    c.rotate(-roll);
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.moveTo(0, -r + 10);
+    c.lineTo(-6, -r + 20);
+    c.lineTo(6, -r + 20);
+    c.fill();
+    c.restore();
+    // slip ball under the instrument
+    const bw = r * 1.1;
+    c.fillStyle = 'rgba(10,16,24,0.6)';
+    c.fillRect(cx - bw / 2, cy + r + 6, bw, 12);
+    c.strokeStyle = 'rgba(255,255,255,0.6)';
+    c.strokeRect(cx - 9, cy + r + 6, 18, 12);
+    const ball = Math.max(-1, Math.min(1, beta / (10 * DEG)));
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(cx + (ball * bw) / 2.3, cy + r + 12, 5, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  _panel(c, x, y, s, info, scale) {
+    const w = 230 * scale;
+    const h = 132 * scale;
+    this._box(c, x, y, w, h);
+    c.font = `${12 * scale}px system-ui, sans-serif`;
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const row = (i) => y + (16 + i * 21) * scale;
+    const bar = (i, label, fraction, text, color = '#6fd08c') => {
+      c.fillStyle = 'rgba(255,255,255,0.85)';
+      c.fillText(label, x + 10 * scale, row(i));
+      const bx = x + 78 * scale;
+      const bw = 96 * scale;
+      c.fillStyle = 'rgba(255,255,255,0.18)';
+      c.fillRect(bx, row(i) - 5 * scale, bw, 10 * scale);
+      c.fillStyle = color;
+      c.fillRect(bx, row(i) - 5 * scale, bw * Math.max(0, Math.min(1, fraction)), 10 * scale);
+      c.fillStyle = '#fff';
+      c.fillText(text, bx + bw + 8 * scale, row(i));
+    };
+    bar(0, 'ГАЗ', s.controls.throttle, `${Math.round(s.controls.throttle * 100)}%`);
+    bar(1, 'ОБОРОТЫ', s.rpm / 2700, `${Math.round(s.rpm / 10) * 10}`, s.rpm > 2700 ? '#e0563c' : '#6fb6d0');
+    bar(2, 'ЗАКРЫЛКИ', s.controls.flapsDeg / 30, `${Math.round(s.controls.flapsDeg)}°`, '#d0b46f');
+    // angle of attack with the stall zone
+    const aoa = Math.max(0, Math.min(1, (s.alpha / DEG + 2) / 20));
+    bar(3, 'УГОЛ АТАКИ', aoa, `${(s.alpha / DEG).toFixed(0)}°`, s.stallWarning ? '#e0563c' : aoa > 0.6 ? '#e0b03c' : '#6fd08c');
+    // trim: centred marker
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.fillText('ТРИММЕР', x + 10 * scale, row(4));
+    const tx = x + 78 * scale;
+    const tw = 96 * scale;
+    c.fillStyle = 'rgba(255,255,255,0.18)';
+    c.fillRect(tx, row(4) - 2, tw, 4);
+    c.fillStyle = '#fff';
+    c.fillRect(tx + tw / 2 + (info.trim * tw) / 2 - 2, row(4) - 7 * scale, 4, 14 * scale);
+    c.fillRect(tx + tw / 2 - 0.5, row(4) - 4, 1, 8);
+    // brake lamps
+    const lamp = (lx, on, text, color) => {
+      c.fillStyle = on ? color : 'rgba(255,255,255,0.15)';
+      c.fillRect(lx, row(5) - 8 * scale, 62 * scale, 16 * scale);
+      c.fillStyle = on ? '#111' : 'rgba(255,255,255,0.6)';
+      c.textAlign = 'center';
+      c.fillText(text, lx + 31 * scale, row(5));
+      c.textAlign = 'left';
+    };
+    lamp(x + 10 * scale, info.brake > 0, 'ТОРМОЗ', '#f0c040');
+    lamp(x + 80 * scale, info.parkingBrake > 0, 'СТОЯН.', '#f06040');
+    lamp(x + 150 * scale, s.onGround, 'ЗЕМЛЯ', '#8fd08f');
+    c.textBaseline = 'alphabetic';
+  }
+}

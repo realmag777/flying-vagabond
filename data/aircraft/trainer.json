@@ -275,7 +275,8 @@
       "type": "structure",
       "pos": [-3.678, 0, 0.711],
       "k": 291878,
-      "c": 29188
+      "c": 29188,
+      "impactMax": 3
     },
     {
       "name": "leftTip",
@@ -335,7 +336,7 @@
     "propeller.pFactor": "Thrust centre shift of pFactor * radius * alpha; engineering model (docs/notes/poh-and-theory.md, C8), ours.",
     "gear": "Positions: JSBSim-c172p <ground_reactions>, converted to our body axes (CG at station 43.2 in). Main gear spring 78807 N/m from JSBSim; main gear damping reduced from 23350 to 6000 N*s/m (JSBSim c172p and c172x differ tenfold; ours gives a damping ratio of about 0.5). Nose gear spring raised from 26269 to 45000 N/m and damping set to 4500: OUR CALIBRATION - with the JSBSim value the propeller clearance under braking drops to zero (static clearance 12 cm against 29 cm on the real aircraft). travel, belly and prop points: ours.",
     "tire": "Brush tyre model with a relaxation length; ours. Cornering stiffness = stiffness * relaxationLength = 37.5 kN/rad per wheel.",
-    "limits": "touchdownVsMax 3.05 m/s = 10 ft/s, the FAR 23 design sink rate. g limits: POH-172S +3.8 / -1.52. vne: POH-172S 160 KCAS. The rest: ours.",
+    "limits": "touchdownVsMax 3.05 m/s = 10 ft/s, the FAR 23 design sink rate. g limits: POH-172S +3.8 / -1.52. vne: POH-172S 160 KCAS. The rest: ours. The tail skid has its own impact limit (3 m/s): scraping the tail on rotation damages a real aircraft but does not end the flight.",
     "aero.slipstreamTailFactor": "Share of the propeller slipstream dynamic pressure that reaches the elevator and rudder. JSBSim-c172p applies the full slipstream (factor 1), which lets the nose wheel lift at a standstill; 0.15 is OUR CALIBRATION so that full aft stick lifts the nose only at about 30-40 kt.",
     "controls.rigging": "Fixed aileron and rudder offsets that cancel the propeller torque and slipstream effects in cruise (105 KCAS, 4000 ft), as real aircraft are rigged for hands-off cruise. OUR CALIBRATION, computed with the simulation itself; scaled by the propEffects setting."
   }

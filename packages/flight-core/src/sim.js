@@ -128,6 +128,7 @@ export function compileAircraft(json) {
       brake: p.brake === 'left' ? 1 : p.brake === 'right' ? 2 : 0,
       fatal: !!p.fatal,
       propStrike: p.name === 'prop',
+      impactMax: p.impactMax ?? json.limits.structureImpactMax,
     })),
     tireK: json.tire.stiffness,
     tireC: json.tire.damping,
@@ -633,7 +634,7 @@ export class FlightSim {
         if (N < 0) N = 0;
         if (advance && this.crash === CRASH_NONE) {
           if (gp.propStrike) this._setCrash(CRASH_PROP_STRIKE, i);
-          else if (gp.fatal || (first && vd > ac.limits.structureImpactMax * tol)) this._setCrash(CRASH_STRUCTURE, i);
+          else if (gp.fatal || (first && vd > gp.impactMax * tol)) this._setCrash(CRASH_STRUCTURE, i);
         }
         const vh = Math.sqrt(vn * vn + ve * ve);
         const mu = (0.4 * N) / (vh + 0.2);

@@ -1,7 +1,7 @@
 {
   "id": "home",
   "name": "Home Field",
-  "elevation": 0,
+  "elevation": 12,
   "islandRadius": 3200,
   "runway": { "north": 0, "east": 0, "headingDeg": 90, "length": 1000, "width": 30 },
   "pavedAreas": [

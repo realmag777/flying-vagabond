@@ -1,0 +1,276 @@
+// Sky dome, ocean and clouds. All three are mathematical models: no textures are downloaded,
+// the only texture is a small noise tile generated at start-up.
+
+import * as THREE from 'three';
+import { COMMON_GLSL, commonUniforms } from './common.js';
+import { WAVES_GLSL } from '../world/waves.js';
+
+// ---------- sky ----------
+export function createSky() {
+  const material = new THREE.ShaderMaterial({
+    uniforms: commonUniforms(),
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.BackSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        // rotate with the camera but never translate: the sky is infinitely far away
+        vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+        gl_Position = p.xyww;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON_GLSL}
+      varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        vec3 col = skyColor(d);
+        float sun = dot(d, uSunDir);
+        col += uSunColor * smoothstep(0.99965, 0.9998, sun) * 1.4;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -10;
+  mesh.matrixAutoUpdate = false;
+  return mesh;
+}
+
+// ---------- ocean ----------
+// A polar grid that follows the camera: dense near the eye, sparse towards the horizon.
+function oceanGeometry(rings = 72, segments = 96, innerRadius = 4, outerRadius = 70000) {
+  const positions = [0, 0, 0];
+  const indices = [];
+  const ratio = Math.pow(outerRadius / innerRadius, 1 / (rings - 1));
+  let r = innerRadius;
+  for (let i = 0; i < rings; i++) {
+    for (let s = 0; s < segments; s++) {
+      const a = (s / segments) * Math.PI * 2;
+      positions.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+    r *= ratio;
+  }
+  for (let s = 0; s < segments; s++) indices.push(0, 1 + ((s + 1) % segments), 1 + s);
+  for (let i = 0; i < rings - 1; i++) {
+    for (let s = 0; s < segments; s++) {
+      const a = 1 + i * segments + s;
+      const b = 1 + i * segments + ((s + 1) % segments);
+      const c = a + segments;
+      const d = b + segments;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  return g;
+}
+
+export function createOcean(heightTexture, terrainSize, terrainGrid) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: commonUniforms({
+      uHeightTex: { value: heightTexture },
+      uSize: { value: terrainSize },
+      uGrid: { value: terrainGrid },
+      uCenter: { value: new THREE.Vector2() },
+    }),
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec2 uCenter;
+      varying vec3 vWorld;
+      ${WAVES_GLSL}
+      void main() {
+        vec2 xz = position.xz + uCenter;
+        float dist = length(position.xz);
+        float fade = 1.0 - smoothstep(600.0, 2600.0, dist);
+        vec3 w = seaWaves(vec2(xz.x, -xz.y), uTime, fade);
+        vWorld = vec3(xz.x, w.z, xz.y);
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON_GLSL}
+      ${WAVES_GLSL}
+      uniform sampler2D uHeightTex;
+      uniform float uSize;
+      uniform float uGrid;
+      varying vec3 vWorld;
+      void main() {
+        vec2 en = vec2(vWorld.x, -vWorld.z);
+        vec3 toEye = cameraPosition - vWorld;
+        float dist = length(toEye);
+        vec3 v = toEye / dist;
+        // wave normal from the analytic gradient; small ripples from noise, both fading with distance
+        float fade = 1.0 - smoothstep(500.0, 5000.0, dist);
+        vec3 w = seaWaves(en, uTime, fade);
+        vec2 ripple = vec2(valueNoise(en * 0.35 + uTime * 0.6), valueNoise(en * 0.35 + 31.0 - uTime * 0.5)) - 0.5;
+        ripple += (vec2(valueNoise(en * 1.3 - uTime * 0.9), valueNoise(en * 1.3 + 17.0 + uTime * 0.8)) - 0.5) * 0.6;
+        float rippleFade = 1.0 - smoothstep(60.0, 1500.0, dist);
+        vec2 grad = w.xy + ripple * 0.22 * rippleFade + ripple * 0.05;
+        vec3 n = normalize(vec3(-grad.x, 1.0, grad.y));
+
+        // water depth from the terrain heightmap (inside the island area)
+        float depth = 40.0;
+        vec2 g = (en + 0.5 * uSize) * (uGrid / uSize);
+        if (g.x > 0.0 && g.y > 0.0 && g.x < uGrid && g.y < uGrid) {
+          depth = -texelFetch(uHeightTex, ivec2(g), 0).r;
+        }
+        float shallow = 1.0 - smoothstep(0.0, 14.0, depth);
+        vec3 body = mix(vec3(0.02, 0.13, 0.24), vec3(0.1, 0.5, 0.52), shallow * shallow);
+
+        float cosT = max(dot(n, v), 0.0);
+        float fresnel = 0.03 + 0.97 * pow(1.0 - cosT, 5.0);
+        vec3 r = reflect(-v, n);
+        r.y = abs(r.y) + 0.02;
+        vec3 reflection = skyColor(normalize(r));
+        vec3 col = mix(body * (0.55 + 0.45 * max(uSunDir.y, 0.0)), reflection, fresnel);
+        // sun glitter
+        float glint = pow(max(dot(normalize(r), uSunDir), 0.0), 260.0);
+        col += uSunColor * glint * 1.6 * (0.3 + 0.7 * rippleFade);
+        // foam where the water meets the beach
+        float foam = (1.0 - smoothstep(0.05, 0.9, depth + 0.25 * sin(uTime * 0.8 + en.x * 0.05 + en.y * 0.04))) * step(0.0, depth + 0.6);
+        col = mix(col, vec3(0.93, 0.96, 0.97), foam * (0.5 + 0.5 * valueNoise(en * 0.8 + uTime)));
+        gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(oceanGeometry(), material);
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.userData.follow = (camera) => {
+    // snap to a coarse grid so the mesh does not shimmer while flying
+    material.uniforms.uCenter.value.set(Math.round(camera.position.x / 2) * 2, Math.round(camera.position.z / 2) * 2);
+  };
+  return mesh;
+}
+
+// ---------- clouds ----------
+// Tileable fractal noise, generated once. Two independent channels.
+function noiseTexture(sizePx = 256) {
+  const data = new Uint8Array(sizePx * sizePx * 4);
+  const hash = (x, y, p, seed) => {
+    x = ((x % p) + p) % p;
+    y = ((y % p) + p) % p;
+    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ seed;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const noise = (x, y, p, seed) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy, p, seed);
+    const b = hash(ix + 1, iy, p, seed);
+    const c = hash(ix, iy + 1, p, seed);
+    const d = hash(ix + 1, iy + 1, p, seed);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  };
+  const fbm = (u, v, basePeriod, seed) => {
+    let sum = 0;
+    let amp = 0.5;
+    let norm = 0;
+    let period = basePeriod;
+    for (let o = 0; o < 5; o++) {
+      sum += amp * noise(u * period, v * period, period, seed + o * 17);
+      norm += amp;
+      amp *= 0.5;
+      period *= 2;
+    }
+    return sum / norm;
+  };
+  for (let y = 0; y < sizePx; y++) {
+    for (let x = 0; x < sizePx; x++) {
+      const u = x / sizePx;
+      const v = y / sizePx;
+      const k = (y * sizePx + x) * 4;
+      data[k] = fbm(u, v, 4, 11) * 255;
+      data[k + 1] = fbm(u, v, 8, 53) * 255;
+      data[k + 2] = fbm(u, v, 16, 97) * 255;
+      data[k + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, sizePx, sizePx, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export const CLOUD_BASE = 1150; // m above sea level
+export const CLOUD_TOP = 1420;
+
+export function createClouds() {
+  const material = new THREE.ShaderMaterial({
+    uniforms: commonUniforms({
+      uNoise: { value: noiseTexture() },
+      uCoverage: { value: 0.45 },
+      uWind: { value: new THREE.Vector2(6, 2) }, // m/s, east and north
+      uCenter: { value: new THREE.Vector2() },
+    }),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      uniform vec2 uCenter;
+      varying vec3 vWorld;
+      varying float vLayer;
+      void main() {
+        vWorld = vec3(position.x + uCenter.x, position.y, position.z + uCenter.y);
+        vLayer = uv.x;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON_GLSL}
+      uniform sampler2D uNoise;
+      uniform float uCoverage;
+      uniform vec2 uWind;
+      varying vec3 vWorld;
+      varying float vLayer;
+      float density(vec2 p) {
+        vec2 q = p + vec2(uWind.x, -uWind.y) * uTime;
+        float big = texture2D(uNoise, q * 0.000045).r;
+        float mid = texture2D(uNoise, q * 0.00021 + 0.3).g;
+        float fine = texture2D(uNoise, q * 0.0011 + 0.7).b;
+        return big * 0.62 + mid * 0.28 + fine * 0.1;
+      }
+      void main() {
+        vec2 p = vWorld.xz;
+        float d = density(p);
+        float threshold = 1.0 - uCoverage;
+        // the upper sheet is a little smaller than the base: gives the layer some body
+        float a = smoothstep(threshold - 0.02 + vLayer * 0.03, threshold + 0.1 + vLayer * 0.03, d);
+        if (a < 0.01) discard;
+        // light: compare with the density a step towards the sun
+        float lit = density(p + uSunDir.xz * 420.0);
+        float shadow = clamp((lit - d) * 4.0 + 0.5, 0.0, 1.0);
+        vec3 bright = vec3(1.0, 0.99, 0.97) * (0.75 + 0.25 * uSunColor);
+        vec3 dark = vec3(0.56, 0.6, 0.68);
+        vec3 col = mix(bright, dark, shadow * (0.75 - 0.35 * vLayer));
+        // seen from below the base looks greyer
+        col *= mix(0.82, 1.0, vLayer);
+        float dist = distance(vWorld, cameraPosition);
+        float far = 1.0 - smoothstep(18000.0, 42000.0, dist);
+        gl_FragColor = vec4(applyFog(col, vWorld), a * 0.94 * far);
+      }`,
+  });
+  // two horizontal sheets; uv.x tells the shader which one
+  const s = 45000;
+  const g = new THREE.BufferGeometry();
+  const quad = (y) => [-s, y, s, s, y, s, s, y, -s, -s, y, -s];
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...quad(CLOUD_BASE), ...quad(CLOUD_TOP)], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  const mesh = new THREE.Mesh(g, material);
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  mesh.renderOrder = 5;
+  mesh.userData.follow = (camera) => {
+    material.uniforms.uCenter.value.set(camera.position.x, camera.position.z);
+  };
+  return mesh;
+}

@@ -1,0 +1,64 @@
+// Opens the running client in a headless browser, optionally runs a small script, and saves
+// screenshots. Developer tool for checking the picture.
+//   node tools/browser/shot.mjs [--url=http://localhost:8150/?autostart] [--out=tools/browser/out] [--scenario=name]
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const arg = (name, def) => {
+  const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
+  return hit ? hit.slice(name.length + 3) : def;
+};
+const url = arg('url', 'http://localhost:8150/?autostart');
+const out = arg('out', 'tools/browser/out');
+const scenario = arg('scenario', 'views');
+mkdirSync(out, { recursive: true });
+
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.FV_CHROME || undefined,
+  channel: process.env.FV_CHROME ? undefined : 'msedge',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info'],
+});
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+const errors = [];
+page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`${m.type()}: ${m.text()}`));
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+await page.goto(url);
+await page.waitForFunction(() => window.__fv?.game?.started, null, { timeout: 60000 });
+await page.waitForTimeout(1500);
+const shot = async (name) => page.screenshot({ path: join(out, name + '.png') });
+
+if (scenario === 'views') {
+  for (const [i, name] of ['cockpit', 'chase', 'orbit', 'tower'].entries()) {
+    await page.keyboard.press('Digit' + (i + 1));
+    await page.waitForTimeout(700);
+    await shot('ground-' + name);
+  }
+  // in the air: cruise above the island
+  await page.evaluate(() => window.__fv.game.reset('cruise'));
+  for (const [i, name] of ['cockpit', 'chase', 'orbit'].entries()) {
+    await page.keyboard.press('Digit' + (i + 1));
+    await page.waitForTimeout(900);
+    await shot('cruise-' + name);
+  }
+  await page.evaluate(() => window.__fv.game.reset('final'));
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(1200);
+  await shot('final-cockpit');
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(900);
+  await shot('final-chase');
+}
+const info = await page.evaluate(() => ({
+  stats: window.__fv.game.stats,
+  timings: window.__fv.timings,
+  state: {
+    ias: window.__fv.game.sim.getState().ias,
+    alt: window.__fv.game.sim.getState().position.altitude,
+    crash: window.__fv.game.sim.getState().crashReason,
+  },
+}));
+console.log(JSON.stringify(info, null, 1));
+console.log(errors.length ? 'CONSOLE:\n' + errors.join('\n') : 'no console errors');
+await browser.close();

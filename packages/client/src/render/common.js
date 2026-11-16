@@ -1,0 +1,209 @@
+// Shared pieces of every shader: sun, sky colours and fog. All materials reference the same uniform
+// objects, so changing a value here changes the whole scene.
+//
+// Render space (three.js): x = east, y = up, z = -north. Colours are authored and blended directly
+// in display space (the renderer does no colour conversion); this keeps the shaders cheap.
+
+import * as THREE from 'three';
+
+export const globals = {
+  uSunDir: { value: new THREE.Vector3(0.45, 0.62, 0.64).normalize() },
+  uSunColor: { value: new THREE.Color(1.0, 0.96, 0.86) },
+  uSkyZenith: { value: new THREE.Color(0.2, 0.42, 0.78) },
+  uSkyHorizon: { value: new THREE.Color(0.7, 0.81, 0.92) },
+  uAmbient: { value: new THREE.Color(0.42, 0.47, 0.55) },
+  uFogDensity: { value: 0.000055 },
+  uTime: { value: 0 },
+};
+
+// Places the sun and derives the sky colours from its elevation. Angles in degrees;
+// azimuth is measured from north towards east.
+export function setSun(elevationDeg, azimuthDeg) {
+  const el = (elevationDeg * Math.PI) / 180;
+  const az = (azimuthDeg * Math.PI) / 180;
+  globals.uSunDir.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
+  const day = Math.min(1, Math.max(0, el / 0.5)); // 0 at the horizon, 1 above ~30 degrees
+  const warm = 1 - day;
+  globals.uSunColor.value.setRGB(1.0, 0.96 - 0.3 * warm, 0.86 - 0.5 * warm);
+  globals.uSkyZenith.value.setRGB(0.2 - 0.08 * warm, 0.42 - 0.18 * warm, 0.78 - 0.3 * warm);
+  globals.uSkyHorizon.value.setRGB(0.7 + 0.2 * warm, 0.81 - 0.2 * warm, 0.92 - 0.4 * warm);
+  globals.uAmbient.value.setRGB(0.42 - 0.1 * warm, 0.47 - 0.15 * warm, 0.55 - 0.15 * warm);
+}
+
+export const COMMON_GLSL = /* glsl */ `
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyHorizon;
+uniform vec3 uAmbient;
+uniform float uFogDensity;
+uniform float uTime;
+
+// Colour of the sky in a view direction (without the sun disc).
+vec3 skyColor(vec3 d) {
+  float up = max(d.y, 0.0);
+  vec3 col = mix(uSkyHorizon, uSkyZenith, 1.0 - pow(1.0 - up, 2.6));
+  float sun = max(dot(d, uSunDir), 0.0);
+  // warm haze around the sun, stronger near the horizon
+  col += uSunColor * (0.22 * pow(sun, 6.0) + 0.5 * pow(sun, 60.0)) * (1.0 - 0.6 * up);
+  return col;
+}
+
+// Aerial perspective: distant things fade into the sky colour of their direction.
+vec3 applyFog(vec3 color, vec3 worldPos) {
+  vec3 toPoint = worldPos - cameraPosition;
+  float dist = length(toPoint);
+  float f = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+  vec3 dir = toPoint / max(dist, 1.0);
+  dir.y = max(dir.y, 0.0) * 0.4;
+  return mix(color, skyColor(normalize(dir)), f);
+}
+
+// Simple sun + sky lighting for an opaque surface.
+vec3 shade(vec3 albedo, vec3 normal) {
+  float sun = max(dot(normal, uSunDir), 0.0);
+  float skyLight = 0.6 + 0.4 * normal.y;
+  return albedo * (uAmbient * skyLight + uSunColor * sun * 0.82);
+}
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+`;
+
+export function commonUniforms(extra = {}) {
+  return { ...globals, ...extra };
+}
+
+// Material for opaque vertex-coloured objects (aircraft, buildings, trees). Works with InstancedMesh.
+export function createLitMaterial({ specular = 0, side = THREE.FrontSide } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: commonUniforms({ uSpecular: { value: specular } }),
+    vertexColors: true,
+    side,
+    vertexShader: /* glsl */ `
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = m * instanceMatrix;
+        #endif
+        vec4 world = m * vec4(position, 1.0);
+        vWorld = world.xyz;
+        vNormal = normalize(mat3(m) * normal);
+        vColor = color;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON_GLSL}
+      uniform float uSpecular;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      void main() {
+        vec3 n = normalize(vNormal);
+        if (!gl_FrontFacing) n = -n;
+        vec3 col = shade(vColor, n);
+        if (uSpecular > 0.0) {
+          vec3 v = normalize(cameraPosition - vWorld);
+          vec3 h = normalize(v + uSunDir);
+          col += uSunColor * uSpecular * pow(max(dot(n, h), 0.0), 48.0);
+        }
+        gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
+      }`,
+  });
+}
+
+// Small helper to assemble vertex-coloured geometry from flat-shaded triangles.
+export class MeshBuilder {
+  constructor() {
+    this.positions = [];
+    this.normals = [];
+    this.colors = [];
+  }
+  tri(a, b, c, color) {
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = c[0] - a[0];
+    const vy = c[1] - a[1];
+    const vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l;
+    ny /= l;
+    nz /= l;
+    this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    for (let i = 0; i < 3; i++) {
+      this.normals.push(nx, ny, nz);
+      this.colors.push(color[0], color[1], color[2]);
+    }
+  }
+  quad(a, b, c, d, color) {
+    this.tri(a, b, c, color);
+    this.tri(a, c, d, color);
+  }
+  // Axis-aligned box given by its centre and size.
+  box(cx, cy, cz, sx, sy, sz, color) {
+    const x0 = cx - sx / 2;
+    const x1 = cx + sx / 2;
+    const y0 = cy - sy / 2;
+    const y1 = cy + sy / 2;
+    const z0 = cz - sz / 2;
+    const z1 = cz + sz / 2;
+    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], color);
+    this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], color);
+    this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], color);
+    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], color);
+    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], color);
+    this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], color);
+  }
+  // Loft between closed cross-sections (arrays of points with the same count), smooth-ish by sharing nothing:
+  // flat shading is intended for the low-poly look.
+  loft(sections, colorOf, capStart = true, capEnd = true) {
+    for (let s = 0; s < sections.length - 1; s++) {
+      const a = sections[s];
+      const b = sections[s + 1];
+      const n = a.length;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        this.quad(a[i], a[j], b[j], b[i], colorOf(s, i));
+      }
+    }
+    const cap = (sec, flip, color) => {
+      const c = [0, 0, 0];
+      for (const p of sec) {
+        c[0] += p[0] / sec.length;
+        c[1] += p[1] / sec.length;
+        c[2] += p[2] / sec.length;
+      }
+      for (let i = 0; i < sec.length; i++) {
+        const j = (i + 1) % sec.length;
+        if (flip) this.tri(c, sec[j], sec[i], color);
+        else this.tri(c, sec[i], sec[j], color);
+      }
+    };
+    if (capStart) cap(sections[0], true, colorOf(0, 0));
+    if (capEnd) cap(sections[sections.length - 1], false, colorOf(sections.length - 2, 0));
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
