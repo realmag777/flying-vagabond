@@ -26,8 +26,8 @@ export const KEY_HELP = [
 export const DEFAULT_INPUT_SETTINGS = {
   sensitivity: 1.0, // overall stick sensitivity
   expo: 0.35, // 0 = linear, 1 = very soft around the centre
-  keyRate: 2.2, // how fast a held key deflects the stick, 1/s
-  keyReturn: 3.5, // how fast it returns to the centre, 1/s
+  keyRate: 3.6, // how fast a held key deflects the stick, 1/s
+  keyReturn: 6, // how fast it returns to the centre, 1/s
   mouseSensitivity: 0.0022, // stick travel per pixel
   gamepad: {
     deadzone: 0.08,

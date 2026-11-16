@@ -19,7 +19,7 @@
     "stallHysteresis": false
   },
   "input": {
-    "sensitivity": 0.8,
-    "expo": 0.45
+    "sensitivity": 0.95,
+    "expo": 0.35
   }
 }

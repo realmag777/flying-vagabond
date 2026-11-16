@@ -338,6 +338,14 @@
     "tire": "Brush tyre model with a relaxation length; ours. Cornering stiffness = stiffness * relaxationLength = 37.5 kN/rad per wheel.",
     "limits": "touchdownVsMax 3.05 m/s = 10 ft/s, the FAR 23 design sink rate. g limits: POH-172S +3.8 / -1.52. vne: POH-172S 160 KCAS. The rest: ours. The tail skid has its own impact limit (3 m/s): scraping the tail on rotation damages a real aircraft but does not end the flight.",
     "aero.slipstreamTailFactor": "Share of the propeller slipstream dynamic pressure that reaches the elevator and rudder. JSBSim-c172p applies the full slipstream (factor 1), which lets the nose wheel lift at a standstill; 0.15 is OUR CALIBRATION so that full aft stick lifts the nose only at about 30-40 kt.",
-    "controls.rigging": "Fixed aileron and rudder offsets that cancel the propeller torque and slipstream effects in cruise (105 KCAS, 4000 ft), as real aircraft are rigged for hands-off cruise. OUR CALIBRATION, computed with the simulation itself; scaled by the propEffects setting."
+    "controls.rigging": "Fixed aileron and rudder offsets that cancel the propeller torque and slipstream effects in cruise (105 KCAS, 4000 ft), as real aircraft are rigged for hands-off cruise. OUR CALIBRATION, computed with the simulation itself; scaled by the propEffects setting.",
+    "speeds": "POH-172S: rotate 55 KIAS, climb 75 KIAS, approach 65 KIAS; cruise 100 kt. Used only for hints and for placing the aircraft in the air."
+  },
+  "description": "Four-seat high-wing trainer, flight model checked against the Cessna 172S handbook.",
+  "speeds": {
+    "rotate": 28.3,
+    "climb": 38.6,
+    "approach": 33.4,
+    "cruise": 51.4
   }
 }

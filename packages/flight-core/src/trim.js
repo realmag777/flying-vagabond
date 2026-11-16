@@ -103,8 +103,8 @@ export function trimSim(sim, options) {
   let converged = false;
   let norm = Infinity;
   const h = 1e-5;
-  const limit = [0.05, 0.3, 0.3, 0.2];
-  for (let iter = 0; iter < 80; iter++) {
+  const limit = [0.05, 0.3, 0.15, 0.1];
+  for (let iter = 0; iter < 400; iter++) {
     evaluate(x, res);
     norm = Math.hypot(res[0], res[1], res[2], res[3]);
     if (!Number.isFinite(norm)) break;
@@ -132,7 +132,9 @@ export function trimSim(sim, options) {
     let scale = 1;
     for (let k = 0; k < 4; k++) scale = Math.min(scale, limit[k] / Math.max(Math.abs(delta[k]), 1e-12));
     for (let k = 0; k < 4; k++) x[k] += delta[k] * scale;
-    x[3] = clamp(x[3], 0.05, 1.5);
+    // stay inside the region where the engine still responds, or the next Jacobian is singular
+    x[3] = clamp(x[3], 0.05, ac.turbine && !fixedThrottle ? 0.995 : 1.5);
+    if (!fixedThrottle) x[2] = clamp(x[2], 0.005, 0.995);
   }
   if (!Number.isFinite(x[0] + x[1] + x[2] + x[3])) {
     x[0] = 0.05;

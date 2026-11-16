@@ -89,19 +89,34 @@ export function compileAircraft(json) {
     throttleRate: json.controls.throttleRatePerSec,
     trimAuthority: json.controls.trimAuthority,
     steerMax: json.controls.noseSteerMaxDeg * DEG,
+    // air loads: above this dynamic pressure the surfaces can no longer be held fully deflected
+    loadElevatorQ: json.controls.loadLimit?.elevatorQ ?? Infinity,
+    loadLateralQ: json.controls.loadLimit?.lateralQ ?? Infinity,
     rigAileron: (json.controls.rigging?.aileronDeg ?? 0) * DEG,
     rigRudder: (json.controls.rigging?.rudderDeg ?? 0) * DEG,
     // engine
-    powerMax: json.engine.powerMaxW,
+    // engine: "piston" drives the propeller tables below; "turbine" is a simple thrust engine
+    turbine: json.engine.type === 'turbine',
+    powerMax: json.engine.powerMaxW ?? 0,
     omegaMax: (json.engine.rpmMax * TWO_PI) / 60,
     omegaIdle: (json.engine.rpmIdle * TWO_PI) / 60,
-    torqueCurve: makeTable(json.engine.torqueCurve),
-    altA: json.engine.altitude.a,
-    altB: json.engine.altitude.b,
-    idleFraction: json.engine.idleFraction,
-    friction0: json.engine.frictionTorque,
-    friction1: json.engine.frictionPerRadSec,
+    torqueCurve: makeTable(
+      json.engine.torqueCurve ?? [
+        [0, 1],
+        [2, 1],
+      ],
+    ),
+    altA: json.engine.altitude?.a ?? 1,
+    altB: json.engine.altitude?.b ?? 0,
+    idleFraction: json.engine.idleFraction ?? 0,
+    friction0: json.engine.frictionTorque ?? 0,
+    friction1: json.engine.frictionPerRadSec ?? 0,
     engineInertia: json.engine.inertia,
+    thrustMax: json.engine.thrustMaxN ?? 0,
+    idleThrust: json.engine.idleThrustFraction ?? 0,
+    spoolTime: json.engine.spoolTime ?? 0.7,
+    altitudeExponent: json.engine.altitudeExponent ?? 0.7,
+    idleDragArea: json.engine.idleDragArea ?? 0,
     // propeller
     propD: json.propeller.diameter,
     propX: json.propeller.position[0],
@@ -322,11 +337,24 @@ export class FlightSim {
 
   _moveSurfaces(dt) {
     const ac = this.ac;
-    const cmd = clamp(this.cPitch + this.cTrim * ac.trimAuthority, -1, 1);
+    // Air loads: the faster the flight, the smaller the deflection the pilot can hold. The trim tab is
+    // not affected - it is what carries the load in steady flight.
+    let stick = this.cPitch;
+    let daTarget = this.cRoll * ac.daMax;
+    let drTarget = -this.cYaw * ac.drMax;
+    // elevator in proportion: the largest load factor the stick can pull stays about constant
+    if (this.qbar > ac.loadElevatorQ) stick *= ac.loadElevatorQ / this.qbar;
+    // ailerons and rudder with the square root: the roll rate stays about constant
+    if (this.qbar > ac.loadLateralQ) {
+      const ratio = Math.sqrt(ac.loadLateralQ / this.qbar);
+      daTarget *= ratio;
+      drTarget *= ratio;
+    }
+    const cmd = clamp(stick + this.cTrim * ac.trimAuthority, -1, 1);
     const deTarget = cmd >= 0 ? cmd * ac.deMin : -cmd * ac.deMax;
     this.de = approach(this.de, deTarget, ac.deRate * dt);
-    this.da = approach(this.da, this.cRoll * ac.daMax, ac.daRate * dt);
-    this.dr = approach(this.dr, -this.cYaw * ac.drMax, ac.drRate * dt);
+    this.da = approach(this.da, daTarget, ac.daRate * dt);
+    this.dr = approach(this.dr, drTarget, ac.drRate * dt);
     this.flapDeg = approach(this.flapDeg, ac.flapsDeg[this.cFlap], ac.flapRate * dt);
     this.throttleAct = approach(this.throttleAct, this.cThrottle, ac.throttleRate * dt);
   }
@@ -424,23 +452,42 @@ export class FlightSim {
     const nRev = omega / TWO_PI;
     const D = ac.propD;
     const uax = ua > 0 ? ua : 0;
-    const J = uax / Math.max(nRev * D, 0.1);
-    const n2 = nRev * nRev;
-    const D4 = D * D * D * D;
-    const thrust = lookup(ac.ctTable, J) * ac.ctScale * rho * n2 * D4;
-    const propTorque = (lookup(ac.cpTable, J) * ac.cpScale * rho * n2 * D4 * D) / TWO_PI;
     const sigma = rho / RHO0;
-    const altFactor = Math.max(0, ac.altA * sigma - ac.altB);
-    const fullTorque = (ac.powerMax / ac.omegaMax) * lookup(ac.torqueCurve, omega / ac.omegaMax) * altFactor;
-    const friction = ac.friction0 + ac.friction1 * omega;
-    // A closed throttle passes a roughly constant air flow, so the idle torque falls as the speed rises.
-    const idle = ac.idleFraction * Math.min(1.5, ac.omegaIdle / (omega > 1 ? omega : 1));
-    const throttleFraction = idle + (1 - idle) * this.throttleAct;
-    const engineTorque = (fullTorque + friction) * throttleFraction - friction;
+    let thrust;
+    let propTorque;
+    let engineTorque;
+    if (ac.turbine) {
+      // Thrust engine: the spool follows the throttle with a lag; thrust depends on the spool speed and
+      // the air density and hardly on the flight speed. With the throttle closed the windmilling
+      // propeller acts as an air brake.
+      const target = ac.omegaIdle + (ac.omegaMax - ac.omegaIdle) * this.throttleAct;
+      this.omegaDot = (target - omega) / ac.spoolTime;
+      const spool = clamp((omega - ac.omegaIdle) / (ac.omegaMax - ac.omegaIdle), 0, 1);
+      const level = ac.idleThrust + (1 - ac.idleThrust) * spool * spool;
+      // the air brake fades quickly as the engine spools up, and saturates at high speed
+      const slack = 1 - spool;
+      const brake = ac.idleDragArea * (qbar < 4000 ? qbar : 4000) * slack * slack * slack * slack;
+      thrust = ac.thrustMax * level * Math.pow(sigma, ac.altitudeExponent) - brake;
+      propTorque = 0;
+      engineTorque = 0;
+    } else {
+      const J = uax / Math.max(nRev * D, 0.1);
+      const n2 = nRev * nRev;
+      const D4 = D * D * D * D;
+      thrust = lookup(ac.ctTable, J) * ac.ctScale * rho * n2 * D4;
+      propTorque = (lookup(ac.cpTable, J) * ac.cpScale * rho * n2 * D4 * D) / TWO_PI;
+      const altFactor = Math.max(0, ac.altA * sigma - ac.altB);
+      const fullTorque = (ac.powerMax / ac.omegaMax) * lookup(ac.torqueCurve, omega / ac.omegaMax) * altFactor;
+      const friction = ac.friction0 + ac.friction1 * omega;
+      // A closed throttle passes a roughly constant air flow, so the idle torque falls as the speed rises.
+      const idle = ac.idleFraction * Math.min(1.5, ac.omegaIdle / (omega > 1 ? omega : 1));
+      const throttleFraction = idle + (1 - idle) * this.throttleAct;
+      engineTorque = (fullTorque + friction) * throttleFraction - friction;
+      this.omegaDot = (engineTorque - propTorque) / ac.engineInertia;
+    }
     this.thrust = thrust;
     this.propTorque = propTorque;
     this.engineTorque = engineTorque;
-    this.omegaDot = (engineTorque - propTorque) / ac.engineInertia;
     const diskArea = (Math.PI * D * D) / 4;
     const induced = thrust > 0 ? 0.5 * (-uax + Math.sqrt(uax * uax + (2 * thrust) / (rho * diskArea))) : 0;
     const vTail = uax + 2 * induced;

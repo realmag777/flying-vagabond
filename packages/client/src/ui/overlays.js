@@ -22,8 +22,9 @@ export function createOverlays(root) {
     row.append(el('span', 'fv-key', key), el('span', '', text));
     brief.append(row);
   }
-  const tip = el('p', 'fv-tip', 'Взлёт: сними стояночный тормоз (B), дай полный газ (W), на 55 узлах потяни ручку на себя (↓). Набирай на 75 узлах.');
-  startCard.append(status, startButton, brief, tip);
+  const choice = el('div', 'fv-choice');
+  const tip = el('p', 'fv-tip', '');
+  startCard.append(status, choice, startButton, brief, tip);
   start.append(startCard);
 
   const help = el('div', 'fv-overlay fv-help fv-hidden');
@@ -53,6 +54,28 @@ export function createOverlays(root) {
   const api = {
     onStart: null,
     onRestart: null,
+    onAircraft: null,
+    // Shows the aircraft buttons and the take-off hint for the selected one.
+    setAircraftChoice(list, selectedId) {
+      const kt = (v) => Math.round(v / 0.514444 / 5) * 5;
+      const render = (id) => {
+        choice.replaceChildren();
+        for (const a of list) {
+          const b = el('button', 'fv-pick' + (a.id === id ? ' fv-picked' : ''), a.name);
+          b.title = a.description || '';
+          b.addEventListener('click', () => {
+            api.onAircraft?.(a.id);
+            render(a.id);
+          });
+          choice.append(b);
+        }
+        const a = list.find((x) => x.id === id) || list[0];
+        const about = a.id === 'vagabond' ? 'лёгкий и быстрый' : 'как настоящая Cessna 172';
+        choice.append(el('span', 'fv-pick-note', about));
+        tip.textContent = `Взлёт: сними стояночный тормоз (B), дай полный газ (W), на ${kt(a.speeds.rotate)} узлах потяни ручку на себя (↓). Набирай на ${kt(a.speeds.climb)} узлах, заходи на посадку на ${kt(a.speeds.approach)}.`;
+      };
+      render(selectedId);
+    },
     setStatus(text) {
       status.textContent = text;
     },

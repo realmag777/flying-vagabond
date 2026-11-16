@@ -82,7 +82,9 @@ try {
   await page.keyboard.down('KeyW'); // throttle up
   await page.waitForTimeout(2300);
   await page.keyboard.up('KeyW');
-  const rolling = await waitFor((s) => s.ias > 55 * KT, 60000, 'rotation speed');
+  const aircraft = await page.evaluate(() => ({ id: window.__fv.game.aircraftId, rotate: window.__fv.game.sim.ac.json.speeds.rotate }));
+  report.aircraft = aircraft.id;
+  const rolling = await waitFor((s) => s.ias > aircraft.rotate, 60000, 'rotation speed');
   report.rotateAfterSeconds = rolling.time;
   // Rotate and climb the way a keyboard pilot does: short taps on the arrows to hold about
   // 8 degrees nose up and the wings level (at full power the aircraft wants to roll left).

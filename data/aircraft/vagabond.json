@@ -1,0 +1,326 @@
+{
+  "id": "vagabond",
+  "name": "Vagabond",
+  "units": "SI",
+  "axes": "body: x forward, y right, z down; origin at the centre of gravity; angles in radians unless the key ends with Deg",
+  "mass": {
+    "total": 600,
+    "inertia": {
+      "Ixx": 720,
+      "Iyy": 780,
+      "Izz": 1350,
+      "Ixz": 0
+    }
+  },
+  "geometry": {
+    "wingArea": 12,
+    "span": 9.6,
+    "chord": 1.3,
+    "aeroRef": [0, 0, -0.55],
+    "halfWingArm": 2
+  },
+  "controls": {
+    "elevator": {
+      "minDeg": -28,
+      "maxDeg": 23,
+      "rateDegPerSec": 110
+    },
+    "aileron": {
+      "maxDeg": 17.5,
+      "rateDegPerSec": 140
+    },
+    "rudder": {
+      "maxDeg": 16,
+      "rateDegPerSec": 110
+    },
+    "flapsDeg": [0, 10, 20, 30],
+    "flapRateDegPerSec": 12,
+    "throttleRatePerSec": 3,
+    "trimAuthority": 0.6,
+    "noseSteerMaxDeg": 10,
+    "rigging": {
+      "aileronDeg": 0,
+      "rudderDeg": 0
+    },
+    "loadLimit": {
+      "elevatorQ": 760,
+      "lateralQ": 1800
+    }
+  },
+  "aero": {
+    "CL_alpha_table": [
+      [-3.1416, 0],
+      [-2.3562, 0.43],
+      [-1.5708, 0],
+      [-0.7854, -0.62],
+      [-0.4363, -0.8],
+      [-0.2443, -0.95],
+      [-0.09, -0.22],
+      [0, 0.25],
+      [0.09, 0.73],
+      [0.14, 0.995],
+      [0.19, 1.25],
+      [0.23, 1.445],
+      [0.26, 1.575],
+      [0.28, 1.63],
+      [0.3, 1.6],
+      [0.33, 1.45],
+      [0.36, 1.22],
+      [0.4363, 1],
+      [0.5236, 0.9],
+      [0.7854, 0.75],
+      [1.0472, 0.56],
+      [1.5708, 0],
+      [2.3562, -0.43],
+      [3.1416, 0]
+    ],
+    "CL_alpha_stalled_table": [
+      [0.09, 0.73],
+      [0.1, 0.78],
+      [0.14, 0.81],
+      [0.21, 0.86],
+      [0.28, 0.92],
+      [0.32, 0.99],
+      [0.36, 1.22]
+    ],
+    "stallHysteresis": {
+      "setAlpha": 0.36,
+      "resetAlpha": 0.09
+    },
+    "CL_linearSlope": 5.3,
+    "stallWarningAlpha": 0.215,
+    "CD0": 0.01,
+    "oswald": 0.8,
+    "dCD_alpha_table": [
+      [-3.1416, 0.1],
+      [-1.5708, 1.24],
+      [-0.7854, 0.62],
+      [-0.4363, 0.2],
+      [-0.2443, 0],
+      [0.28, 0],
+      [0.36, 0.06],
+      [0.5236, 0.3],
+      [0.7854, 0.62],
+      [1.0472, 0.93],
+      [1.5708, 1.24],
+      [3.1416, 0.1]
+    ],
+    "derivatives": {
+      "CL_q": 3.9,
+      "CL_alphaDot": 1.7,
+      "CL_de": 0.43,
+      "CD_de": 0.02,
+      "CD_beta": 0.17,
+      "CY_beta": -0.393,
+      "CY_dr": 0.187,
+      "CY_p": -0.11,
+      "CY_r": 0.24,
+      "Cl_beta": -0.08,
+      "Cl_p": -0.45,
+      "Cl_r0": 0.0798,
+      "Cl_r_alpha": 1.139,
+      "Cl_da": 0.22,
+      "Cl_dr": 0.0147,
+      "Cm_0": 0.03,
+      "Cm_alpha": -0.9,
+      "Cm_q": -9.5,
+      "Cm_alphaDot": -7.27,
+      "Cm_de": -1.122,
+      "Cn_beta": 0.075,
+      "Cn_p": -0.0278,
+      "Cn_r": -0.11,
+      "Cn_da": -0.0216,
+      "Cn_dr": -0.043
+    },
+    "flaps": [
+      {
+        "deg": 0,
+        "dCL": 0,
+        "dCD": 0,
+        "dCm": 0
+      },
+      {
+        "deg": 10,
+        "dCL": 0.25,
+        "dCD": 0.02,
+        "dCm": -0.05
+      },
+      {
+        "deg": 20,
+        "dCL": 0.48,
+        "dCD": 0.05,
+        "dCm": -0.08
+      },
+      {
+        "deg": 30,
+        "dCL": 0.7,
+        "dCD": 0.1,
+        "dCm": -0.1
+      }
+    ],
+    "groundEffect": {
+      "model": "table",
+      "h_b": [0, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1],
+      "kCDi": [0.48, 0.515, 0.629, 0.709, 0.815, 0.882, 0.928, 0.962, 0.988, 1, 1, 1, 1],
+      "kCL": [1.203, 1.127, 1.09, 1.073, 1.046, 1.028, 1.019, 1.013, 1.008, 1.006, 1.003, 1.002, 1]
+    },
+    "slipstreamTailFactor": 0.1
+  },
+  "engine": {
+    "type": "turbine",
+    "thrustMaxN": 3250,
+    "idleThrustFraction": 0.03,
+    "spoolTime": 0.6,
+    "altitudeExponent": 0.7,
+    "idleDragArea": 0.35,
+    "rpmMax": 2700,
+    "rpmIdle": 800,
+    "inertia": 0.4
+  },
+  "propeller": {
+    "diameter": 1.93,
+    "position": [2.055, 0, 0.239],
+    "sense": 1,
+    "ctScale": 1,
+    "cpScale": 1,
+    "CT_J": [
+      [0, 0.0937],
+      [0.1, 0.0927],
+      [0.2, 0.0906],
+      [0.3, 0.088],
+      [0.4, 0.0825],
+      [0.5, 0.0722],
+      [0.6, 0.0635],
+      [0.7, 0.056],
+      [0.8, 0.0451],
+      [0.9, 0.027],
+      [1, 0.008],
+      [1.1, -0.012],
+      [1.2, -0.03],
+      [1.3, -0.045],
+      [1.4, -0.056],
+      [1.6, -0.068],
+      [2, -0.073],
+      [5, -0.073]
+    ],
+    "CP_J": [
+      [0, 0.0615],
+      [0.1, 0.065],
+      [0.2, 0.0652],
+      [0.3, 0.062],
+      [0.4, 0.057],
+      [0.5, 0.0515],
+      [0.6, 0.0495],
+      [0.7, 0.0469],
+      [0.8, 0.0426],
+      [0.9, 0.034],
+      [1, 0.021],
+      [1.1, 0.006],
+      [1.2, -0.01],
+      [1.3, -0.024],
+      [1.5, -0.04],
+      [2, -0.05],
+      [5, -0.05]
+    ],
+    "pFactor": 0.15,
+    "spiralSlipstream": 0.008
+  },
+  "gear": [
+    {
+      "name": "nose",
+      "type": "wheel",
+      "pos": [1.27, 0, 1.41],
+      "k": 26000,
+      "c": 2300,
+      "travel": 0.18,
+      "steerable": true
+    },
+    {
+      "name": "left",
+      "type": "wheel",
+      "pos": [-0.381, -1.092, 1.308],
+      "k": 45000,
+      "c": 3200,
+      "travel": 0.22,
+      "brake": "left"
+    },
+    {
+      "name": "right",
+      "type": "wheel",
+      "pos": [-0.381, 1.092, 1.308],
+      "k": 45000,
+      "c": 3200,
+      "travel": 0.22,
+      "brake": "right"
+    },
+    {
+      "name": "prop",
+      "type": "structure",
+      "pos": [2.055, 0, 1.2],
+      "k": 291878,
+      "c": 29188,
+      "fatal": true
+    },
+    {
+      "name": "tail",
+      "type": "structure",
+      "pos": [-3.678, 0, 0.711],
+      "k": 291878,
+      "c": 29188,
+      "impactMax": 3
+    },
+    {
+      "name": "leftTip",
+      "type": "structure",
+      "pos": [0, -4.8, -0.55],
+      "k": 291878,
+      "c": 29188
+    },
+    {
+      "name": "rightTip",
+      "type": "structure",
+      "pos": [0, 4.8, -0.55],
+      "k": 291878,
+      "c": 29188
+    },
+    {
+      "name": "belly",
+      "type": "structure",
+      "pos": [0.256, 0, 0.9],
+      "k": 291878,
+      "c": 29188
+    }
+  ],
+  "tire": {
+    "stiffness": 150000,
+    "damping": 3000,
+    "relaxationLength": 0.25
+  },
+  "limits": {
+    "touchdownVsMax": 3.6,
+    "structureImpactMax": 1.2,
+    "gearLoadMax": 26000,
+    "gPositive": 6,
+    "gNegative": -3,
+    "gUltimateFactor": 1.5,
+    "vne": 206
+  },
+  "sources": {
+    "note": "A game aircraft, not a model of a real one. Shapes of the lift curve, ground effect and the remaining stability derivatives are inherited from the Trainer file (see its sources); everything listed below is OUR DESIGN CHOICE.",
+    "mass.total": "Design choice: about half of the Trainer, for short take-off and landing and quick handling.",
+    "mass.inertia": "Scaled from the Trainer estimate roughly with mass and size.",
+    "geometry": "Design choice: 12 m2 wing, stall near 44 kt clean and 37 kt with full flaps.",
+    "controls.loadLimit": "Air loads on the controls. Above a dynamic pressure of 760 Pa (about 68 kt) the stick moves the elevator less, in proportion, so that a full pull gives about 5 g at any speed instead of breaking the aircraft. Above 1800 Pa (about 105 kt) the ailerons and rudder shrink with the square root, which keeps the roll rate about constant. The trim is not affected.",
+    "aero.CD0": "Design choice, together with the thrust it sets the top speed near 375 kt (three times the Trainer). Cm_0 and CD_de are lowered as well: with the Trainer values the elevator needed to trim at high speed added almost as much drag as the whole airframe.",
+    "aero.flaps": "Design choice: strong, draggy flaps so that a very clean aircraft can still slow down and land short.",
+    "engine": "A simple thrust engine: thrust follows the throttle with a lag, falls with air density and hardly with speed (a piston engine with a fixed-pitch propeller cannot cover 40 to 375 kt). idleDragArea makes the windmilling propeller an air brake when the throttle is closed.",
+    "limits": "Design choice: 6 g limit, never-exceed speed 400 kt."
+  },
+  "description": "Light, fast game aircraft: half the weight of the Trainer, three times its top speed, short take-off and landing. Not a model of a real aircraft.",
+  "speeds": {
+    "rotate": 23,
+    "climb": 46,
+    "approach": 27,
+    "cruise": 110
+  }
+}

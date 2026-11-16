@@ -86,9 +86,9 @@ export function measureGlide(sim, casKt) {
 }
 
 // True airspeed (m/s) in level flight at the given fraction of rated power.
-export function measureCruise(sim, altitude, powerFraction) {
+export function measureCruise(sim, altitude, powerFraction, hiLimit = 80) {
   let lo = 40;
-  let hi = 80;
+  let hi = hiLimit;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     const t = trimSim(sim, { altitude, tas: mid });

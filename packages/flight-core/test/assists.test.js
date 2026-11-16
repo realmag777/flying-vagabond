@@ -127,22 +127,93 @@ test('auto-coordination keeps the slip small in an aileron-only turn', () => {
   assert.ok(assisted < raw * 0.6, `slip with assist ${(assisted / DEG).toFixed(2)} deg, without ${(raw / DEG).toFixed(2)} deg`);
 });
 
-test('auto-trim: a held input becomes trim, so the aircraft keeps the new, slower speed hands-off', () => {
+test('pitch hold: after the stick is released the aircraft keeps its attitude', () => {
   const { sim, assists } = setup(35);
   trimSim(sim, { altitude: 1000, cas: 90 * KT });
-  fly(sim, assists, 4, () => ({ pitch: 0.15 }));
-  assert.ok(assists.autoTrim > 0.02, 'trim moved nose-up');
-  // released: average the speed over one long oscillation
-  let sum = 0;
-  let count = 0;
-  fly(sim, assists, 60, (s) => {
-    sum += s.ias;
-    count++;
+  fly(sim, assists, 2, () => ({ pitch: 0.08 }));
+  const released = sim.getState().pitch;
+  let min = Infinity;
+  let max = -Infinity;
+  let warning = 0;
+  fly(sim, assists, 30, (s) => {
+    min = Math.min(min, s.pitch);
+    max = Math.max(max, s.pitch);
+    if (s.stallWarning) warning++;
     return { pitch: 0 };
   });
-  const mean = sum / count / KT;
-  assert.ok(mean < 87, `mean speed hands-off after trimming: ${mean.toFixed(1)} kt (started at 90)`);
-  assert.equal(sim.getState().crashed, false);
+  assert.equal(warning, 0, 'the stall warning must stay silent');
+  assert.ok(released > 4 * DEG, 'the input raised the nose');
+  assert.ok(max - min < 2.5 * DEG, `pitch wanders by ${((max - min) / DEG).toFixed(1)} deg`);
+  assert.ok(Math.abs(sim.getState().pitch - released) < 2.5 * DEG, 'the attitude at release is kept');
+});
+
+test('pitch hold after a violent pull: the nose comes down to a safe attitude and stays there', () => {
+  const { sim, assists } = setup(35);
+  trimSim(sim, { altitude: 1000, cas: 90 * KT });
+  // three seconds of a hard pull at cruise power: 25 degrees nose up, which the engine cannot sustain
+  fly(sim, assists, 3, () => ({ pitch: 0.3 }));
+  assert.ok(sim.getState().pitch > 20 * DEG);
+  let warning = 0;
+  fly(sim, assists, 25, (s) => {
+    if (s.stallWarning) warning++;
+    return { pitch: 0 };
+  });
+  let min = Infinity;
+  let max = -Infinity;
+  const end = fly(sim, assists, 30, (s) => {
+    min = Math.min(min, s.pitch);
+    max = Math.max(max, s.pitch);
+    if (s.stallWarning) warning++;
+    return { pitch: 0 };
+  });
+  assert.equal(end.crashed, false);
+  assert.equal(warning, 0, 'no stall warning at any moment');
+  assert.ok(max - min < 2 * DEG, `after settling the pitch still swings by ${((max - min) / DEG).toFixed(1)} deg`);
+  assert.ok(Math.abs(end.verticalSpeed) < 1.5, `ends in about level flight, vertical speed ${end.verticalSpeed.toFixed(1)} m/s`);
+  assert.ok(end.ias > 65 * KT, 'with a healthy speed');
+});
+
+test('a beginner who holds "pull" after take-off and then lets go: no warning buzz, no porpoising', () => {
+  // This is the exact complaint from the first play test: the old auto-trim wound itself up to the
+  // stop, the aircraft hung on the edge of the stall with the horn on and bobbed up and down.
+  for (const realism of [0, 35]) {
+    const { sim, assists } = setup(realism);
+    lineUp(sim);
+    let liftOff = -1;
+    let warning = 0;
+    let airborne = 0;
+    let min = Infinity;
+    let max = -Infinity;
+    const end = fly(sim, assists, 110, (s) => {
+      if (s.wheelsOnGround === 0 && liftOff < 0) liftOff = s.time;
+      if (s.wheelsOnGround === 0) {
+        airborne++;
+        if (s.stallWarning) warning++;
+        if (liftOff > 0 && s.time - liftOff > 30) {
+          min = Math.min(min, s.pitch);
+          max = Math.max(max, s.pitch);
+        }
+      }
+      const hold = s.ias > 55 * KT && (liftOff < 0 || s.time - liftOff < 12);
+      return { throttle: 1, pitch: hold ? 0.8 : 0 };
+    });
+    assert.equal(end.crashed, false, end.crashReason);
+    assert.ok(warning / airborne < 0.03, `realism ${realism}: stall warning ${((warning / airborne) * 100).toFixed(1)}% of the airborne time`);
+    assert.ok(max - min < 3 * DEG, `realism ${realism}: pitch keeps swinging by ${((max - min) / DEG).toFixed(1)} deg`);
+    assert.ok(end.verticalSpeed > 1.5, `realism ${realism}: steady climb, got ${end.verticalSpeed.toFixed(1)} m/s`);
+  }
+});
+
+test('angle-of-attack limiter also holds against the trim, not only against the stick', () => {
+  const { sim, assists } = setup(0);
+  trimSim(sim, { altitude: 1500, cas: 70 * KT, throttle: 0 });
+  let maxAlpha = 0;
+  // full nose-up trim and full aft stick together
+  fly(sim, assists, 25, (s) => {
+    maxAlpha = Math.max(maxAlpha, s.alpha);
+    return { pitch: 1, trim: 1, throttle: 0 };
+  });
+  assert.ok(maxAlpha < sim.ac.stallWarningAlpha + 0.01, `angle of attack reached ${(maxAlpha / DEG).toFixed(1)} deg`);
 });
 
 test('assists are deterministic and their state can be saved', () => {

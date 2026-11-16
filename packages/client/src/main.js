@@ -1,5 +1,6 @@
 // Entry point of the browser client.
-import aircraft from '../../../data/aircraft/trainer.json';
+import vagabond from '../../../data/aircraft/vagabond.json';
+import trainer from '../../../data/aircraft/trainer.json';
 import surfaces from '../../../data/surfaces.json';
 import airfield from '../../../data/airfields/home.json';
 import arcade from '../../../data/presets/arcade.json';
@@ -12,7 +13,7 @@ import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
-const data = { aircraft, surfaces, airfield, presets: [arcade, easy, realistic, hardcore] };
+const data = { aircraftList: [vagabond, trainer], surfaces, airfield, presets: [arcade, easy, realistic, hardcore] };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
 window.__fv = { game, timings: {} };
 
@@ -22,6 +23,7 @@ ui.onStart = () => {
   window.__fv.timings.startClickMs = performance.now() - t0;
 };
 ui.onRestart = () => game.reset('runway');
+ui.onAircraft = (id) => game.setAircraft(id);
 
 // The island is generated in a worker so the page stays responsive while it is built.
 const worker = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' });
@@ -35,6 +37,7 @@ worker.onmessage = (event) => {
     game.build(terrain);
     window.__fv.timings.buildMs = performance.now() - b0;
     window.__fv.timings.readyMs = performance.now() - t0;
+    ui.setAircraftChoice(data.aircraftList, game.aircraftId);
     game.preview();
     const devPanel = createDevPanel(game, document.getElementById('ui'));
     ui.toggleDevPanel = () => devPanel.toggle();

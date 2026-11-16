@@ -38,8 +38,12 @@ export class Game {
     this.accumulator = 0;
     this.lastFrame = 0;
     this.frameId = 0;
-    this.listeners = { frame: [], step: [], reset: [] };
+    this.listeners = { frame: [], step: [], reset: [], aircraft: [] };
     this.realism = Number(localStorage.getItem('fv.realism') ?? 35);
+    const savedAircraft = localStorage.getItem('fv.aircraft');
+    // the aircraft file currently flown (the dev panel edits a copy of it)
+    this.aircraftJson = data.aircraftList.find((a) => a.id === savedAircraft) || data.aircraftList[0];
+    this.aircraftId = this.aircraftJson.id;
     this.settings = null; // resolved assist, core and input settings
     this.stats = { fps: 0, frameMs: 0, physicsMs: 0, renderMs: 0, drawCalls: 0, triangles: 0, steps: 0, pixelRatio: 1, memoryMB: 0, chunks: 0 };
 
@@ -87,7 +91,7 @@ export class Game {
     this.terrain = terrain;
     this.world = new TerrainWorld(terrain, data.airfield);
     this.sim = new FlightSim({
-      aircraft: data.aircraft,
+      aircraft: this.aircraftJson,
       surfaces: makeSurfaceTable(data.surfaces),
       world: this.world,
       seed: 20261116,
@@ -116,6 +120,23 @@ export class Game {
     this.renderer.compile(this.scene, this.camera);
     this.model.setCockpitView(false);
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  // Switches to another aircraft file and puts it on the runway.
+  setAircraft(id) {
+    const json = this.data.aircraftList.find((a) => a.id === id);
+    if (!json) return;
+    this.aircraftJson = json;
+    this.aircraftId = id;
+    try {
+      localStorage.setItem('fv.aircraft', id);
+    } catch {
+      // not remembered without storage
+    }
+    this.sim.setAircraft(json);
+    this.reset('runway');
+    this._emit('aircraft', json);
+    if (!this.started) this.preview();
   }
 
   // Sets every assist from the master realism value (0 = arcade, 100 = no help at all).
@@ -193,6 +214,7 @@ export class Game {
     const rw = this.data.airfield.runway;
     const course = (rw.headingDeg * Math.PI) / 180;
     const elevation = this.data.airfield.elevation || 0;
+    const speeds = sim.ac.json.speeds || { approach: 65 * KT, cruise: 100 * KT };
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
     sim.reset();
     this.assists.reset();
@@ -213,7 +235,7 @@ export class Game {
       const t = trimSim(sim, {
         ...p,
         altitude: elevation + height,
-        cas: (final ? 68 : 100) * KT,
+        cas: final ? speeds.approach * 1.05 : speeds.cruise,
         flaps: final ? 2 : 0,
         heading: final ? course : course + Math.PI,
         gamma: final ? -0.055 : 0,

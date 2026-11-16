@@ -276,8 +276,18 @@ export function createDevPanel(game, root) {
 
   // ---------- aircraft ----------
   addPage('aircraft', 'Самолёт', (page) => {
-    const original = structuredClone(game.data.aircraft);
+    let original = structuredClone(game.aircraftJson);
     let working = structuredClone(original);
+    const picker = el('div', { class: 'fv-bar' });
+    const renderPicker = () => {
+      picker.replaceChildren(el('span', { class: 'fv-label', text: 'Самолёт:' }));
+      for (const a of game.data.aircraftList) {
+        const b = button(a.name, () => game.setAircraft(a.id));
+        if (a.id === game.aircraftId) b.classList.add('fv-active');
+        b.title = a.description || '';
+        picker.append(b);
+      }
+    };
     const status = el('span', { class: 'fv-dev-hint', text: 'изменения действуют сразу' });
     const tree = el('div', { class: 'fv-tree' });
     const apply = () => {
@@ -362,6 +372,7 @@ export function createDevPanel(game, root) {
     };
     const io = el('textarea', { class: 'fv-json', rows: 4, spellcheck: false, placeholder: 'сюда можно вставить файл самолёта целиком (JSON)' });
     page.append(
+      picker,
       el(
         'div',
         { class: 'fv-bar' },
@@ -397,6 +408,13 @@ export function createDevPanel(game, root) {
       io,
     );
     rebuild();
+    renderPicker();
+    game.on('aircraft', (json) => {
+      original = structuredClone(json);
+      working = structuredClone(json);
+      rebuild();
+      renderPicker();
+    });
   });
 
   // ---------- flight: time, repositioning, recorder ----------

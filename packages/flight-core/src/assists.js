@@ -54,7 +54,11 @@ export class Assists {
   constructor(sim, runway = null) {
     this.sim = sim;
     this.settings = { ...NO_ASSISTS };
-    this.autoTrim = 0; // trim added by the auto-trim assist, -1..1
+    this.autoTrim = 0; // trim found by the pitch-hold assist, -1..1
+    this.holdPitch = 0; // attitude the pitch-hold assist keeps while the stick is released, rad
+    this.holdWanted = 0;
+    this.holding = false;
+    this.capCommand = 1; // upper limit of the elevator command set by the angle-of-attack limiter
     this.setRunway(runway);
     this.out = { pitch: 0, roll: 0, yaw: 0, throttle: 0, flaps: 0, brakeLeft: 0, brakeRight: 0, parkingBrake: 0, trim: 0 };
   }
@@ -75,14 +79,29 @@ export class Assists {
 
   reset() {
     this.autoTrim = 0;
+    this.holdPitch = 0;
+    this.holdWanted = 0;
+    this.holding = false;
+    this.capCommand = 1;
   }
 
   serialize() {
-    return { autoTrim: this.autoTrim, settings: { ...this.settings } };
+    return {
+      autoTrim: this.autoTrim,
+      holdPitch: this.holdPitch,
+      holdWanted: this.holdWanted,
+      holding: this.holding,
+      capCommand: this.capCommand,
+      settings: { ...this.settings },
+    };
   }
 
   restore(data) {
     this.autoTrim = data.autoTrim;
+    this.holdPitch = data.holdPitch;
+    this.holdWanted = data.holdWanted;
+    this.holding = data.holding;
+    this.capCommand = data.capCommand;
     Object.assign(this.settings, data.settings);
   }
 
@@ -101,12 +120,36 @@ export class Assists {
     const bank = Math.atan2(sim.r21, sim.r22);
     const attitude = -Math.asin(clamp(sim.r20, -1, 1));
 
-    // auto-trim: a held stick slowly becomes trim, so the attitude stays when the stick is released
-    if (a.autoTrim > 0 && airborne) {
-      this.autoTrim = clamp(this.autoTrim + input.pitch * 0.25 * a.autoTrim * dt, -1, 1);
-    }
+    const authority = sim.ac.trimAuthority;
+    // The angle of attack the assists treat as "enough": a safe margin below the stall warning,
+    // so that the warning stays silent while an assist is in charge.
+    const alphaLimit = sim.ac.stallWarningAlpha - 0.05;
 
     if (airborne) {
+      // Pitch hold ("auto-trim"): while the stick is released the aircraft keeps the attitude it had
+      // when the pilot let go. The stick itself always works directly, on top of the trim found so far.
+      if (a.autoTrim > 0) {
+        if (Math.abs(input.pitch) > 0.04) {
+          this.holding = false;
+        } else {
+          if (!this.holding) {
+            this.holding = true;
+            this.holdPitch = clamp(attitude + 0.3 * sim.q, -0.45, 0.45);
+            this.holdWanted = this.holdPitch;
+          }
+          // Never hold an attitude the aircraft cannot sustain. While the angle of attack is above a safe
+          // value and still growing, the held attitude is lowered; once it stops growing the attitude
+          // stays put. A fixed attitude is what keeps the speed from hunting up and down.
+          const excess = sim.alpha - (alphaLimit - 0.025);
+          if (excess > 0 && sim.alphaDot > -0.003) this.holdPitch = Math.max(-0.45, this.holdPitch - excess * 1.6 * dt);
+          const err = this.holdPitch - attitude;
+          // the integral part is the trim; it must not wind up against the angle-of-attack limiter
+          if (!(err > 0 && sim.alpha > alphaLimit)) this.autoTrim = clamp(this.autoTrim + err * 1.6 * a.autoTrim * gain * dt, -1, 1);
+          pitch += a.autoTrim * (3.5 * err - 0.6 * sim.q) * gain;
+        }
+      } else {
+        this.holding = false;
+      }
       pitch -= a.pitchDamper * 0.9 * sim.q * gain;
       roll -= a.rollDamper * 0.5 * sim.p * gain;
       // wing leveller: brings the wings back to level when the stick is centred
@@ -114,19 +157,25 @@ export class Assists {
         const hands = clamp(1 - Math.abs(input.roll) / 0.12, 0, 1);
         roll -= a.wingLeveler * hands * 1.6 * bank * gain;
       }
-      // angle-of-attack limiter: fades out nose-up commands near the stall and pushes if beyond
+      // Angle-of-attack limiter: a ceiling on the whole elevator command (stick plus trim). The ceiling
+      // comes down while the angle of attack is above the limit and relaxes again below it, so even a
+      // stick held fully back settles at the limit instead of stalling.
       if (a.alphaLimiter > 0) {
-        const limit = sim.ac.stallWarningAlpha - 0.012;
-        const margin = limit - sim.alpha;
-        if (margin < 0.06) {
-          const allow = clamp(margin / 0.06, 0, 1);
-          const limited = (pitch > 0 ? pitch * allow : pitch) - (margin < 0 ? -margin * 9 : 0) - Math.max(0, sim.alphaDot) * 1.5;
-          pitch += (limited - pitch) * a.alphaLimiter;
-        }
+        const over = sim.alpha + 0.35 * sim.alphaDot - alphaLimit;
+        if (over > 0) this.capCommand = clamp(this.capCommand - over * 7 * dt, -1, 1);
+        else this.capCommand = clamp(this.capCommand + 0.5 * dt, -1, 1);
+        const trimNow = clamp((input.trim || 0) + this.autoTrim, -1, 1) * authority;
+        const total = pitch + trimNow;
+        const cap = this.capCommand - (over > 0 ? over * 6 : 0);
+        if (total > cap) pitch += (cap - total) * a.alphaLimiter;
+      } else {
+        this.capCommand = 1;
       }
       // turn coordination: rudder follows the ailerons (adverse yaw) and keeps the slip ball centred
       yaw += a.autoCoordination * ((7 * sim.beta - 0.5 * sim.r) * gain + 0.25 * input.roll);
     } else {
+      this.holding = false;
+      this.capCommand = 1;
       // on the ground: stop over-rotation (tail strike) ...
       if (a.alphaLimiter > 0 && attitude > 0.13) pitch -= a.alphaLimiter * 7 * (attitude - 0.13);
       // ... and help to stay straight

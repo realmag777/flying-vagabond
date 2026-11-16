@@ -4,7 +4,7 @@
 
 | Что | Откуда | Лицензия |
 |---|---|---|
-| Модель самолёта | генерируется кодом: `packages/client/src/render/aircraft-model.js` | собственная |
+| Модель самолёта (одна на оба самолёта) | генерируется кодом: `packages/client/src/render/aircraft-model.js` | собственная |
 | Рельеф, деревья, постройки | генерируются кодом: `packages/client/src/world/terrain-gen.js`, `packages/client/src/render/objects.js` | собственная |
 | Небо, океан, облака | шейдеры: `packages/client/src/render/environment.js` | собственная |
 | Шумовая текстура облаков | считается при запуске, там же | собственная |
