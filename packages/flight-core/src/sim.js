@@ -80,6 +80,8 @@ export function compileAircraft(json) {
     throttleRate: json.controls.throttleRatePerSec,
     trimAuthority: json.controls.trimAuthority,
     steerMax: json.controls.noseSteerMaxDeg * DEG,
+    rigAileron: (json.controls.rigging?.aileronDeg ?? 0) * DEG,
+    rigRudder: (json.controls.rigging?.rudderDeg ?? 0) * DEG,
     // engine
     powerMax: json.engine.powerMaxW,
     omegaMax: (json.engine.rpmMax * TWO_PI) / 60,
@@ -473,8 +475,9 @@ export class FlightSim {
     const c2v = c / (2 * Vs);
     const b2v = b / (2 * Vs);
     const de = this.de;
-    const da = this.da;
-    const dr = this.dr;
+    // rigging offsets cancel the propeller effects in cruise, like the fixed trim tabs of a real aircraft
+    const da = this.da + ac.rigAileron * fxEffects;
+    const dr = this.dr + ac.rigRudder * fxEffects;
     const CL = kL * clWing + d.CL_de * de + c2v * (d.CL_q * q + d.CL_alphaDot * alphaDot);
     const absDe = de < 0 ? -de : de;
     const absBeta = beta < 0 ? -beta : beta;
@@ -686,29 +689,36 @@ export class FlightSim {
     this.rDot = (ac.Ixz * lx + ac.Ixx * lz) / gamma;
   }
 
-  // Advances the simulation by one fixed step (DT). Semi-implicit Euler: velocities first,
-  // then positions with the new velocities.
-  step() {
+  // Advances the simulation by one fixed step. Semi-implicit Euler: velocities first, then positions
+  // with the new velocities. The game always uses the default DT; another value is only for tests
+  // that check the convergence of the integrator.
+  step(dt = DT) {
     if (this.crash !== CRASH_NONE) return;
-    const dt = DT;
     this._moveSurfaces(dt);
     this._updateTurbulence(dt);
     this.evaluate(true, dt);
     if (this.crash !== CRASH_NONE) return;
     this.accelerations();
-    this.u += this.uDot * dt;
-    this.v += this.vDot * dt;
-    this.w += this.wDot * dt;
+    // Linear velocity is integrated in world axes and turned back into body axes with the new
+    // attitude. Integrating it in the rotating body frame would feed energy in through the
+    // omega x v term whenever the aircraft tumbles.
+    const m = this.ac.mass;
+    const abx = this.fx / m + G0 * this.r20;
+    const aby = this.fy / m + G0 * this.r21;
+    const abz = this.fz / m + G0 * this.r22;
+    const vn = this.r00 * this.u + this.r01 * this.v + this.r02 * this.w + (this.r00 * abx + this.r01 * aby + this.r02 * abz) * dt;
+    const ve = this.r10 * this.u + this.r11 * this.v + this.r12 * this.w + (this.r10 * abx + this.r11 * aby + this.r12 * abz) * dt;
+    const vd = this.r20 * this.u + this.r21 * this.v + this.r22 * this.w + (this.r20 * abx + this.r21 * aby + this.r22 * abz) * dt;
     this.p += this.pDot * dt;
     this.q += this.qDot * dt;
     this.r += this.rDot * dt;
     this.omegaProp += this.omegaDot * dt;
     if (this.omegaProp < 0) this.omegaProp = 0;
 
-    const { u, v, w, p, q, r } = this;
-    this.pn += (this.r00 * u + this.r01 * v + this.r02 * w) * dt;
-    this.pe += (this.r10 * u + this.r11 * v + this.r12 * w) * dt;
-    this.pd += (this.r20 * u + this.r21 * v + this.r22 * w) * dt;
+    const { p, q, r } = this;
+    this.pn += vn * dt;
+    this.pe += ve * dt;
+    this.pd += vd * dt;
     const { q0, q1, q2, q3 } = this;
     const h = 0.5 * dt;
     let n0 = q0 - h * (q1 * p + q2 * q + q3 * r);
@@ -725,6 +735,9 @@ export class FlightSim {
     this.q2 = n2;
     this.q3 = n3;
     this._updateRotation();
+    this.u = this.r00 * vn + this.r10 * ve + this.r20 * vd;
+    this.v = this.r01 * vn + this.r11 * ve + this.r21 * vd;
+    this.w = this.r02 * vn + this.r12 * ve + this.r22 * vd;
 
     const limits = this.ac.limits;
     const tol = this.config.damageTolerance;

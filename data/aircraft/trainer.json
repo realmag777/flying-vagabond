@@ -46,7 +46,11 @@
     "flapRateDegPerSec": 6,
     "throttleRatePerSec": 2.5,
     "trimAuthority": 0.6,
-    "noseSteerMaxDeg": 10
+    "noseSteerMaxDeg": 10,
+    "rigging": {
+      "aileronDeg": 0.41,
+      "rudderDeg": -0.31
+    }
   },
   "aero": {
     "CL_alpha_table": [
@@ -396,23 +400,23 @@
     "CT_J": [
       [
         0,
-        0.091
+        0.0937
       ],
       [
         0.1,
-        0.09
+        0.0927
       ],
       [
         0.2,
-        0.088
+        0.0906
       ],
       [
         0.3,
-        0.0855
+        0.088
       ],
       [
         0.4,
-        0.0805
+        0.0825
       ],
       [
         0.5,
@@ -668,13 +672,13 @@
     "aero.groundEffect": "JSBSim-c172p kCDge / kCLge tables with the known typo at h/b = 0.4 fixed (1.028, as in c172x commit 9c05811).",
     "engine": "POH-172S: 180 hp at 2700 rpm. Altitude law: Gagg and Farrar, SAE 340096. torqueCurve, friction, idleFraction and inertia: OUR ASSUMPTIONS, calibrated to the POH static rpm (2300-2400) and idle rpm.",
     "propeller.diameter": "POH-172S: 76 in.",
-    "propeller.CT_J": "JSBSim engine/prop_75in2f.xml up to J = 1.1. Above J = 1.1: ours (the source table has a jump there and no windmilling).",
-    "propeller.CP_J": "JSBSim engine/prop_75in2f.xml up to J = 1.1. Above J = 1.1: ours - the power coefficient goes negative so that the airflow drives the propeller (windmilling); the source table stays positive.",
-    "propeller.ctScale": "OUR CALIBRATION factors for the 76 in / 60 in pitch propeller of the 172S, see docs/physics-sources.md.",
+    "propeller.CT_J": "Shape from JSBSim engine/prop_75in2f.xml, then OUR CALIBRATION for the 76 in propeller of the 172S: thrust at J < 0.6 raised (static thrust 2420 N, about 3 lbf per hp) to match the POH take-off roll and rate of climb; J = 0.7-0.8 raised 2.5% for cruise; above J = 0.9 the curve crosses zero near J = 1.04 and goes negative (windmilling drag), matched to the POH glide ratio.",
+    "propeller.CP_J": "Shape from JSBSim engine/prop_75in2f.xml, then OUR CALIBRATION: J < 0.6 lowered about 7% to match the POH static rpm (2300-2400); above J = 1.1 the power coefficient is negative so the airflow drives the propeller (the source table stays positive).",
     "propeller.pFactor": "Thrust centre shift of pFactor * radius * alpha; engineering model (docs/notes/poh-and-theory.md, C8), ours.",
     "gear": "Positions, spring and damping: JSBSim-c172p <ground_reactions>, converted to our body axes. Main gear damping reduced from 23350 to 6000 N*s/m (JSBSim c172p and c172x differ tenfold; ours gives a damping ratio of about 0.45). travel, belly and prop points: ours.",
     "tire": "Brush tyre model with a relaxation length; ours. Cornering stiffness = stiffness * relaxationLength = 37.5 kN/rad per wheel.",
     "limits": "touchdownVsMax 3.05 m/s = 10 ft/s, the FAR 23 design sink rate. g limits: POH-172S +3.8 / -1.52. vne: POH-172S 160 KCAS. The rest: ours.",
-    "aero.slipstreamTailFactor": "Share of the propeller slipstream dynamic pressure that reaches the elevator and rudder. JSBSim-c172p applies the full slipstream (factor 1), which lets the nose wheel lift at a standstill; 0.15 is OUR CALIBRATION so that full aft stick lifts the nose only at about 30-40 kt."
+    "aero.slipstreamTailFactor": "Share of the propeller slipstream dynamic pressure that reaches the elevator and rudder. JSBSim-c172p applies the full slipstream (factor 1), which lets the nose wheel lift at a standstill; 0.15 is OUR CALIBRATION so that full aft stick lifts the nose only at about 30-40 kt.",
+    "controls.rigging": "Fixed aileron and rudder offsets that cancel the propeller torque and slipstream effects in cruise (105 KCAS, 4000 ft), as real aircraft are rigged for hands-off cruise. OUR CALIBRATION, computed with the simulation itself; scaled by the propEffects setting."
   }
 }
