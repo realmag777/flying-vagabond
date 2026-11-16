@@ -1,0 +1,9 @@
+{
+  "id": "realistic",
+  "name": "Realistic",
+  "propEffects": 1,
+  "turbulence": 0,
+  "damageTolerance": 1,
+  "asymmetricStall": true,
+  "stallHysteresis": true
+}

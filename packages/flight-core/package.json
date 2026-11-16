@@ -1,0 +1,9 @@
+{
+  "name": "@flyvagabond/flight-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure flight physics: no rendering, DOM or browser dependencies.",
+  "main": "src/index.js",
+  "exports": "./src/index.js"
+}

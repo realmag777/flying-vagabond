@@ -1,0 +1,12 @@
+{
+  "id": "home",
+  "name": "Home Field",
+  "elevation": 0,
+  "islandRadius": 3200,
+  "runway": { "north": 0, "east": 0, "headingDeg": 90, "length": 1000, "width": 30 },
+  "pavedAreas": [
+    { "name": "taxiway", "north": -55, "east": -190, "headingDeg": 0, "length": 80, "width": 15 },
+    { "name": "apron", "north": -130, "east": -210, "headingDeg": 90, "length": 220, "width": 70 }
+  ],
+  "notes": "Positions are metres in the local north/east frame; rectangles are given by centre, heading of the long side, length and width."
+}
