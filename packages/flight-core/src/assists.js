@@ -114,7 +114,7 @@ export class Assists {
     let pitch = input.pitch;
     let roll = input.roll;
     let yaw = input.yaw;
-    const airborne = sim.wheelsOnGround === 0;
+    const airborne = sim.wheelsOnGround === 0 && sim.floatsInWater === 0;
     // control power grows with dynamic pressure: scale the gains down at speed
     const gain = clamp(650 / (sim.qbar > 60 ? sim.qbar : 60), 0.35, 2.2);
     const bank = Math.atan2(sim.r21, sim.r22);

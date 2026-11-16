@@ -17,7 +17,8 @@
     "span": 10.912,
     "chord": 1.4935,
     "aeroRef": [0, 0, -0.594],
-    "halfWingArm": 2.29
+    "halfWingArm": 2.29,
+    "standHeight": 1.27
   },
   "controls": {
     "elevator": {
@@ -317,7 +318,7 @@
   "sources": {
     "mass.total": "POH-172S: maximum takeoff weight 2550 lb. Loaded aircraft is one rigid body; the centre of gravity is the body origin (structural station 41.0 in, forward limit at 2550 lb).",
     "mass.inertia": "OUR ESTIMATE. Base: manufacturer data quoted in NASA TM-80163 and the KU 172M report (1395 / 1480 / 2563 kg*m2 at 2098 lb). Added by the parallel-axis rule for the extra 205 kg up to 2550 lb: 100 kg of fuel in the wing tanks (1.4 m out, 0.6 m above the CG) and 105 kg of rear-seat load (0.9 m aft). Roskam / JSBSim give 1285 / 1825 / 2667 at 2645 lb; with those the roll response is 35% faster than the NASA flight test.",
-    "geometry": "JSBSim-c172p <metrics>: 174 ft2, 35.8 ft, 4.9 ft. aeroRef = AERORP (43.2, 0, 59.4 in) relative to our CG (41, 0, 36 in). halfWingArm = 0.42 of the half span: our assumption for the two-panel asymmetric stall model.",
+    "geometry": "JSBSim-c172p <metrics>: 174 ft2, 35.8 ft, 4.9 ft. aeroRef = AERORP (43.2, 0, 59.4 in) relative to our CG (41, 0, 36 in). halfWingArm = 0.42 of the half span: our assumption for the two-panel asymmetric stall model. standHeight: height of the centre of gravity above the ground when standing (used to place the aircraft).",
     "controls": "JSBSim-c172p <flight_control>: elevator -28..+23 deg, rudder +-16 deg, nose wheel +-10 deg, flaps 0/10/20/30. Aileron +-17.5 deg is the mean of the real -20/+15 deg travel (JSBSim uses the left aileron only, which makes roll asymmetric). Surface rates and flap rate: our assumption (JSBSim flaps take 4 s; the real electric flaps take about 5 s for 30 deg).",
     "aero.CL_alpha_table": "Points from -0.09 to 0.09 rad: JSBSim-c172p CLwbh table. 0.14..0.36 rad: OUR CALIBRATION - the JSBSim table peaks at 1.47, which gives a 57 KCAS stall at 2550 lb; the peak is raised so that the trimmed power-off stall matches POH-172S (53 KCAS clean). Beyond 0.36 rad and below -0.09 rad: flat-plate / Viterna-style post-stall model (docs/notes/poh-and-theory.md, C6), ours.",
     "aero.CL_alpha_stalled_table": "JSBSim-c172p CLwbh table, second column (after a deep stall); the last point is matched to our main table.",

@@ -143,8 +143,22 @@ export function compileAircraft(json) {
       brake: p.brake === 'left' ? 1 : p.brake === 'right' ? 2 : 0,
       fatal: !!p.fatal,
       propStrike: p.name === 'prop',
+      // float: a buoyant section of a pontoon; works on water, acts as a skid on land
+      float: p.type === 'float',
+      floatHeight: p.height || 0.4,
+      buoyancyK: (p.buoyancy || 0) / (p.height || 0.4),
+      width: p.width || 0.5,
+      segment: p.segment || 1,
+      waterRudder: !!p.waterRudder,
       impactMax: p.impactMax ?? json.limits.structureImpactMax,
     })),
+    hasFloats: json.gear.some((p) => p.type === 'float'),
+    waterPlaning: json.water?.planing ?? 0.15,
+    waterDragLong: json.water?.dragLong ?? 0.06,
+    waterDragLat: json.water?.dragLat ?? 1.2,
+    waterDamping: json.water?.verticalDamping ?? 1500,
+    waterRudderPower: json.water?.rudder ?? 0.3,
+    waterImpactMax: json.water?.impactSpeedMax ?? 40,
     tireK: json.tire.stiffness,
     tireC: json.tire.damping,
     tireRelax: json.tire.relaxationLength,
@@ -163,18 +177,22 @@ export class FlightSim {
     this.rng = { state: (options.seed ?? 1) >>> 0 };
     this._gauss = new Float64Array(2);
     this._surf = { height: 0, type: 0 };
-    const n = this.ac.gear.length;
-    this.gearLoad = new Float64Array(n); // normal force per contact point, N
-    this.gearComp = new Float64Array(n); // penetration / strut compression, m
-    this.gearZl = new Float64Array(n); // tyre bristle deflection, longitudinal
-    this.gearZs = new Float64Array(n); // tyre bristle deflection, lateral
-    this.gearContact = new Uint8Array(n);
     this._state = null;
     this.reset();
   }
 
   setAircraft(json) {
     this.ac = compileAircraft(json);
+    // contact arrays follow the number of contact points of the aircraft
+    const n = this.ac.gear.length;
+    if (!this.gearLoad || this.gearLoad.length !== n) {
+      this.gearLoad = new Float64Array(n); // normal force per contact point, N
+      this.gearComp = new Float64Array(n); // penetration / strut compression / float depth, m
+      this.gearZl = new Float64Array(n); // tyre bristle deflection, longitudinal
+      this.gearZs = new Float64Array(n); // tyre bristle deflection, lateral
+      this.gearContact = new Uint8Array(n);
+      this._state = null;
+    }
   }
 
   reset() {
@@ -261,6 +279,7 @@ export class FlightSim {
     this.nz = 1;
     this.onGround = false;
     this.wheelsOnGround = 0;
+    this.floatsInWater = 0;
   }
 
   // ---------- public control API (keyboard, gamepad, test pilot and agents use the same calls) ----------
@@ -410,7 +429,7 @@ export class FlightSim {
     const rho = density(altitude);
     this.rho = rho;
     const surf = this._surf;
-    this.world.surface(this.pn, this.pe, surf);
+    this.world.surface(this.pn, this.pe, surf, altitude);
     this.groundHeight = surf.height;
     this.agl = altitude - surf.height;
 
@@ -582,13 +601,14 @@ export class FlightSim {
     const gear = ac.gear;
     const tol = cfg.damageTolerance;
     let wheels = 0;
+    let floats = 0;
     let anyContact = false;
     for (let i = 0; i < gear.length; i++) {
       const gp = gear[i];
       const ox = r00 * gp.x + r01 * gp.y + r02 * gp.z;
       const oy = r10 * gp.x + r11 * gp.y + r12 * gp.z;
       const oz = r20 * gp.x + r21 * gp.y + r22 * gp.z;
-      this.world.surface(this.pn + ox, this.pe + oy, surf);
+      this.world.surface(this.pn + ox, this.pe + oy, surf, -(this.pd + oz));
       const pen = surf.height + this.pd + oz;
       if (pen <= 0) {
         if (advance) {
@@ -601,11 +621,6 @@ export class FlightSim {
         continue;
       }
       const sf = this.surfaces[surf.type];
-      if (!sf.solid) {
-        if (advance && this.crash === CRASH_NONE) this._setCrash(CRASH_WATER, i);
-        continue;
-      }
-      anyContact = true;
       // velocity of the contact point: v + omega x r (body), then world
       const vbx = u + q * gp.z - r * gp.y;
       const vby = v + r * gp.x - p * gp.z;
@@ -617,6 +632,75 @@ export class FlightSim {
       let N;
       let fn;
       let fe;
+      if (!sf.solid) {
+        // ----- water -----
+        if (!ac.hasFloats) {
+          // a wheeled aircraft touching water: ditching
+          if (advance && this.crash === CRASH_NONE) this._setCrash(CRASH_WATER, i);
+          continue;
+        }
+        if (!gp.float) {
+          // amphibian: wheels simply get wet; the propeller, a wing tip or the tail hitting the water
+          // at speed is a crash
+          if (advance && this.crash === CRASH_NONE && !gp.wheel) {
+            const speed = Math.sqrt(vn * vn + ve * ve);
+            if (gp.propStrike) this._setCrash(CRASH_PROP_STRIKE, i);
+            else if (speed > 12 || vd > gp.impactMax * tol) this._setCrash(CRASH_STRUCTURE, i);
+          }
+          continue;
+        }
+        anyContact = true;
+        floats++;
+        let hx = r00;
+        let hy = r10;
+        const hl = Math.sqrt(hx * hx + hy * hy) || 1;
+        hx /= hl;
+        hy /= hl;
+        const vLong = vn * hx + ve * hy;
+        const vLat = -vn * hy + ve * hx;
+        const depth = pen < gp.floatHeight ? pen : gp.floatHeight;
+        const wet = depth / gp.floatHeight;
+        if (advance && this.crash === CRASH_NONE && first) {
+          const speed = vLong < 0 ? -vLong : vLong;
+          if (vd > ac.limits.touchdownVsMax * tol) this._setCrash(CRASH_HARD_LANDING, i);
+          else if (speed > ac.waterImpactMax * tol) this._setCrash(CRASH_WATER, i);
+        }
+        // buoyancy, vertical damping and planing lift (grows with speed, needs very little depth)
+        const sLong = vLong > 45 ? 45 : vLong < -45 ? -45 : vLong;
+        const qLong = 500 * sLong * sLong; // dynamic pressure of water, 0.5 * 1000 * v^2
+        const planeDepth = depth < 0.25 ? depth : 0.25;
+        N = gp.buoyancyK * depth + ac.waterDamping * wet * vd + (vLong > 0 ? qLong * gp.width * planeDepth * ac.waterPlaning : 0);
+        if (N < 0) N = 0;
+        // drag along the float and the much larger resistance to moving sideways (the keel)
+        const sLat = vLat > 20 ? 20 : vLat < -20 ? -20 : vLat;
+        let fLong = -(sLong < 0 ? -1 : 1) * qLong * gp.width * depth * ac.waterDragLong - 40 * wet * sLong;
+        let fLat = -(sLat < 0 ? -1 : 1) * 500 * sLat * sLat * gp.segment * depth * ac.waterDragLat - 250 * wet * sLat;
+        // water rudder at the stern, moved by the pedals together with the air rudder
+        if (gp.waterRudder) fLat += (this.dr / ac.drMax) * (qLong + 1500) * 0.05 * wet * ac.waterRudderPower * (vLong < 0 ? -1 : 1);
+        if (this.cParking > 0.5 && vLong * vLong + vLat * vLat < 9) {
+          // "anchor": the parking brake holds the aircraft on the water at low speed
+          fLong -= 4000 * wet * vLong;
+          fLat -= 4000 * wet * vLat;
+        }
+        fn = fLong * hx - fLat * hy;
+        fe = fLong * hy + fLat * hx;
+        if (advance) {
+          this.gearContact[i] = 1;
+          this.gearLoad[i] = N;
+          this.gearComp[i] = pen;
+        }
+        const wx = r00 * fn + r10 * fe - r20 * N;
+        const wy = r01 * fn + r11 * fe - r21 * N;
+        const wz = r02 * fn + r12 * fe - r22 * N;
+        fx += wx;
+        fy += wy;
+        fz += wz;
+        mx += gp.y * wz - gp.z * wy;
+        my += gp.z * wx - gp.x * wz;
+        mz += gp.x * wy - gp.y * wx;
+        continue;
+      }
+      anyContact = true;
       if (gp.wheel) {
         wheels++;
         const comp = pen < gp.travel ? pen : gp.travel;
@@ -706,6 +790,7 @@ export class FlightSim {
     }
     this.onGround = anyContact;
     this.wheelsOnGround = wheels;
+    this.floatsInWater = floats;
 
     this.fx = fx;
     this.fy = fy;
@@ -866,6 +951,8 @@ export class FlightSim {
     s.overspeed = s.ias > this.ac.limits.vne;
     s.onGround = this.onGround;
     s.wheelsOnGround = this.wheelsOnGround;
+    s.floatsInWater = this.floatsInWater;
+    s.onWater = this.floatsInWater > 0;
     s.gearLoad.set(this.gearLoad);
     s.gearCompression.set(this.gearComp);
     s.controls.elevator = this.de;
@@ -969,4 +1056,5 @@ const SERIAL_FIELDS = [
   'nz',
   'onGround',
   'wheelsOnGround',
+  'floatsInWater',
 ];

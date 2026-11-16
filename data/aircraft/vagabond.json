@@ -17,7 +17,8 @@
     "span": 9.6,
     "chord": 1.3,
     "aeroRef": [0, 0, -0.55],
-    "halfWingArm": 2
+    "halfWingArm": 2,
+    "standHeight": 1.88
   },
   "controls": {
     "elevator": {
@@ -89,7 +90,7 @@
     },
     "CL_linearSlope": 5.3,
     "stallWarningAlpha": 0.215,
-    "CD0": 0.01,
+    "CD0": 0.0105,
     "oswald": 0.8,
     "dCD_alpha_table": [
       [-3.1416, 0.1],
@@ -168,7 +169,7 @@
   },
   "engine": {
     "type": "turbine",
-    "thrustMaxN": 3250,
+    "thrustMaxN": 3450,
     "idleThrustFraction": 0.03,
     "spoolTime": 0.6,
     "altitudeExponent": 0.7,
@@ -227,31 +228,40 @@
   },
   "gear": [
     {
-      "name": "nose",
+      "name": "noseLeft",
       "type": "wheel",
-      "pos": [1.27, 0, 1.41],
-      "k": 26000,
-      "c": 2300,
-      "travel": 0.18,
+      "pos": [1.55, -1.15, 1.92],
+      "k": 20000,
+      "c": 1700,
+      "travel": 0.14,
       "steerable": true
     },
     {
       "name": "left",
       "type": "wheel",
-      "pos": [-0.381, -1.092, 1.308],
+      "pos": [-0.38, -1.15, 1.92],
       "k": 45000,
       "c": 3200,
-      "travel": 0.22,
+      "travel": 0.14,
       "brake": "left"
     },
     {
       "name": "right",
       "type": "wheel",
-      "pos": [-0.381, 1.092, 1.308],
+      "pos": [-0.38, 1.15, 1.92],
       "k": 45000,
       "c": 3200,
-      "travel": 0.22,
+      "travel": 0.14,
       "brake": "right"
+    },
+    {
+      "name": "noseRight",
+      "type": "wheel",
+      "pos": [1.55, 1.15, 1.92],
+      "k": 20000,
+      "c": 1700,
+      "travel": 0.14,
+      "steerable": true
     },
     {
       "name": "prop",
@@ -289,6 +299,104 @@
       "pos": [0.256, 0, 0.9],
       "k": 291878,
       "c": 29188
+    },
+    {
+      "name": "floatL1",
+      "type": "float",
+      "pos": [1.7, -1.15, 1.7],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5
+    },
+    {
+      "name": "floatL2",
+      "type": "float",
+      "pos": [0.6, -1.15, 1.8],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5
+    },
+    {
+      "name": "floatL3",
+      "type": "float",
+      "pos": [-0.5, -1.15, 1.8],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5
+    },
+    {
+      "name": "floatL4",
+      "type": "float",
+      "pos": [-1.8, -1.15, 1.62],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5,
+      "waterRudder": true
+    },
+    {
+      "name": "floatR1",
+      "type": "float",
+      "pos": [1.7, 1.15, 1.7],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5
+    },
+    {
+      "name": "floatR2",
+      "type": "float",
+      "pos": [0.6, 1.15, 1.8],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5
+    },
+    {
+      "name": "floatR3",
+      "type": "float",
+      "pos": [-0.5, 1.15, 1.8],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5
+    },
+    {
+      "name": "floatR4",
+      "type": "float",
+      "pos": [-1.8, 1.15, 1.62],
+      "height": 0.45,
+      "buoyancy": 1325,
+      "width": 0.55,
+      "segment": 1.1,
+      "k": 150000,
+      "c": 8000,
+      "impactMax": 2.5,
+      "waterRudder": true
     }
   ],
   "tire": {
@@ -311,16 +419,26 @@
     "mass.inertia": "Scaled from the Trainer estimate roughly with mass and size.",
     "geometry": "Design choice: 12 m2 wing, stall near 44 kt clean and 37 kt with full flaps.",
     "controls.loadLimit": "Air loads on the controls. Above a dynamic pressure of 760 Pa (about 68 kt) the stick moves the elevator less, in proportion, so that a full pull gives about 5 g at any speed instead of breaking the aircraft. Above 1800 Pa (about 105 kt) the ailerons and rudder shrink with the square root, which keeps the roll rate about constant. The trim is not affected.",
-    "aero.CD0": "Design choice, together with the thrust it sets the top speed near 375 kt (three times the Trainer). Cm_0 and CD_de are lowered as well: with the Trainer values the elevator needed to trim at high speed added almost as much drag as the whole airframe.",
+    "aero.CD0": "Design choice, together with the thrust it sets the top speed near 375 kt (three times the Trainer). Cm_0 and CD_de are lowered as well: with the Trainer values the elevator needed to trim at high speed added almost as much drag as the whole airframe. Raised from 0.0100 to 0.0105 for the floats, with a little more thrust to keep the top speed.",
     "aero.flaps": "Design choice: strong, draggy flaps so that a very clean aircraft can still slow down and land short.",
     "engine": "A simple thrust engine: thrust follows the throttle with a lag, falls with air density and hardly with speed (a piston engine with a fixed-pitch propeller cannot cover 40 to 375 kt). idleDragArea makes the windmilling propeller an air brake when the throttle is closed.",
-    "limits": "Design choice: 6 g limit, never-exceed speed 400 kt."
+    "limits": "Design choice: 6 g limit, never-exceed speed 400 kt.",
+    "gear": "Amphibious floats: two pontoons, each with a main wheel and a steerable nose wheel protruding 12 cm below the float bottom. Each pontoon is four buoyant sections; together one float carries 90% of the weight when fully submerged (the usual sizing rule for floats). All values are OUR DESIGN CHOICE.",
+    "water": "Simple float hydrodynamics: buoyancy as a spring over the float height, planing lift and drag from the dynamic pressure of water, a large sideways resistance (keel) and a water rudder. Coefficients are OUR DESIGN CHOICE, tuned for a water take-off run of about ten seconds."
   },
-  "description": "Light, fast game aircraft: half the weight of the Trainer, three times its top speed, short take-off and landing. Not a model of a real aircraft.",
+  "description": "Light, fast amphibian: half the weight of the Trainer, three times its top speed, short take-off and landing on runways and on water. Not a model of a real aircraft.",
   "speeds": {
     "rotate": 23,
     "climb": 46,
     "approach": 27,
     "cruise": 110
+  },
+  "water": {
+    "planing": 0.15,
+    "dragLong": 0.06,
+    "dragLat": 1.2,
+    "verticalDamping": 1500,
+    "rudder": 0.3,
+    "impactSpeedMax": 40
   }
 }

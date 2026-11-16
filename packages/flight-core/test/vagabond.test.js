@@ -116,3 +116,130 @@ test('Vagabond on the easy preset: "full throttle and hold the pull key" gives a
   assert.ok(s.agl > 300, `height after a minute: ${s.agl.toFixed(0)} m`);
   assert.ok(Math.abs(s.roll) < 10 * DEG);
 });
+
+// ---------- amphibious floats: the same aircraft works from runways and from water ----------
+const SEA_NORTH = 7000; // far outside the flat test island: open water
+
+function onWater(heading = 0) {
+  const sim = createSim({ aircraft: vagabond });
+  sim.reset();
+  sim.setState({ north: SEA_NORTH, east: 0, altitude: 1.9, heading, pitch: 0.02, roll: 0, u: 0, v: 0, w: 0, rpm: 800 });
+  sim.setControls({ throttle: 0, parkingBrake: 1 });
+  sim.advance(8);
+  return sim;
+}
+
+test('Vagabond floats: rests level on the water and the "anchor" holds it', () => {
+  const sim = onWater();
+  const before = { ...sim.getState().position };
+  sim.advance(30);
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.equal(s.floatsInWater, 8, 'all float sections are in the water');
+  assert.equal(s.wheelsOnGround, 0);
+  assert.equal(s.onWater, true);
+  assert.ok(
+    Math.abs(s.roll) < 1 * DEG && Math.abs(s.pitch) < 4 * DEG,
+    `attitude: roll ${(s.roll / DEG).toFixed(1)}, pitch ${(s.pitch / DEG).toFixed(1)} deg`,
+  );
+  assert.ok(Math.hypot(s.position.north - before.north, s.position.east - before.east) < 1, 'does not drift with the parking brake set');
+  // the buoyancy carries exactly the weight
+  let lift = 0;
+  for (const load of s.gearLoad) lift += load;
+  assert.ok(Math.abs(lift - sim.ac.mass * 9.80665) / (sim.ac.mass * 9.80665) < 0.05, `buoyancy ${lift.toFixed(0)} N`);
+});
+
+test('Vagabond floats: take-off from the water', () => {
+  const sim = onWater();
+  sim.setControls({ parkingBrake: 0, flaps: 1 });
+  const start = sim.getState().position.north;
+  let liftOff = -1;
+  let distance = 0;
+  const t0 = sim.getState().time;
+  for (let i = 0; i < 60 / DT; i++) {
+    const s = sim.getState();
+    if (s.crashed) break;
+    // wings level, straight ahead, a little back pressure, then rotate
+    const pitch = s.ias > 40 * KT ? Math.max(-1, Math.min(1, 4 * (9 * DEG - s.pitch) - 0.9 * s.angularVelocity[1])) : 0.3;
+    sim.setControls({ throttle: 1, pitch, roll: -2 * s.roll - 0.4 * s.angularVelocity[0], yaw: -2.5 * s.heading - 0.8 * s.angularVelocity[2] });
+    sim.step();
+    if (liftOff < 0 && s.floatsInWater === 0 && s.agl > 2.6) {
+      liftOff = s.time - t0;
+      distance = s.position.north - start;
+    }
+    if (liftOff > 0 && s.time - t0 > liftOff + 5) break;
+  }
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(liftOff > 0 && liftOff < 20, `lift-off after ${liftOff.toFixed(1)} s`);
+  assert.ok(distance < 350, `water run ${distance.toFixed(0)} m`);
+  assert.ok(s.agl > 15, 'climbs away');
+});
+
+test('Vagabond floats: landing on the water and stopping', () => {
+  const sim = createSim({ aircraft: vagabond });
+  trimSim(sim, { altitude: 25, cas: 52 * KT, flaps: 3, throttle: 0, north: SEA_NORTH, east: 0, heading: 0 });
+  const stick = sim.cPitch;
+  let touchSink = NaN;
+  let touchNorth = 0;
+  let pitchRef = sim.getState().pitch;
+  let integral = stick;
+  for (let i = 0; i < 90 / DT; i++) {
+    const s = sim.getState();
+    if (s.crashed) break;
+    const height = s.agl - 1.6;
+    if (Number.isNaN(touchSink)) {
+      // a simple flare: below 8 m raise the nose progressively
+      if (height < 8) pitchRef = Math.min(8 * DEG, pitchRef + (-(0.15 + height * 0.5) - s.verticalSpeed) * 0.06 * DT);
+      const err = pitchRef - s.pitch;
+      integral = Math.max(-1, Math.min(1, integral + err * 1.2 * DT));
+      sim.setControls({
+        throttle: 0,
+        flaps: 3,
+        pitch: 4 * err - 0.9 * s.angularVelocity[1] + integral - stick * 0,
+        roll: -2 * s.roll - 0.4 * s.angularVelocity[0],
+      });
+      if (s.floatsInWater >= 2) {
+        touchSink = -s.verticalSpeed;
+        touchNorth = s.position.north;
+      }
+    } else {
+      sim.setControls({ throttle: 0, pitch: 0.5, roll: 0 });
+      if (s.groundSpeed < 1) break;
+    }
+    sim.step();
+  }
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(touchSink < 2.5, `touchdown sink ${touchSink.toFixed(2)} m/s`);
+  assert.ok(s.groundSpeed < 1.5, 'comes to rest');
+  assert.ok(s.position.north - touchNorth < 300, `stops within ${(s.position.north - touchNorth).toFixed(0)} m`);
+});
+
+test('Vagabond floats: the water rudder steers at taxi speed', () => {
+  const sim = onWater();
+  sim.setControls({ parkingBrake: 0, throttle: 0.25, yaw: 1 });
+  sim.advance(15);
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(s.heading > 20 * DEG, `turned ${(s.heading / DEG).toFixed(0)} deg to the right in 15 s`);
+});
+
+test('Vagabond floats: hitting the water hard or with a wing tip is still a crash', () => {
+  const dive = createSim({ aircraft: vagabond });
+  trimSim(dive, { altitude: 40, cas: 90 * KT, north: SEA_NORTH, east: 0, heading: 0, gamma: -0.2 });
+  for (let i = 0; i < 20 / DT && !dive.getState().crashed; i++) dive.step();
+  assert.equal(dive.getState().crashed, true, 'a steep fast arrival crashes');
+  const bank = createSim({ aircraft: vagabond });
+  trimSim(bank, { altitude: 8, cas: 70 * KT, north: SEA_NORTH, east: 0, heading: 0 });
+  bank.setControls({ roll: 1 });
+  for (let i = 0; i < 20 / DT && !bank.getState().crashed; i++) bank.step();
+  assert.equal(bank.getState().crashed, true, 'a wing tip in the water crashes');
+});
+
+test('the wheeled Trainer still cannot land on water', () => {
+  const sim = createSim();
+  trimSim(sim, { altitude: 20, cas: 60 * KT, throttle: 0, flaps: 3, north: SEA_NORTH, east: 0, heading: 0 });
+  for (let i = 0; i < 60 / DT && !sim.getState().crashed; i++) sim.step();
+  assert.equal(sim.getState().crashReason, 'water');
+});

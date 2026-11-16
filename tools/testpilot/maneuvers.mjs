@@ -16,7 +16,7 @@ export function lineUp(sim, { offsetFromStart = 30 } = {}) {
   sim.setState({
     north: startN,
     east: startE,
-    altitude: (sim.world.airfield.elevation || 0) + GEAR_HEIGHT + 0.05,
+    altitude: (sim.world.airfield.elevation || 0) + (sim.ac.json.geometry.standHeight ?? GEAR_HEIGHT) + 0.05,
     heading: course,
     pitch: 0.04,
     roll: 0,
@@ -101,11 +101,12 @@ export function landing(sim, options = {}) {
   const rw = sim.world.airfield.runway;
   const course = (rw.headingDeg * Math.PI) / 180;
   const elevation = sim.world.airfield.elevation || 0;
+  const standHeight = sim.ac.json.geometry.standHeight ?? GEAR_HEIGHT;
   const thrN = rw.north - (Math.cos(course) * rw.length) / 2;
   const thrE = rw.east - (Math.sin(course) * rw.length) / 2;
   sim.reset();
   const trim = trimSim(sim, {
-    altitude: elevation + GEAR_HEIGHT + 50 * FT,
+    altitude: elevation + standHeight + 50 * FT,
     cas: approachCas,
     flaps: 3,
     throttle: 0,
@@ -136,7 +137,7 @@ export function landing(sim, options = {}) {
       result.crashReason = s.crashReason;
       break;
     }
-    const wheelHeight = s.position.altitude - elevation - GEAR_HEIGHT;
+    const wheelHeight = s.position.altitude - elevation - standHeight;
     if (!touched) {
       if (wheelHeight > 9) {
         ap.holdSpeedWithPitch(s, approachCas, -0.3, 0.2);
