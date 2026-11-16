@@ -1,7 +1,26 @@
 {
-  "asphalt": { "id": 0, "rolling": 0.02, "brake": 0.4, "lateral": 0.8, "solid": true },
-  "grass": { "id": 1, "rolling": 0.06, "brake": 0.3, "lateral": 0.55, "solid": true, "roughness": 0.02 },
-  "water": { "id": 2, "rolling": 0, "brake": 0, "lateral": 0, "solid": false },
+  "asphalt": {
+    "id": 0,
+    "rolling": 0.02,
+    "brake": 0.35,
+    "lateral": 0.8,
+    "solid": true
+  },
+  "grass": {
+    "id": 1,
+    "rolling": 0.06,
+    "brake": 0.3,
+    "lateral": 0.55,
+    "solid": true,
+    "roughness": 0.02
+  },
+  "water": {
+    "id": 2,
+    "rolling": 0,
+    "brake": 0,
+    "lateral": 0,
+    "solid": false
+  },
   "sources": {
     "asphalt.rolling": "JSBSim-c172p rolling friction 0.02",
     "asphalt.brake": "OUR CALIBRATION to the POH-172S landing ground roll (575 ft, maximum braking). JSBSim has 0.8 static, Raymer 0.3-0.5.",
