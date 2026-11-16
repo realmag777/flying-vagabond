@@ -97,8 +97,14 @@ test('free rigid body conserves energy and angular momentum (integrator check)',
   ac.engine.powerMaxW = 0;
   ac.engine.frictionTorque = 0;
   ac.engine.frictionPerRadSec = 0;
-  ac.propeller.CT_J = [[0, 0], [5, 0]];
-  ac.propeller.CP_J = [[0, 0], [5, 0]];
+  ac.propeller.CT_J = [
+    [0, 0],
+    [5, 0],
+  ];
+  ac.propeller.CP_J = [
+    [0, 0],
+    [5, 0],
+  ];
   ac.mass.inertia.Ixz = 80;
   const sim = createSim({ aircraft: ac, config: { propEffects: 0 } });
   sim.setState({ altitude: 5000, u: 30, v: 2, w: -5, p: 0.8, q: 0.5, r: -0.3, rpm: 0 });
@@ -113,11 +119,7 @@ test('free rigid body conserves energy and angular momentum (integrator check)',
     const hx = I.Ixx * sim.p - I.Ixz * sim.r;
     const hy = I.Iyy * sim.q;
     const hz = I.Izz * sim.r - I.Ixz * sim.p;
-    return [
-      sim.r00 * hx + sim.r01 * hy + sim.r02 * hz,
-      sim.r10 * hx + sim.r11 * hy + sim.r12 * hz,
-      sim.r20 * hx + sim.r21 * hy + sim.r22 * hz,
-    ];
+    return [sim.r00 * hx + sim.r01 * hy + sim.r02 * hz, sim.r10 * hx + sim.r11 * hy + sim.r12 * hz, sim.r20 * hx + sim.r21 * hy + sim.r22 * hz];
   };
   const e0 = energy();
   const h0 = momentumWorld();

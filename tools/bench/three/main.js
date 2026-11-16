@@ -102,7 +102,10 @@ scene.add(clouds);
 
 renderer.compile(scene, camera);
 const engineInitMs = performance.now() - tInit0;
-harness.ready({ engine: `three ${THREE.REVISION}`, api: 'webgl2', sceneGenMs: Math.round(sceneGenMs), engineInitMs: Math.round(engineInitMs) }, renderer.getContext());
+harness.ready(
+  { engine: `three ${THREE.REVISION}`, api: 'webgl2', sceneGenMs: Math.round(sceneGenMs), engineInitMs: Math.round(engineInitMs) },
+  renderer.getContext(),
+);
 
 const pos = [0, 0, 0];
 const target = [0, 0, 0];

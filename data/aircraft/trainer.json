@@ -16,11 +16,7 @@
     "wingArea": 16.165,
     "span": 10.912,
     "chord": 1.4935,
-    "aeroRef": [
-      0,
-      0,
-      -0.594
-    ],
+    "aeroRef": [0, 0, -0.594],
     "halfWingArm": 2.29
   },
   "controls": {
@@ -37,12 +33,7 @@
       "maxDeg": 16,
       "rateDegPerSec": 70
     },
-    "flapsDeg": [
-      0,
-      10,
-      20,
-      30
-    ],
+    "flapsDeg": [0, 10, 20, 30],
     "flapRateDegPerSec": 6,
     "throttleRatePerSec": 2.5,
     "trimAuthority": 0.6,
@@ -54,132 +45,39 @@
   },
   "aero": {
     "CL_alpha_table": [
-      [
-        -3.1416,
-        0
-      ],
-      [
-        -2.3562,
-        0.43
-      ],
-      [
-        -1.5708,
-        0
-      ],
-      [
-        -0.7854,
-        -0.62
-      ],
-      [
-        -0.4363,
-        -0.8
-      ],
-      [
-        -0.2443,
-        -0.95
-      ],
-      [
-        -0.09,
-        -0.22
-      ],
-      [
-        0,
-        0.25
-      ],
-      [
-        0.09,
-        0.73
-      ],
-      [
-        0.14,
-        0.995
-      ],
-      [
-        0.19,
-        1.25
-      ],
-      [
-        0.23,
-        1.445
-      ],
-      [
-        0.26,
-        1.575
-      ],
-      [
-        0.28,
-        1.63
-      ],
-      [
-        0.3,
-        1.6
-      ],
-      [
-        0.33,
-        1.45
-      ],
-      [
-        0.36,
-        1.22
-      ],
-      [
-        0.4363,
-        1
-      ],
-      [
-        0.5236,
-        0.9
-      ],
-      [
-        0.7854,
-        0.75
-      ],
-      [
-        1.0472,
-        0.56
-      ],
-      [
-        1.5708,
-        0
-      ],
-      [
-        2.3562,
-        -0.43
-      ],
-      [
-        3.1416,
-        0
-      ]
+      [-3.1416, 0],
+      [-2.3562, 0.43],
+      [-1.5708, 0],
+      [-0.7854, -0.62],
+      [-0.4363, -0.8],
+      [-0.2443, -0.95],
+      [-0.09, -0.22],
+      [0, 0.25],
+      [0.09, 0.73],
+      [0.14, 0.995],
+      [0.19, 1.25],
+      [0.23, 1.445],
+      [0.26, 1.575],
+      [0.28, 1.63],
+      [0.3, 1.6],
+      [0.33, 1.45],
+      [0.36, 1.22],
+      [0.4363, 1],
+      [0.5236, 0.9],
+      [0.7854, 0.75],
+      [1.0472, 0.56],
+      [1.5708, 0],
+      [2.3562, -0.43],
+      [3.1416, 0]
     ],
     "CL_alpha_stalled_table": [
-      [
-        0.09,
-        0.73
-      ],
-      [
-        0.1,
-        0.78
-      ],
-      [
-        0.14,
-        0.81
-      ],
-      [
-        0.21,
-        0.86
-      ],
-      [
-        0.28,
-        0.92
-      ],
-      [
-        0.32,
-        0.99
-      ],
-      [
-        0.36,
-        1.22
-      ]
+      [0.09, 0.73],
+      [0.1, 0.78],
+      [0.14, 0.81],
+      [0.21, 0.86],
+      [0.28, 0.92],
+      [0.32, 0.99],
+      [0.36, 1.22]
     ],
     "stallHysteresis": {
       "setAlpha": 0.36,
@@ -190,54 +88,18 @@
     "CD0": 0.033,
     "oswald": 0.68,
     "dCD_alpha_table": [
-      [
-        -3.1416,
-        0.1
-      ],
-      [
-        -1.5708,
-        1.24
-      ],
-      [
-        -0.7854,
-        0.62
-      ],
-      [
-        -0.4363,
-        0.2
-      ],
-      [
-        -0.2443,
-        0
-      ],
-      [
-        0.28,
-        0
-      ],
-      [
-        0.36,
-        0.06
-      ],
-      [
-        0.5236,
-        0.3
-      ],
-      [
-        0.7854,
-        0.62
-      ],
-      [
-        1.0472,
-        0.93
-      ],
-      [
-        1.5708,
-        1.24
-      ],
-      [
-        3.1416,
-        0.1
-      ]
+      [-3.1416, 0.1],
+      [-1.5708, 1.24],
+      [-0.7854, 0.62],
+      [-0.4363, 0.2],
+      [-0.2443, 0],
+      [0.28, 0],
+      [0.36, 0.06],
+      [0.5236, 0.3],
+      [0.7854, 0.62],
+      [1.0472, 0.93],
+      [1.5708, 1.24],
+      [3.1416, 0.1]
     ],
     "derivatives": {
       "CL_q": 3.9,
@@ -294,51 +156,9 @@
     ],
     "groundEffect": {
       "model": "table",
-      "h_b": [
-        0,
-        0.1,
-        0.15,
-        0.2,
-        0.3,
-        0.4,
-        0.5,
-        0.6,
-        0.7,
-        0.8,
-        0.9,
-        1,
-        1.1
-      ],
-      "kCDi": [
-        0.48,
-        0.515,
-        0.629,
-        0.709,
-        0.815,
-        0.882,
-        0.928,
-        0.962,
-        0.988,
-        1,
-        1,
-        1,
-        1
-      ],
-      "kCL": [
-        1.203,
-        1.127,
-        1.09,
-        1.073,
-        1.046,
-        1.028,
-        1.019,
-        1.013,
-        1.008,
-        1.006,
-        1.003,
-        1.002,
-        1
-      ]
+      "h_b": [0, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1],
+      "kCDi": [0.48, 0.515, 0.629, 0.709, 0.815, 0.882, 0.928, 0.962, 0.988, 1, 1, 1, 1],
+      "kCL": [1.203, 1.127, 1.09, 1.073, 1.046, 1.028, 1.019, 1.013, 1.008, 1.006, 1.003, 1.002, 1]
     },
     "slipstreamTailFactor": 0.15
   },
@@ -348,34 +168,13 @@
     "rpmMax": 2700,
     "rpmIdle": 650,
     "torqueCurve": [
-      [
-        0,
-        0.6
-      ],
-      [
-        0.3,
-        0.86
-      ],
-      [
-        0.6,
-        1
-      ],
-      [
-        0.85,
-        1.03
-      ],
-      [
-        1,
-        1
-      ],
-      [
-        1.15,
-        0.9
-      ],
-      [
-        1.4,
-        0.6
-      ]
+      [0, 0.6],
+      [0.3, 0.86],
+      [0.6, 1],
+      [0.85, 1.03],
+      [1, 1],
+      [1.15, 0.9],
+      [1.4, 0.6]
     ],
     "altitude": {
       "model": "gagg-farrar",
@@ -389,157 +188,48 @@
   },
   "propeller": {
     "diameter": 1.93,
-    "position": [
-      2.055,
-      0,
-      0.239
-    ],
+    "position": [2.055, 0, 0.239],
     "sense": 1,
     "ctScale": 1,
     "cpScale": 1,
     "CT_J": [
-      [
-        0,
-        0.0937
-      ],
-      [
-        0.1,
-        0.0927
-      ],
-      [
-        0.2,
-        0.0906
-      ],
-      [
-        0.3,
-        0.088
-      ],
-      [
-        0.4,
-        0.0825
-      ],
-      [
-        0.5,
-        0.0722
-      ],
-      [
-        0.6,
-        0.0635
-      ],
-      [
-        0.7,
-        0.056
-      ],
-      [
-        0.8,
-        0.0451
-      ],
-      [
-        0.9,
-        0.027
-      ],
-      [
-        1,
-        0.008
-      ],
-      [
-        1.1,
-        -0.012
-      ],
-      [
-        1.2,
-        -0.03
-      ],
-      [
-        1.3,
-        -0.045
-      ],
-      [
-        1.4,
-        -0.056
-      ],
-      [
-        1.6,
-        -0.068
-      ],
-      [
-        2,
-        -0.073
-      ],
-      [
-        5,
-        -0.073
-      ]
+      [0, 0.0937],
+      [0.1, 0.0927],
+      [0.2, 0.0906],
+      [0.3, 0.088],
+      [0.4, 0.0825],
+      [0.5, 0.0722],
+      [0.6, 0.0635],
+      [0.7, 0.056],
+      [0.8, 0.0451],
+      [0.9, 0.027],
+      [1, 0.008],
+      [1.1, -0.012],
+      [1.2, -0.03],
+      [1.3, -0.045],
+      [1.4, -0.056],
+      [1.6, -0.068],
+      [2, -0.073],
+      [5, -0.073]
     ],
     "CP_J": [
-      [
-        0,
-        0.0615
-      ],
-      [
-        0.1,
-        0.065
-      ],
-      [
-        0.2,
-        0.0652
-      ],
-      [
-        0.3,
-        0.062
-      ],
-      [
-        0.4,
-        0.057
-      ],
-      [
-        0.5,
-        0.0515
-      ],
-      [
-        0.6,
-        0.0495
-      ],
-      [
-        0.7,
-        0.0469
-      ],
-      [
-        0.8,
-        0.0426
-      ],
-      [
-        0.9,
-        0.034
-      ],
-      [
-        1,
-        0.021
-      ],
-      [
-        1.1,
-        0.006
-      ],
-      [
-        1.2,
-        -0.01
-      ],
-      [
-        1.3,
-        -0.024
-      ],
-      [
-        1.5,
-        -0.04
-      ],
-      [
-        2,
-        -0.05
-      ],
-      [
-        5,
-        -0.05
-      ]
+      [0, 0.0615],
+      [0.1, 0.065],
+      [0.2, 0.0652],
+      [0.3, 0.062],
+      [0.4, 0.057],
+      [0.5, 0.0515],
+      [0.6, 0.0495],
+      [0.7, 0.0469],
+      [0.8, 0.0426],
+      [0.9, 0.034],
+      [1, 0.021],
+      [1.1, 0.006],
+      [1.2, -0.01],
+      [1.3, -0.024],
+      [1.5, -0.04],
+      [2, -0.05],
+      [5, -0.05]
     ],
     "pFactor": 0.6,
     "spiralSlipstream": 0.05
@@ -548,24 +238,16 @@
     {
       "name": "nose",
       "type": "wheel",
-      "pos": [
-        1.27,
-        0,
-        1.41
-      ],
-      "k": 26269,
-      "c": 3500,
-      "travel": 0.25,
+      "pos": [1.27, 0, 1.41],
+      "k": 45000,
+      "c": 4500,
+      "travel": 0.18,
       "steerable": true
     },
     {
       "name": "left",
       "type": "wheel",
-      "pos": [
-        -0.381,
-        -1.092,
-        1.308
-      ],
+      "pos": [-0.381, -1.092, 1.308],
       "k": 78807,
       "c": 6000,
       "travel": 0.22,
@@ -574,11 +256,7 @@
     {
       "name": "right",
       "type": "wheel",
-      "pos": [
-        -0.381,
-        1.092,
-        1.308
-      ],
+      "pos": [-0.381, 1.092, 1.308],
       "k": 78807,
       "c": 6000,
       "travel": 0.22,
@@ -587,11 +265,7 @@
     {
       "name": "prop",
       "type": "structure",
-      "pos": [
-        2.055,
-        0,
-        1.2
-      ],
+      "pos": [2.055, 0, 1.2],
       "k": 291878,
       "c": 29188,
       "fatal": true
@@ -599,44 +273,28 @@
     {
       "name": "tail",
       "type": "structure",
-      "pos": [
-        -3.678,
-        0,
-        0.711
-      ],
+      "pos": [-3.678, 0, 0.711],
       "k": 291878,
       "c": 29188
     },
     {
       "name": "leftTip",
       "type": "structure",
-      "pos": [
-        0,
-        -5.456,
-        -0.594
-      ],
+      "pos": [0, -5.456, -0.594],
       "k": 291878,
       "c": 29188
     },
     {
       "name": "rightTip",
       "type": "structure",
-      "pos": [
-        0,
-        5.456,
-        -0.594
-      ],
+      "pos": [0, 5.456, -0.594],
       "k": 291878,
       "c": 29188
     },
     {
       "name": "belly",
       "type": "structure",
-      "pos": [
-        0.256,
-        0,
-        0.9
-      ],
+      "pos": [0.256, 0, 0.9],
       "k": 291878,
       "c": 29188
     }
@@ -675,7 +333,7 @@
     "propeller.CT_J": "Shape from JSBSim engine/prop_75in2f.xml, then OUR CALIBRATION for the 76 in propeller of the 172S: thrust at J < 0.6 raised (static thrust 2420 N, about 3 lbf per hp) to match the POH take-off roll and rate of climb; J = 0.7-0.8 raised 2.5% for cruise; above J = 0.9 the curve crosses zero near J = 1.04 and goes negative (windmilling drag), matched to the POH glide ratio.",
     "propeller.CP_J": "Shape from JSBSim engine/prop_75in2f.xml, then OUR CALIBRATION: J < 0.6 lowered about 7% to match the POH static rpm (2300-2400); above J = 1.1 the power coefficient is negative so the airflow drives the propeller (the source table stays positive).",
     "propeller.pFactor": "Thrust centre shift of pFactor * radius * alpha; engineering model (docs/notes/poh-and-theory.md, C8), ours.",
-    "gear": "Positions, spring and damping: JSBSim-c172p <ground_reactions>, converted to our body axes. Main gear damping reduced from 23350 to 6000 N*s/m (JSBSim c172p and c172x differ tenfold; ours gives a damping ratio of about 0.45). travel, belly and prop points: ours.",
+    "gear": "Positions: JSBSim-c172p <ground_reactions>, converted to our body axes (CG at station 43.2 in). Main gear spring 78807 N/m from JSBSim; main gear damping reduced from 23350 to 6000 N*s/m (JSBSim c172p and c172x differ tenfold; ours gives a damping ratio of about 0.5). Nose gear spring raised from 26269 to 45000 N/m and damping set to 4500: OUR CALIBRATION - with the JSBSim value the propeller clearance under braking drops to zero (static clearance 12 cm against 29 cm on the real aircraft). travel, belly and prop points: ours.",
     "tire": "Brush tyre model with a relaxation length; ours. Cornering stiffness = stiffness * relaxationLength = 37.5 kN/rad per wheel.",
     "limits": "touchdownVsMax 3.05 m/s = 10 ft/s, the FAR 23 design sink rate. g limits: POH-172S +3.8 / -1.52. vne: POH-172S 160 KCAS. The rest: ours.",
     "aero.slipstreamTailFactor": "Share of the propeller slipstream dynamic pressure that reaches the elevator and rudder. JSBSim-c172p applies the full slipstream (factor 1), which lets the nose wheel lift at a standstill; 0.15 is OUR CALIBRATION so that full aft stick lifts the nose only at about 30-40 kt.",

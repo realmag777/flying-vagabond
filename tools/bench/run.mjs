@@ -59,7 +59,12 @@ const order = [];
 for (let r = 0; r < repeat; r++) order.push(...(r % 2 ? [...variants].reverse() : variants));
 for (const name of order) {
   // A fresh browser per variant: no shared caches, shader caches or heap between engines.
-  const browser = await chromium.launch({ headless: false, channel: exe ? undefined : browserName === 'msedge' ? 'msedge' : undefined, executablePath: exe || undefined, args });
+  const browser = await chromium.launch({
+    headless: false,
+    channel: exe ? undefined : browserName === 'msedge' ? 'msedge' : undefined,
+    executablePath: exe || undefined,
+    args,
+  });
   const context = await browser.newContext({ viewport: null });
   const page = await context.newPage();
   await page.bringToFront();

@@ -91,8 +91,18 @@ export class Autopilot {
     const de = s.position.east - east0;
     const cross = -dn * Math.sin(course) + de * Math.cos(course); // + = right of the line
     const intercept = clamp(-cross * 0.004, -0.7, 0.7);
-    this.holdHeading(s, course + intercept, bankLimit);
+    // Steer the ground track, not the heading: the crab angle in a crosswind then appears by itself.
+    const vn = s.velocityWorld[0];
+    const ve = s.velocityWorld[1];
+    const track = s.groundSpeed > 8 ? Math.atan2(ve, vn) : s.heading;
+    this.holdBank(s, clamp(1.3 * wrapPi(course + intercept - track), -bankLimit, bankLimit));
     return cross;
+  }
+
+  // Rudder: point the nose along the runway (used in the flare; the bank then holds the track,
+  // which is the wing-low crosswind landing technique).
+  alignNose(s, course) {
+    this.out.yaw = clamp(3.0 * wrapPi(course - s.heading) - 0.8 * s.angularVelocity[2], -1, 1);
   }
 
   // Ground roll: steer along the runway centre line with rudder / nose wheel, wings level with aileron.

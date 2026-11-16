@@ -117,7 +117,15 @@ export function landing(sim, options = {}) {
   ap.pitchInt = sim.cPitch;
   ap.out.pitch = sim.cPitch;
   ap.speedInt = sim.getState().pitch;
-  const result = { trimConverged: trim.converged, groundRoll: NaN, distanceFrom50ft: NaN, touchdownCas: NaN, touchdownSink: NaN, crashed: false, maxCross: 0 };
+  const result = {
+    trimConverged: trim.converged,
+    groundRoll: NaN,
+    distanceFrom50ft: NaN,
+    touchdownCas: NaN,
+    touchdownSink: NaN,
+    crashed: false,
+    maxCross: 0,
+  };
   let touched = false;
   let touchN = 0;
   let touchE = 0;

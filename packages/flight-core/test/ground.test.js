@@ -110,3 +110,22 @@ test('a crashed simulation stops advancing', () => {
   sim.advance(1);
   assert.equal(sim.getState().time, t);
 });
+
+test('parked in a strong gusty wind from any side the aircraft stays put', () => {
+  for (const angle of [0, 45, 90, 135, 180, 270]) {
+    const sim = createSim({ config: { turbulence: 1 }, seed: 3 });
+    lineUp(sim);
+    const a = (angle * Math.PI) / 180;
+    sim.setWind(-10 * Math.cos(a), -10 * Math.sin(a));
+    const before = { ...sim.getState().position };
+    let maxPitchRate = 0;
+    for (let i = 0; i < 20 / DT; i++) {
+      sim.step();
+      maxPitchRate = Math.max(maxPitchRate, Math.abs(sim.getState().angularVelocity[1]));
+    }
+    const s = sim.getState();
+    assert.equal(s.crashed, false, `wind from ${angle} deg: ${s.crashReason}`);
+    assert.ok(Math.hypot(s.position.north - before.north, s.position.east - before.east) < 0.1, `drift, wind from ${angle} deg`);
+    assert.ok(maxPitchRate < 0.4, `pitch rate ${maxPitchRate.toFixed(2)} rad/s, wind from ${angle} deg`);
+  }
+});

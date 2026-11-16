@@ -61,9 +61,18 @@ export function compileAircraft(json) {
     K: 1 / (Math.PI * a.oswald * ((g.span * g.span) / g.wingArea)),
     dCdAlphaTable: makeTable(a.dCD_alpha_table),
     d: { ...d },
-    flapCL: makeTableXY(flapDeg, a.flaps.map((f) => f.dCL)),
-    flapCD: makeTableXY(flapDeg, a.flaps.map((f) => f.dCD)),
-    flapCm: makeTableXY(flapDeg, a.flaps.map((f) => f.dCm)),
+    flapCL: makeTableXY(
+      flapDeg,
+      a.flaps.map((f) => f.dCL),
+    ),
+    flapCD: makeTableXY(
+      flapDeg,
+      a.flaps.map((f) => f.dCD),
+    ),
+    flapCm: makeTableXY(
+      flapDeg,
+      a.flaps.map((f) => f.dCm),
+    ),
     geCL: makeTableXY(a.groundEffect.h_b, a.groundEffect.kCL),
     geCDi: makeTableXY(a.groundEffect.h_b, a.groundEffect.kCDi),
     tailSlipstream: a.slipstreamTailFactor,
@@ -395,8 +404,14 @@ export class FlightSim {
       let da = alpha - this.alphaPrev;
       if (da > Math.PI) da -= TWO_PI;
       else if (da < -Math.PI) da += TWO_PI;
-      const raw = V > 5 ? da / dt : 0;
-      this.alphaDot += (raw - this.alphaDot) * Math.min(1, dt / 0.05);
+      // The angle-of-attack rate only means something in forward flight. In sideways or slow flow
+      // (a crosswind on the ground) alpha jumps around, so the rate terms are switched off there.
+      if (ua > 6) {
+        const raw = clamp(da / dt, -2, 2);
+        this.alphaDot += (raw - this.alphaDot) * Math.min(1, dt / 0.05);
+      } else {
+        this.alphaDot = 0;
+      }
       this.alphaPrev = alpha;
       if (alpha > ac.hystSet) this.stallFlag = 1;
       else if (alpha < ac.hystReset) this.stallFlag = 0;
@@ -482,19 +497,10 @@ export class FlightSim {
     const absDe = de < 0 ? -de : de;
     const absBeta = beta < 0 ? -beta : beta;
     const CD =
-      ac.CD0 +
-      kDi * ac.K * clWing * clWing +
-      lookup(ac.flapCD, flap) +
-      lookup(ac.dCdAlphaTable, alpha) +
-      d.CD_de * absDe +
-      d.CD_beta * absBeta;
+      ac.CD0 + kDi * ac.K * clWing * clWing + lookup(ac.flapCD, flap) + lookup(ac.dCdAlphaTable, alpha) + d.CD_de * absDe + d.CD_beta * absBeta;
     const betaC = clamp(beta, -0.349, 0.349);
     const CY = d.CY_beta * betaC + d.CY_dr * dr + b2v * (d.CY_p * p + d.CY_r * r);
-    let Cl =
-      d.Cl_beta * betaC +
-      b2v * (d.Cl_p * p + (d.Cl_r0 + d.Cl_r_alpha * clamp(alpha, 0, 0.3)) * r) +
-      d.Cl_da * da +
-      d.Cl_dr * dr;
+    let Cl = d.Cl_beta * betaC + b2v * (d.Cl_p * p + (d.Cl_r0 + d.Cl_r_alpha * clamp(alpha, 0, 0.3)) * r) + d.Cl_da * da + d.Cl_dr * dr;
     if (cfg.asymmetricStall) {
       // Two half wings at their local angles of attack. Only the non-linear residual is added,
       // so below the stall the result is exactly the Cl_p term above.
@@ -503,8 +509,7 @@ export class FlightSim {
       const clLeft = lookup(ac.clTable, alpha - dAlpha);
       Cl -= (ac.halfWingArm / b) * 0.5 * (clRight - clLeft - ac.clSlope * 2 * dAlpha);
     }
-    const Cm =
-      d.Cm_0 + d.Cm_alpha * clamp(alpha, -0.5, 0.7) + c2v * (d.Cm_q * q + d.Cm_alphaDot * alphaDot) + lookup(ac.flapCm, flap);
+    const Cm = d.Cm_0 + d.Cm_alpha * clamp(alpha, -0.5, 0.7) + c2v * (d.Cm_q * q + d.Cm_alphaDot * alphaDot) + lookup(ac.flapCm, flap);
     const Cn = d.Cn_beta * betaC + b2v * (d.Cn_p * p + d.Cn_r * r) + d.Cn_da * da;
     this.CL = CL;
     this.CD = CD;
@@ -741,10 +746,7 @@ export class FlightSim {
 
     const limits = this.ac.limits;
     const tol = this.config.damageTolerance;
-    if (
-      !this.onGround &&
-      (this.nz > limits.gPositive * limits.gUltimateFactor * tol || this.nz < limits.gNegative * limits.gUltimateFactor * tol)
-    ) {
+    if (!this.onGround && (this.nz > limits.gPositive * limits.gUltimateFactor * tol || this.nz < limits.gNegative * limits.gUltimateFactor * tol)) {
       this._setCrash(CRASH_OVERSTRESS, -1);
     }
     this.t += dt;
@@ -856,10 +858,53 @@ export class FlightSim {
 }
 
 const SERIAL_FIELDS = [
-  't', 'steps', 'pn', 'pe', 'pd', 'u', 'v', 'w', 'q0', 'q1', 'q2', 'q3', 'p', 'q', 'r', 'omegaProp',
-  'de', 'da', 'dr', 'flapDeg', 'throttleAct',
-  'cPitch', 'cRoll', 'cYaw', 'cThrottle', 'cFlap', 'cBrakeL', 'cBrakeR', 'cParking', 'cTrim',
-  'alphaPrev', 'alphaDot', 'stallFlag',
-  'windN', 'windE', 'windD', 'gustW20', 'tu', 'tv1', 'tv2', 'tw1', 'tw2', 'gustU', 'gustV', 'gustW',
-  'agl', 'vAir', 'crash', 'crashPoint',
+  't',
+  'steps',
+  'pn',
+  'pe',
+  'pd',
+  'u',
+  'v',
+  'w',
+  'q0',
+  'q1',
+  'q2',
+  'q3',
+  'p',
+  'q',
+  'r',
+  'omegaProp',
+  'de',
+  'da',
+  'dr',
+  'flapDeg',
+  'throttleAct',
+  'cPitch',
+  'cRoll',
+  'cYaw',
+  'cThrottle',
+  'cFlap',
+  'cBrakeL',
+  'cBrakeR',
+  'cParking',
+  'cTrim',
+  'alphaPrev',
+  'alphaDot',
+  'stallFlag',
+  'windN',
+  'windE',
+  'windD',
+  'gustW20',
+  'tu',
+  'tv1',
+  'tv2',
+  'tw1',
+  'tw2',
+  'gustU',
+  'gustV',
+  'gustW',
+  'agl',
+  'vAir',
+  'crash',
+  'crashPoint',
 ];

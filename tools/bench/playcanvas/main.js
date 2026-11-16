@@ -148,7 +148,10 @@ device.draw = (primitive, indexBuffer, numInstances, ...rest) => {
 };
 
 const engineInitMs = performance.now() - tInit0;
-harness.ready({ engine: `playcanvas ${pc.version}`, api: device.deviceType, sceneGenMs: Math.round(sceneGenMs), engineInitMs: Math.round(engineInitMs) }, device.gl);
+harness.ready(
+  { engine: `playcanvas ${pc.version}`, api: device.deviceType, sceneGenMs: Math.round(sceneGenMs), engineInitMs: Math.round(engineInitMs) },
+  device.gl,
+);
 
 const pos = [0, 0, 0];
 const target = [0, 0, 0];

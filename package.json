@@ -5,13 +5,23 @@
   "type": "module",
   "description": "Flying Vagabond - browser flight game. Step 1: flight core.",
   "scripts": {
+    "test": "node --test packages/flight-core/test/ tools/testpilot/test/",
+    "validate": "node tools/testpilot/validation.mjs",
+    "pattern": "node tools/testpilot/pattern.mjs",
     "bench:build": "node tools/bench/build.mjs",
-    "bench:run": "node tools/bench/run.mjs"
+    "bench:run": "node tools/bench/run.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "esbuild": "0.28.2",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
     "playcanvas": "2.24.1",
     "playwright-core": "1.65.1",
+    "prettier": "3.10.1",
     "three": "0.187.0"
   }
 }

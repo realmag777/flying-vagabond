@@ -246,16 +246,37 @@ export function buildChunk(hm, ci, cj, lod) {
       indices[t++] = c;
     }
   };
-  edge((k) => k, () => 0);
-  edge((k) => k, () => n);
-  edge(() => 0, (k) => k);
-  edge(() => n, (k) => k);
+  edge(
+    (k) => k,
+    () => 0,
+  );
+  edge(
+    (k) => k,
+    () => n,
+  );
+  edge(
+    () => 0,
+    (k) => k,
+  );
+  edge(
+    () => n,
+    (k) => k,
+  );
   const size = WORLD / CHUNKS;
   const cx = (ci + 0.5) * size - half;
   const cz = (cj + 0.5) * size - half;
   const cy = (minY + maxY) / 2;
   const radius = Math.hypot(size / 2, size / 2, (maxY - minY) / 2);
-  return { positions, normals, colors, indices, center: [cx, cy, cz], radius, min: [cx - size / 2, minY, cz - size / 2], max: [cx + size / 2, maxY, cz + size / 2] };
+  return {
+    positions,
+    normals,
+    colors,
+    indices,
+    center: [cx, cy, cz],
+    radius,
+    min: [cx - size / 2, minY, cz - size / 2],
+    max: [cx + size / 2, maxY, cz + size / 2],
+  };
 }
 
 export function lodFor(center, cam) {

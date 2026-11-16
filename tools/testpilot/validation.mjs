@@ -209,12 +209,26 @@ export function runValidation() {
   add('Максимальная скорость у земли', 'узлы TAS', 126, measureCruise(sim, 30, 2) / KT, 0.1, 'полный газ');
 
   const ld = landing(sim);
-  add('Пробег (закрылки 30°, максимальное торможение)', 'м', 175, ld.groundRoll, 0.15, `касание на ${(ld.touchdownCas / KT).toFixed(1)} узлах CAS, снижение ${ld.touchdownSink.toFixed(2)} м/с`);
+  add(
+    'Пробег (закрылки 30°, максимальное торможение)',
+    'м',
+    175,
+    ld.groundRoll,
+    0.15,
+    `касание на ${(ld.touchdownCas / KT).toFixed(1)} узлах CAS, снижение ${ld.touchdownSink.toFixed(2)} м/с`,
+  );
   add('Посадочная дистанция с 50 футов', 'м', 407, ld.distanceFrom50ft, 0.15);
 
   const roll100 = measureRoll(sim, 100);
-  addRange('Скорость крена, полный элерон, 100 узлов', '°/с', 40, 70, roll100.peakRate / DEG, 'прямого измерения нет; оценка по источникам 40–60 °/с');
-add('Постоянная времени крена, 105 узлов', 'с', 0.13, measureRollMode(sim, 105), 0.3, 'NASA TM-80163, лётные испытания; у нас измерена как −1/Lp');
+  addRange(
+    'Скорость крена, полный элерон, 100 узлов',
+    '°/с',
+    40,
+    70,
+    roll100.peakRate / DEG,
+    'прямого измерения нет; оценка по источникам 40–60 °/с',
+  );
+  add('Постоянная времени крена, 105 узлов', 'с', 0.13, measureRollMode(sim, 105), 0.3, 'NASA TM-80163, лётные испытания; у нас измерена как −1/Lp');
   add('Постоянная времени крена, 61 узел', 'с', 0.24, measureRollMode(sim, 61), 0.3, 'NASA TM-80163');
   const reversal = measureBankReversal(sim, 65, 3);
   rows.push({
