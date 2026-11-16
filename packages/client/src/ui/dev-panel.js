@@ -2,6 +2,7 @@
 //   Realism   master slider, presets, every assist separately, export / import as JSON
 //   Aircraft  live editing of every number of the aircraft file
 //   Flight    time control, quick repositioning, flight recorder
+//   Missions  levers of the cargo missions, coins, saved games
 //   Telemetry graphs of the last 30 seconds
 //   Controls  sensitivity, gamepad mapping and calibration
 //   Weather   wind, turbulence, clouds, sun
@@ -26,6 +27,7 @@ const SIM_LABELS = {
   asymmetricStall: 'Сваливание на крыло',
   stallHysteresis: 'Затяжной срыв (гистерезис)',
 };
+const PHASE_TEXT = { none: 'нет рейса', toPickup: 'летим за грузом', loading: 'погрузка', carrying: 'груз на борту', unloading: 'разгрузка' };
 const INPUT_LABELS = { sensitivity: 'Чувствительность ручки', expo: 'Мягкость около центра (экспонента)' };
 
 const CHANNELS = [
@@ -416,6 +418,119 @@ export function createDevPanel(game, root) {
       rebuild();
       renderPicker();
     });
+  });
+
+  // ---------- missions: levers, coins, saved games ----------
+  addPage('missions', 'Рейсы', (page) => {
+    const ms = game.missions;
+    const cfg = ms.config;
+    const status = el('p', { class: 'fv-dev-hint' });
+    const rows = [
+      slider(
+        'Радиус круга, м',
+        8,
+        60,
+        1,
+        () => cfg.radius,
+        (v) => (cfg.radius = v),
+      ),
+      slider(
+        '«Остановился» — скорость ниже, м/с',
+        0.5,
+        8,
+        0.5,
+        () => cfg.stopSpeed,
+        (v) => (cfg.stopSpeed = v),
+      ),
+      slider(
+        'Погрузка, с',
+        1,
+        30,
+        1,
+        () => cfg.loadSeconds,
+        (v) => (cfg.loadSeconds = v),
+      ),
+      slider(
+        'Разгрузка, с',
+        1,
+        30,
+        1,
+        () => cfg.unloadSeconds,
+        (v) => (cfg.unloadSeconds = v),
+      ),
+      slider(
+        'Множитель наград',
+        0.1,
+        5,
+        0.1,
+        () => cfg.rewardFactor,
+        (v) => (cfg.rewardFactor = v),
+      ),
+      slider(
+        'Доля награды за повторный рейс',
+        0,
+        1,
+        0.05,
+        () => cfg.repeatRewardFactor,
+        (v) => (cfg.repeatRewardFactor = v),
+      ),
+      slider(
+        'Штраф за аварию с грузом, монет',
+        0,
+        500,
+        10,
+        () => cfg.crashPenalty,
+        (v) => (cfg.crashPenalty = v),
+      ),
+      slider(
+        'Монеты',
+        0,
+        5000,
+        10,
+        () => ms.coins,
+        (v) => (ms.coins = v),
+      ),
+    ];
+    const jump = el('div', { class: 'fv-bar' });
+    jump.append(
+      button('Поставить в круг (куда ведёт рейс)', () => {
+        const point = ms.target();
+        if (point) game.placeAt(point);
+      }),
+      button('Журнал (J)', () => game.ui.toggleJournal()),
+      button('Сбросить весь прогресс', () => {
+        ms.reset();
+        game.sim.payload = 0;
+      }),
+    );
+    const saves = el('div', { class: 'fv-bar' });
+    const say = (problem, ok) => (status.textContent = problem ? 'не вышло: ' + problem : ok);
+    saves.append(
+      button('Сохранить (K)', () => say(game.saveGame('quick'), 'сохранено')),
+      button('Загрузить последнее (L)', () => say(game.loadGame(), 'загружено')),
+      button('Удалить сохранения', () => {
+        localStorage.removeItem('fv.save.quick');
+        localStorage.removeItem('fv.save.auto');
+        status.textContent = 'сохранения удалены';
+      }),
+    );
+    page.append(
+      section('Рычаги рейсов'),
+      ...rows,
+      section('Быстро'),
+      jump,
+      section('Сохранения (быстрое — K; автоматическое — после погрузки и после доставки)'),
+      saves,
+      status,
+    );
+    return () => {
+      for (const row of rows) row.sync();
+      const m = ms.mission();
+      const latest = game.latestSave();
+      status.textContent =
+        (m ? `Сейчас: ${m.title} · ${PHASE_TEXT[ms.phase] || ms.phase}` : 'Рейсов нет') +
+        (latest ? ` · есть сохранение (${latest.slot === 'auto' ? 'автоматическое' : 'быстрое'})` : ' · сохранений нет');
+    };
   });
 
   // ---------- flight: time, repositioning, recorder ----------

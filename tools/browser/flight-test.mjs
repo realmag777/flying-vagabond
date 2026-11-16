@@ -287,6 +287,140 @@ try {
   mkdirSync('tools/browser/out', { recursive: true });
   await page.screenshot({ path: 'tools/browser/out/flight-test.png' });
 
+  // ----- a cargo mission with saving: load, save (K), crash, load (L), deliver, continue after a reload -----
+  const mission = () =>
+    page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      return {
+        id: g.missions.tracked,
+        phase: g.missions.phase,
+        coins: g.missions.coins,
+        payload: g.sim.payload,
+        crashed: s.crashed,
+        north: s.position.north,
+        east: s.position.east,
+        saves: ['quick', 'auto'].filter((slot) => localStorage.getItem('fv.save.' + slot)),
+        crashScreen: !document.querySelector('.fv-crash').classList.contains('fv-hidden'),
+      };
+    });
+  const waitPhase = async (phase, ms) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      if ((await mission()).phase === phase) return true;
+      await page.waitForTimeout(200);
+    }
+    return false;
+  };
+  const toCircle = () =>
+    page.evaluate(() => {
+      const g = window.__fv.game;
+      g.placeAt(g.missions.target());
+    });
+  await page.evaluate(() => {
+    localStorage.removeItem('fv.save.quick');
+    localStorage.removeItem('fv.save.auto');
+    const g = window.__fv.game;
+    g.missions.reset();
+    g.sim.payload = 0;
+  });
+  const cargo = {};
+  // the very first thing a player does: taxi from the start into the circle and stop there (keyboard only)
+  await page.evaluate(() => window.__fv.game.reset('runway', 'home'));
+  await page.keyboard.press('KeyB');
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('KeyW');
+  const taxi = { started: false, minDistance: Infinity };
+  const taxiStart = Date.now();
+  let braking = false;
+  while (Date.now() - taxiStart < 45000) {
+    const v = await page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      const p = g.missions.target();
+      return { d: Math.hypot(s.position.north - p.north, s.position.east - p.east), gs: s.groundSpeed, phase: g.missions.phase, crashed: s.crashed };
+    });
+    taxi.minDistance = Math.min(taxi.minDistance, v.d);
+    taxi.distance = v.d;
+    taxi.speed = v.gs;
+    if (v.phase === 'loading' || v.phase === 'carrying') {
+      taxi.started = true;
+      break;
+    }
+    if (v.crashed) break;
+    if (!braking && v.d < 14) {
+      braking = true;
+      await page.keyboard.down('KeyS');
+      await page.keyboard.down('Space');
+    }
+    await page.waitForTimeout(60);
+  }
+  await page.keyboard.up('KeyS');
+  await page.keyboard.up('Space');
+  report.taxiIntoCircle = taxi;
+  if (!taxi.started) problems.push('taxiing into the first circle with the keyboard did not start the loading: ' + JSON.stringify(taxi));
+  await toCircle();
+  cargo.loaded = await waitPhase('carrying', 20000);
+  cargo.afterLoading = await mission();
+  await page.keyboard.press('KeyK');
+  await page.waitForTimeout(300);
+  cargo.afterSave = await mission();
+  // drop it onto the ground from a few metres (a dive would be caught by the landing assist)
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const s = g.sim.getState();
+    g.sim.setState({
+      north: s.position.north,
+      east: s.position.east + 200,
+      altitude: s.position.altitude + 5,
+      heading: 1.57,
+      pitch: -0.1,
+      roll: 0,
+      u: 35,
+      v: 0,
+      w: 28,
+      rpm: 2000,
+    });
+  });
+  await page.waitForFunction(() => window.__fv.game.sim.getState().crashed, null, { timeout: 15000 });
+  await page.waitForTimeout(400);
+  cargo.afterCrash = await mission();
+  await page.keyboard.press('KeyL');
+  await page.waitForTimeout(600);
+  cargo.afterLoad = await mission();
+  await toCircle();
+  cargo.delivered = await waitPhase('toPickup', 20000);
+  cargo.afterDelivery = await mission();
+  report.cargoMission = cargo;
+  const a = cargo.afterLoading;
+  if (!cargo.loaded || a.payload !== 60 || !a.saves.includes('auto')) problems.push('loading the cargo failed: ' + JSON.stringify(a));
+  if (!cargo.afterSave.saves.includes('quick')) problems.push('K did not save the game');
+  const c = cargo.afterCrash;
+  if (!c.crashed || c.payload !== 0 || c.phase !== 'toPickup' || !c.crashScreen)
+    problems.push('the crash did not lose the cargo: ' + JSON.stringify(c));
+  const l = cargo.afterLoad;
+  if (l.crashed || l.payload !== 60 || l.phase !== 'carrying' || l.crashScreen || Math.hypot(l.north - a.north, l.east - a.east) > 5)
+    problems.push('L did not bring the saved game back: ' + JSON.stringify(l));
+  const d = cargo.afterDelivery;
+  if (!cargo.delivered || d.coins !== 100 || d.payload !== 0 || d.id === a.id) problems.push('the delivery failed: ' + JSON.stringify(d));
+
+  // after a reload the start screen offers to continue
+  await page.goto(url.replace('?autostart', ''));
+  await page.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
+  const offer = page.locator('.fv-start .fv-button-second');
+  await offer.waitFor({ state: 'visible', timeout: 10000 });
+  await offer.click();
+  await page.waitForFunction(() => window.__fv.game.started, null, { timeout: 10000 });
+  await page.waitForTimeout(500);
+  report.continued = await mission();
+  if (report.continued.coins !== 100 || report.continued.crashed)
+    problems.push('"continue" did not restore the game: ' + JSON.stringify(report.continued));
+  await page.evaluate(() => {
+    localStorage.removeItem('fv.save.quick');
+    localStorage.removeItem('fv.save.auto');
+  });
+
   // A page opened in a background tab gets no animation frames for a while: the islands arrive
   // before the scene is built. All of them must still end up in the world.
   const late = await context.newPage();

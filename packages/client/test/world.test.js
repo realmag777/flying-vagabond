@@ -4,7 +4,8 @@ import { readJson, loadData } from '../../../tools/testpilot/load.mjs';
 import { flyBeginnerLanding } from '../../../tools/testpilot/beginner-landing.mjs';
 import { generateIsland, sampleHeight, NO_GROUND, islandRects } from '../src/world/terrain-gen.js';
 import { ArchipelagoWorld } from '../src/world/archipelago-world.js';
-import { FlightSim, makeSurfaceTable, DT, KT } from '../../flight-core/src/index.js';
+import { FlightSim, makeSurfaceTable, DT, KT, SURFACE_WATER } from '../../flight-core/src/index.js';
+import { MissionSystem, missionView } from '../../game-core/src/index.js';
 
 const worldDef = readJson('data/worlds/archipelago.json');
 const surfaces = readJson('data/surfaces.json');
@@ -284,4 +285,83 @@ test('a beginner comes down onto the real sea in any clumsy way and stays afloat
         assert.ok(r.touched, `${what}: reached the water`);
         assert.ok(sim.getState().floatsInWater >= 6, `${what}: rests on its floats`);
       }
+});
+
+// ---------- cargo missions in the real world ----------
+const cargo = readJson('data/missions/cargo.json');
+
+test('every mission point is a real place: runway points lie on their runway, water points on open sea', () => {
+  const ms = new MissionSystem(cargo, world.airfields);
+  for (const m of ms.missions)
+    for (const [role, p] of [
+      ['from', m.from],
+      ['to', m.to],
+    ]) {
+      const what = `${m.id} (${role})`;
+      // the whole circle, not only its centre
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const r = k === 0 ? 0 : ms.config.radius;
+        const q = query(p.north + Math.cos(a) * r, p.east + Math.sin(a) * r, p.elevation + 5);
+        if (p.water) {
+          assert.equal(q.type, SURFACE_WATER, `${what}: water at the rim of the circle`);
+        } else {
+          assert.notEqual(q.type, SURFACE_WATER, `${what}: land under the circle`);
+          if (k === 0) assert.ok(Math.abs(q.height - p.elevation) < 0.6, `${what}: runway level ${q.height.toFixed(1)} vs ${p.elevation}`);
+        }
+      }
+      if (p.water) {
+        // room for a water landing: no land within 500 m
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          assert.equal(query(p.north + Math.cos(a) * 500, p.east + Math.sin(a) * 500, 5).type, SURFACE_WATER, `${what}: open water 500 m around`);
+        }
+      }
+    }
+});
+
+test('the amphibian standing in every mission circle is "parked" for the mission rules, on wheels and afloat in the waves', () => {
+  const ms = new MissionSystem(cargo, world.airfields);
+  const stand = vagabond.geometry.standHeight;
+  const seen = new Set();
+  for (const m of ms.missions)
+    for (const p of [m.from, m.to]) {
+      const key = `${p.north}:${p.east}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const sim = new FlightSim({ aircraft: vagabond, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
+      world.time = 0;
+      sim.setState({
+        north: p.north,
+        east: p.east,
+        altitude: p.water ? stand - 0.25 : p.elevation + stand + 0.05,
+        heading: p.heading,
+        pitch: 0.03,
+        roll: 0,
+        u: 0,
+        v: 0,
+        w: 0,
+        rpm: 700,
+      });
+      sim.setControls({ parkingBrake: 1, throttle: 0 });
+      let worstSpeed = 0;
+      let parked = 0;
+      const view = {};
+      const steps = 20 / DT;
+      for (let i = 0; i < steps; i++) {
+        stepWithWaves(sim);
+        if (i < 3 / DT) continue; // let it settle
+        const s = sim.getState();
+        missionView(s, true, view);
+        worstSpeed = Math.max(worstSpeed, view.speed);
+        if (view.settled && view.onWater === p.water && view.speed <= ms.config.stopSpeed) parked++;
+      }
+      const s = sim.getState();
+      assert.equal(s.crashed, false, `${p.name}: ${s.crashReason}`);
+      assert.ok(
+        parked / (steps - 3 / DT) > 0.98,
+        `${p.name}: parked ${((parked / (steps - 3 / DT)) * 100).toFixed(0)}% of the time, worst speed ${worstSpeed.toFixed(2)} m/s`,
+      );
+      assert.ok(Math.hypot(s.position.north - p.north, s.position.east - p.east) < ms.config.radius * 0.5, `${p.name}: stays in the circle`);
+    }
 });

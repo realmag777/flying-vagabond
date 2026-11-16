@@ -102,6 +102,26 @@ export class GameAudio {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
   }
 
+  // Two or three rising notes: cargo on board (short) or cargo delivered (longer).
+  chime(big) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const notes = big ? [523, 659, 784, 1047] : [523, 784];
+    notes.forEach((freq, i) => {
+      const at = ctx.currentTime + i * 0.11;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, at);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.22, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.45);
+      osc.connect(g).connect(this.master);
+      osc.start(at);
+      osc.stop(at + 0.5);
+    });
+  }
+
   // One-shot thump (touchdown, crash).
   thump(strength) {
     const ctx = this.ctx;

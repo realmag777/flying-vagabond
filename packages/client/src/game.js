@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
+import { MissionSystem, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
 import { Recorder } from './recorder.js';
 import { ArchipelagoWorld } from './world/archipelago-world.js';
 import { ShoreMap, islandThumbnail } from './render/shore-map.js';
@@ -10,6 +11,9 @@ import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createAircraftModel } from './render/aircraft-model.js';
+import { createMissionMarker } from './render/markers.js';
+import { createCarriers } from './render/carriers.js';
+import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
 import { globals, setSun } from './render/common.js';
 import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
@@ -17,6 +21,8 @@ import { Hud } from './ui/hud.js';
 import { GameAudio } from './audio/audio.js';
 
 const MAX_STEPS_PER_FRAME = 16;
+const SAVE_SLOTS = ['quick', 'auto'];
+const SAVE_KEY = (slot) => 'fv.save.' + slot;
 
 const CRASH_TEXT = {
   hard_landing: 'Слишком жёсткая посадка',
@@ -38,7 +44,7 @@ export class Game {
     this.accumulator = 0;
     this.lastFrame = 0;
     this.frameId = 0;
-    this.listeners = { frame: [], step: [], reset: [], aircraft: [] };
+    this.listeners = { frame: [], step: [], reset: [], aircraft: [], save: [] };
     this.realism = Number(localStorage.getItem('fv.realism') ?? 35);
     const savedAircraft = localStorage.getItem('fv.aircraft');
     // the aircraft file currently flown (the dev panel edits a copy of it)
@@ -99,6 +105,8 @@ export class Game {
     this.assists = new Assists(this.sim);
     this.assists.setRunways(this.world.airfields.map((a) => a.runway));
     this.recorder = new Recorder();
+    this.missions = new MissionSystem(data.missions, this.world.airfields);
+    this.worldReady = false; // set once every island is built: only then a saved game can be loaded
     this.setRealism(this.realism);
 
     this.islands = []; // { def, renderer, trees }
@@ -111,8 +119,10 @@ export class Game {
     this.model = createAircraftModel();
     this.model.setFloats(this.sim.ac.hasFloats);
     this.shadow = createShadow();
+    this.marker = createMissionMarker();
+    this.carriers = createCarriers();
     this.land = new THREE.Group();
-    this.scene.add(this.sky, this.land, this.ocean, this.model.root, this.shadow, this.clouds);
+    this.scene.add(this.sky, this.land, this.ocean, this.model.root, this.shadow, this.carriers.group, this.clouds, this.marker.group);
     this._frustum = new THREE.Frustum();
     this._viewProjection = new THREE.Matrix4();
     this.addIsland(island, terrain, false);
@@ -262,7 +272,7 @@ export class Game {
   // Places the aircraft: 'runway' (standing on the threshold), 'final' / 'short_final' (on the
   // approach), 'cruise' (level flight above the airfield) - all relative to an airfield of the
   // archipelago - or 'water' (floating on the sea near the home island).
-  reset(where = 'runway', airfieldId = this.airfieldId) {
+  reset(where = 'runway', airfieldId = this.airfieldId, { dropCargo = false } = {}) {
     const sim = this.sim;
     const airfield = this.world.airfield(airfieldId);
     this.airfieldId = airfield.id;
@@ -273,6 +283,8 @@ export class Game {
     const speeds = sim.ac.json.speeds || { approach: 65 * KT, cruise: 100 * KT };
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
     if (where === 'water' && !sim.ac.hasFloats) where = 'runway'; // only an amphibian can start afloat
+    if (dropCargo) this.missions.abandon();
+    sim.payload = this.missions.payload();
     sim.reset();
     this.assists.reset();
     if (this.recorder.mode === 'playing') this.recorder.stop();
@@ -280,21 +292,7 @@ export class Game {
     if (where === 'runway' || where === 'water') {
       const afloat = where === 'water';
       const p = afloat ? { north: -4600, east: -300 } : along(-rw.length / 2 + 30);
-      sim.setState({
-        ...p,
-        altitude: afloat ? stand - 0.25 : elevation + stand + 0.05,
-        heading: afloat ? Math.PI / 2 : course,
-        pitch: 0.03,
-        roll: 0,
-        u: 0,
-        v: 0,
-        w: 0,
-        rpm: 700,
-      });
-      sim.setControls({ pitch: 0, roll: 0, yaw: 0, throttle: 0, flaps: 0, parkingBrake: 1, brakeLeft: 0, brakeRight: 0, trim: 0 });
-      sim.snapControls();
-      sim.advance(2.5);
-      this.input.setLevers({ throttle: 0, flaps: 0, parkingBrake: 1, trim: 0 });
+      this._stand(p.north, p.east, afloat ? Math.PI / 2 : course, afloat ? stand - 0.25 : elevation + stand + 0.05);
     } else {
       const final = where === 'final' || where === 'short_final';
       const distance = where === 'final' ? 3000 : where === 'short_final' ? 1000 : 0;
@@ -311,13 +309,238 @@ export class Game {
       this.input.setLevers({ throttle: t.throttle, flaps: final ? 2 : 0, parkingBrake: 0, trim: sim.cTrim });
       sim.setControls({ parkingBrake: 0, throttle: t.throttle });
     }
+    this._placed(where);
+  }
+
+  // Puts the aircraft down at a mission point (a place on a runway or on the water), standing still.
+  placeAt(point) {
+    const sim = this.sim;
+    if (point.water && !sim.ac.hasFloats) return false;
+    const stand = sim.ac.json.geometry.standHeight ?? 1.27;
+    sim.payload = this.missions.payload();
+    sim.reset();
+    this.assists.reset();
+    if (this.recorder.mode === 'playing') this.recorder.stop();
+    this.input.centre();
+    this._stand(point.north, point.east, point.heading, point.water ? stand - 0.25 : point.elevation + stand + 0.05);
+    this._placed('point');
+    return true;
+  }
+
+  // The aircraft standing still with the parking brake set (on the ground or afloat).
+  _stand(north, east, heading, altitude) {
+    const sim = this.sim;
+    sim.setState({ north, east, altitude, heading, pitch: 0.03, roll: 0, u: 0, v: 0, w: 0, rpm: 700 });
+    sim.setControls({ pitch: 0, roll: 0, yaw: 0, throttle: 0, flaps: 0, parkingBrake: 1, brakeLeft: 0, brakeRight: 0, trim: 0 });
+    sim.snapControls();
+    sim.advance(2.5);
+    this.input.setLevers({ throttle: 0, flaps: 0, parkingBrake: 1, trim: 0 });
+  }
+
+  // Common end of every repositioning: no interpolation from the old place, no crash screen.
+  _placed(where) {
     this.accumulator = 0;
     this._capture(this.currPosition, this.currQuaternion);
     this.prevPosition.copy(this.currPosition);
     this.prevQuaternion.copy(this.currQuaternion);
     if (this.rig) this.rig.chaseInitialised = false;
+    this.crashShown = false;
     this.ui.hideCrash();
     this._emit('reset', where);
+  }
+
+  // ----- saved games -----
+
+  // The newest saved game: { slot, save } or null.
+  latestSave() {
+    let best = null;
+    const ids = this.data.aircraftList.map((a) => a.id);
+    for (const slot of SAVE_SLOTS) {
+      try {
+        const save = JSON.parse(localStorage.getItem(SAVE_KEY(slot)) || 'null');
+        if (save && !saveProblem(save, ids) && (!best || save.savedAt > best.save.savedAt)) best = { slot, save };
+      } catch {
+        // an unreadable save is simply not offered
+      }
+    }
+    return best;
+  }
+
+  describeSave(save) {
+    return describeSave(save, this.missions);
+  }
+
+  // Saves the whole game. Returns '' or the reason why it cannot be saved now.
+  saveGame(slot = 'quick') {
+    const s = this.sim.getState();
+    if (!this.started) return 'игра ещё не начата';
+    if (s.crashed) return 'после аварии сохраниться нельзя';
+    if (this.recorder.mode === 'playing') return 'идёт проигрывание записи';
+    const input = this.input;
+    const save = makeSave({
+      sim: this.sim,
+      assists: this.assists,
+      missions: this.missions,
+      aircraftId: this.aircraftId,
+      realism: this.realism,
+      levers: { throttle: input.throttle, flaps: input.flaps, parkingBrake: input.parkingBrake, trim: input.trim },
+      savedAt: Date.now(),
+    });
+    try {
+      localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
+    } catch {
+      return 'браузер не дал записать сохранение';
+    }
+    this._emit('save', slot);
+    return '';
+  }
+
+  // Loads a saved game (the newest one if the slot is not given). Returns '' or the reason of the failure.
+  loadGame(slot) {
+    if (!this.worldReady) return 'острова ещё строятся, подожди пару секунд';
+    let save = null;
+    if (slot) {
+      try {
+        save = JSON.parse(localStorage.getItem(SAVE_KEY(slot)) || 'null');
+      } catch {
+        save = null;
+      }
+    } else {
+      save = this.latestSave()?.save || null;
+    }
+    if (!save) return 'сохранений нет';
+    const problem = saveProblem(
+      save,
+      this.data.aircraftList.map((a) => a.id),
+    );
+    if (problem) return problem;
+    if (this.recorder.mode !== 'idle') this.recorder.stop();
+    if (save.aircraftId !== this.aircraftId) {
+      const json = this.data.aircraftList.find((a) => a.id === save.aircraftId);
+      this.aircraftJson = json;
+      this.aircraftId = json.id;
+      this.sim.setAircraft(json);
+      this.model.setFloats(this.sim.ac.hasFloats);
+      this._emit('aircraft', json);
+    }
+    try {
+      applySave(save, { sim: this.sim, assists: this.assists, missions: this.missions });
+    } catch {
+      this.reset('runway');
+      return 'сохранение не подходит к этой версии игры';
+    }
+    this.world.time = this.sim.t;
+    this.input.centre();
+    this.input.setLevers(save.levers || {});
+    this.paused = false;
+    this._placed('load');
+    return '';
+  }
+
+  // The player picks a mission in the journal.
+  selectMission(id) {
+    if (!this.missions.select(id)) return false;
+    this.sim.payload = this.missions.payload();
+    return true;
+  }
+
+  // Feeds the missions with what the aircraft is doing and reacts to what happened.
+  _updateMissions(s, dt) {
+    const ms = this.missions;
+    const view = missionView(s, this.sim.ac.hasFloats, this._missionView || (this._missionView = {}));
+    const events = ms.update(view, dt);
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      const m = e.mission;
+      switch (e.type) {
+        case 'pickedUp':
+          this.sim.payload = ms.payload();
+          this.audio.chime(false);
+          this.ui.toast(`Груз на борту: ${m.cargo}, ${m.cargoMass} кг. Вези: ${m.to.name}.`, 'good');
+          this.saveGame('auto');
+          break;
+        case 'delivered':
+          this.sim.payload = 0;
+          this.audio.chime(true);
+          this.ui.toast(`Доставлено: ${m.title}. +${e.reward} монет${e.repeat ? ' (повторный рейс)' : ''}.`, 'good');
+          if (e.unlocked.length) this.ui.toast('Открыты рейсы: ' + e.unlocked.join(', ') + '. Журнал — J.', 'info');
+          this.saveGame('auto');
+          break;
+        case 'failed':
+          this.sim.payload = 0;
+          this.crashNote = e.cargoLost ? `Груз потерян: ${m.cargo}.` : '';
+          break;
+        case 'loadingStopped':
+          this.ui.toast('Погрузка прервана: остановись в круге и не двигайся.', 'warn');
+          break;
+        case 'unloadingStopped':
+          this.ui.toast('Разгрузка прервана: остановись в круге и не двигайся.', 'warn');
+          break;
+        default:
+      }
+    }
+  }
+
+  // The mission circle, the boat or truck beside it, and what the instruments show about the mission.
+  _drawMissions(s) {
+    const ms = this.missions;
+    const m = ms.mission();
+    const point = ms.target();
+    const info =
+      this._missionInfo || (this._missionInfo = { coins: 0, title: '', line: '', progress: -1, north: 0, east: 0, active: false, payload: 0 });
+    info.coins = ms.coins;
+    info.active = !!m;
+    info.payload = this.sim.payload;
+    if (!m) {
+      this.marker.update(null, this.camera);
+      this.carriers.update(null);
+      info.title = '';
+      info.line = this.sim.ac.hasFloats ? 'Рейсов пока нет' : 'Для этого самолёта рейсов нет';
+      info.progress = -1;
+      return info;
+    }
+    const busy = ms.phase === 'loading' || ms.phase === 'unloading';
+    const delivery = ms.phase === 'carrying' || ms.phase === 'unloading';
+    const y = point.water ? waveHeight(point.north, point.east, this.sim.t) : point.elevation;
+    const marker = this._marker || (this._marker = { x: 0, y: 0, z: 0, radius: 1, kind: 'pickup', progress: -1 });
+    marker.x = point.east;
+    marker.y = y - 0.3;
+    marker.z = -point.north;
+    marker.radius = ms.config.radius;
+    marker.kind = delivery ? 'delivery' : 'pickup';
+    marker.progress = busy ? ms.progress : -1;
+    this.marker.update(marker, this.camera);
+    const scene =
+      this._carrierScene ||
+      (this._carrierScene = {
+        point: null,
+        phase: '',
+        progress: 0,
+        aircraft: { north: 0, east: 0, altitude: 0, heading: 0 },
+        time: 0,
+        world: this.world,
+      });
+    scene.point = point;
+    scene.phase = ms.phase;
+    scene.progress = ms.progress;
+    scene.aircraft.north = s.position.north;
+    scene.aircraft.east = s.position.east;
+    scene.aircraft.altitude = s.position.altitude;
+    scene.aircraft.heading = s.heading;
+    scene.time = this.sim.t;
+    this.carriers.update(scene);
+
+    info.title = m.title;
+    info.north = point.north;
+    info.east = point.east;
+    info.progress = busy ? ms.progress : -1;
+    info.delivery = delivery;
+    const where = point.water ? `${point.name} (на воде)` : point.name;
+    if (ms.phase === 'loading') info.line = 'Погрузка: ' + m.cargo;
+    else if (ms.phase === 'unloading') info.line = 'Разгрузка: ' + m.cargo;
+    else if (delivery) info.line = 'Вези груз: ' + where;
+    else info.line = 'Забери груз: ' + where;
+    return info;
   }
 
   // Simulation pose (north-east-down, body quaternion) to render space (x east, y up, z south).
@@ -395,7 +618,20 @@ export class Game {
           this.togglePause();
           break;
         case 'KeyR':
-          this.reset('runway');
+          this.reset('runway', undefined, { dropCargo: true });
+          break;
+        case 'KeyK': {
+          const problem = this.saveGame('quick');
+          this.ui.toast(problem ? 'Не сохранено: ' + problem : 'Игра сохранена. Загрузить — L.', problem ? 'warn' : 'good');
+          break;
+        }
+        case 'KeyL': {
+          const problem = this.loadGame();
+          this.ui.toast(problem ? 'Не загружено: ' + problem : 'Сохранение загружено.', problem ? 'warn' : 'good');
+          break;
+        }
+        case 'KeyJ':
+          this.ui.toggleJournal?.();
           break;
         case 'KeyU':
           this.hud.metric = !this.hud.metric;
@@ -465,10 +701,12 @@ export class Game {
     this._syncPose(this.paused ? 1 : Math.min(1, this.accumulator / DT));
 
     const s = sim.getState();
+    if (this.recorder.mode !== 'playing' && !this.paused) this._updateMissions(s, steps * DT);
     if (s.crashed && !this.crashShown) {
       this.crashShown = true;
       this.audio.thump(1);
-      this.ui.showCrash(CRASH_TEXT[s.crashReason] || s.crashReason);
+      this.ui.showCrash(CRASH_TEXT[s.crashReason] || s.crashReason, { note: this.crashNote || '', canLoad: !!this.latestSave() });
+      this.crashNote = '';
     } else if (!s.crashed) {
       this.crashShown = false;
     }
@@ -503,6 +741,7 @@ export class Game {
     this.ocean.userData.follow(this.camera);
     this.clouds.userData.follow(this.camera);
     this._updateLand();
+    const mission = this._drawMissions(s);
     const renderStart = performance.now();
     this._gpuTimerBegin();
     this.renderer.render(this.scene, this.camera);
@@ -517,6 +756,7 @@ export class Game {
       trim: input.trim,
       mouseYoke: input.mouseYoke,
       map: this.map,
+      mission,
     });
     this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);
 

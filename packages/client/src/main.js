@@ -3,6 +3,7 @@ import vagabond from '../../../data/aircraft/vagabond.json';
 import trainer from '../../../data/aircraft/trainer.json';
 import surfaces from '../../../data/surfaces.json';
 import world from '../../../data/worlds/archipelago.json';
+import missions from '../../../data/missions/cargo.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -13,7 +14,7 @@ import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
-const data = { aircraftList: [vagabond, trainer], surfaces, world, presets: [arcade, easy, realistic, hardcore] };
+const data = { aircraftList: [vagabond, trainer], surfaces, world, missions, presets: [arcade, easy, realistic, hardcore] };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
 window.__fv = { game, timings: {} };
 
@@ -22,7 +23,26 @@ ui.onStart = () => {
   game.start();
   window.__fv.timings.startClickMs = performance.now() - t0;
 };
-ui.onRestart = () => game.reset('runway');
+ui.onRestart = () => game.reset('runway', undefined, { dropCargo: true });
+ui.onLoad = () => {
+  const problem = game.loadGame();
+  ui.toast(problem ? 'Не загружено: ' + problem : 'Сохранение загружено.', problem ? 'warn' : 'good');
+};
+ui.onContinue = () => {
+  ui.onStart();
+  ui.onLoad();
+};
+ui.onSelectMission = (id) => {
+  if (game.selectMission(id)) ui.toast('Рейс выбран: ' + game.missions.mission().title, 'info');
+};
+ui.setJournalSource(() => ({ coins: game.missions.coins, list: game.missions.list() }));
+// A saved game can be continued once every island is there (it may stand on any of them).
+const worldBuilt = () => {
+  game.worldReady = true;
+  window.__fv.worldReady = true;
+  const latest = game.latestSave();
+  if (latest && !game.started) ui.offerContinue(game.describeSave(latest.save));
+};
 ui.onAircraft = (id) => game.setAircraft(id);
 
 // The islands are generated in a worker so the page stays responsive. The home island comes first:
@@ -37,7 +57,7 @@ worker.onmessage = (event) => {
   if (event.data.done) {
     window.__fv.timings.worldMs = performance.now() - t0;
     allSent = true;
-    window.__fv.worldReady = built;
+    if (built) worldBuilt();
     worker.terminate();
     return;
   }
@@ -70,7 +90,7 @@ worker.onmessage = (event) => {
     built = true;
     for (const item of waiting) game.addIsland(item.island, item.terrain);
     waiting.length = 0;
-    if (allSent) window.__fv.worldReady = true;
+    if (allSent) worldBuilt();
     ui.ready();
     if (new URLSearchParams(location.search).has('autostart')) ui.onStart();
   };

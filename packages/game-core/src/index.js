@@ -1,0 +1,3 @@
+// Public entry point of the game rules: missions, coins, saved games. No rendering, no browser.
+export * from './missions.js';
+export * from './savegame.js';

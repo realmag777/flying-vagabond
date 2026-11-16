@@ -1,0 +1,126 @@
+{
+  "id": "cargo",
+  "name": "Грузовые рейсы архипелага",
+  "notes": "Simple A-to-B deliveries. A point is either on a runway ({ airfield, along } - metres from the runway centre along its heading, optional `side` to the right) or on the water ({ water: { north, east } }). Missions unlock through `requires`. Every number here is a lever: it can be changed in the developer panel.",
+  "config": {
+    "radius": 24,
+    "stopSpeed": 2,
+    "loadSeconds": 9,
+    "unloadSeconds": 7,
+    "rewardFactor": 1,
+    "repeatRewardFactor": 0.5,
+    "crashPenalty": 0
+  },
+  "missions": [
+    {
+      "id": "mail-dunes",
+      "title": "Почта на Дюны",
+      "text": "Мешки с почтой ждут на полосе. Длинная полоса Дюн простит любую посадку.",
+      "cargo": "мешки с почтой",
+      "cargoMass": 60,
+      "reward": 100,
+      "from": { "airfield": "home", "along": -400 },
+      "to": { "airfield": "dunes", "along": 0 },
+      "requires": []
+    },
+    {
+      "id": "fish-home",
+      "title": "Утренний улов",
+      "text": "Рыбаки ждут в море к югу от Домашнего. Сядь на воду рядом с лодкой и отвези улов на аэродром.",
+      "cargo": "ящики с рыбой",
+      "cargoMass": 80,
+      "reward": 120,
+      "from": { "water": { "north": -5200, "east": 900 }, "name": "рыбаки у Домашнего" },
+      "to": { "airfield": "home", "along": -400 },
+      "requires": []
+    },
+    {
+      "id": "medicine-frost",
+      "title": "Лекарства на Иней",
+      "text": "На снежном острове кончились лекарства. Полоса там из укатанного снега: тормозит плохо.",
+      "cargo": "ящик с лекарствами",
+      "cargoMass": 40,
+      "reward": 180,
+      "from": { "airfield": "home", "along": -400 },
+      "to": { "airfield": "frost", "along": 0 },
+      "requires": ["mail-dunes"]
+    },
+    {
+      "id": "lighthouse-stacks",
+      "title": "Запчасти для маяка",
+      "text": "У скал Зубья нет полосы. Смотритель маяка встретит на лодке к югу от скал.",
+      "cargo": "запчасти для маяка",
+      "cargoMass": 50,
+      "reward": 220,
+      "from": { "airfield": "home", "along": -400 },
+      "to": { "water": { "north": 4300, "east": -7500 }, "name": "лодка у Зубьев" },
+      "requires": ["fish-home"]
+    },
+    {
+      "id": "pearls-lagoon",
+      "title": "Жемчуг из Лагуны",
+      "text": "Ныряльщики ждут посреди лагуны атолла. Вода там тихая. Жемчуг ждут на Дюнах.",
+      "cargo": "шкатулки с жемчугом",
+      "cargoMass": 30,
+      "reward": 240,
+      "from": { "water": { "north": -5500, "east": -15000 }, "name": "ныряльщики в Лагуне" },
+      "to": { "airfield": "dunes", "along": 0 },
+      "requires": ["fish-home"]
+    },
+    {
+      "id": "tools-ember",
+      "title": "Инструменты на Уголёк",
+      "text": "У подножия вулкана короткая полоса, всего 520 метров. Садись в самое начало.",
+      "cargo": "ящики с инструментом",
+      "cargoMass": 90,
+      "reward": 260,
+      "from": { "airfield": "dunes", "along": 0 },
+      "to": { "airfield": "ember", "along": 0 },
+      "requires": ["medicine-frost"]
+    },
+    {
+      "id": "mail-skyhaven",
+      "title": "Письма в Небесную гавань",
+      "text": "Остров висит в воздухе в 650 метрах над морем, к северо-востоку от Домашнего. Полоса травяная и кончается обрывом.",
+      "cargo": "сумка с письмами",
+      "cargoMass": 25,
+      "reward": 300,
+      "from": { "airfield": "home", "along": -400 },
+      "to": { "airfield": "skyhaven", "along": 0 },
+      "requires": ["medicine-frost"]
+    },
+    {
+      "id": "ice-lagoon",
+      "title": "Лёд для рыбаков",
+      "text": "Лёд с Инея нужен рыбакам Лагуны, пока не растаял. Разгрузка на воде, посреди лагуны.",
+      "cargo": "блоки льда",
+      "cargoMass": 110,
+      "reward": 340,
+      "from": { "airfield": "frost", "along": 0 },
+      "to": { "water": { "north": -5500, "east": -15000 }, "name": "рыбаки в Лагуне" },
+      "requires": ["pearls-lagoon", "tools-ember"]
+    },
+    {
+      "id": "crystals-crown",
+      "title": "Кристаллы Короны",
+      "text": "На летающем острове Корона, в километре над морем, добывают кристаллы. Забери их и привези домой.",
+      "cargo": "ящик с кристаллами",
+      "cargoMass": 70,
+      "reward": 380,
+      "from": { "airfield": "crown", "along": 0 },
+      "to": { "airfield": "home", "along": -400 },
+      "requires": ["mail-skyhaven"]
+    },
+    {
+      "id": "eggs-aerie",
+      "title": "Посылка в Гнездо",
+      "text": "Самый высокий остров, выше облаков, и самая короткая полоса архипелага: 320 метров травы. Хрупкий груз.",
+      "cargo": "хрупкая посылка",
+      "cargoMass": 20,
+      "reward": 500,
+      "from": { "airfield": "skyhaven", "along": 0 },
+      "to": { "airfield": "aerie", "along": 0 },
+      "requires": ["crystals-crown"]
+    }
+  ]
+}

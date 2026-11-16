@@ -49,7 +49,8 @@ export class Hud {
     const moving = s.tas > 8;
     this._attitude(c, w / 2, h - 96 * scale, 70 * scale, s.pitch, s.roll, moving ? s.beta : 0);
     this._panel(c, 20 * scale, h - 150 * scale, s, info, scale);
-    if (info.map && this.mapVisible) this._map(c, w - 118 * scale, 150 * scale, 96 * scale, s, info.map, scale);
+    if (info.map && this.mapVisible) this._map(c, w - 118 * scale, 150 * scale, 96 * scale, s, info.map, scale, info.mission);
+    if (info.mission) this._mission(c, 14, 30 * scale, w / 2, 20 * scale, 360 * scale, s, heading, info.mission, scale);
 
     // text read-outs under the tapes (with a soft shadow: they must stay readable over white clouds)
     this._shadow(c, true);
@@ -93,9 +94,79 @@ export class Hud {
     c.textAlign = 'left';
     c.fillStyle = 'rgba(255,255,255,0.8)';
     this._shadow(c, true);
-    c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка`, 14, 18);
+    c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка · J — рейсы`, 14, 18);
     this._shadow(c, false);
     c.restore();
+  }
+
+  // Coins, the mission and where to go: a block in the top left corner and a mark on the heading tape.
+  _mission(c, x, y, tapeX, tapeY, tapeW, s, heading, m, scale) {
+    const color = m.delivery ? '#5dff8f' : '#ffd23c';
+    let line = m.line;
+    let bearing = 0;
+    let near = true;
+    if (m.active) {
+      const dn = m.north - s.position.north;
+      const de = m.east - s.position.east;
+      const dist = Math.hypot(dn, de);
+      near = dist < 60;
+      bearing = ((Math.atan2(de, dn) * 180) / Math.PI + 360) % 360;
+      if (m.progress < 0) {
+        let far = this.metric ? `${(dist / 1000).toFixed(1)} км` : `${(dist / 1852).toFixed(1)} мор. миль`;
+        if (dist < 1500) far = `${Math.round(dist / 10) * 10} м`;
+        line += near ? ' · остановись в круге' : ` · ${far} · курс ${String(Math.round(bearing) % 360).padStart(3, '0')}°`;
+      }
+    }
+    c.font = `${12 * scale}px system-ui, sans-serif`;
+    const w = Math.max(310 * scale, c.measureText(line).width + 22 * scale);
+    const h = (m.progress >= 0 ? 78 : 66) * scale;
+    this._box(c, x, y, w, h);
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.font = `bold ${13 * scale}px system-ui, sans-serif`;
+    c.fillStyle = '#ffd23c';
+    c.fillText(`● ${m.coins} монет`, x + 10 * scale, y + 18 * scale);
+    if (m.payload > 0) {
+      c.textAlign = 'right';
+      c.font = `${12 * scale}px system-ui, sans-serif`;
+      c.fillStyle = 'rgba(255,255,255,0.8)';
+      c.fillText(`груз ${Math.round(m.payload)} кг`, x + w - 10 * scale, y + 18 * scale);
+      c.textAlign = 'left';
+    }
+    c.font = `bold ${13 * scale}px system-ui, sans-serif`;
+    c.fillStyle = '#fff';
+    c.fillText(m.active ? m.title : 'Свободный полёт', x + 10 * scale, y + 37 * scale);
+    c.font = `${12 * scale}px system-ui, sans-serif`;
+    c.fillStyle = m.active ? color : 'rgba(255,255,255,0.7)';
+    c.fillText(line, x + 10 * scale, y + 55 * scale);
+    if (m.progress >= 0) {
+      c.fillStyle = 'rgba(255,255,255,0.18)';
+      c.fillRect(x + 10 * scale, y + 63 * scale, w - 20 * scale, 6 * scale);
+      c.fillStyle = color;
+      c.fillRect(x + 10 * scale, y + 63 * scale, (w - 20 * scale) * Math.min(1, m.progress), 6 * scale);
+    }
+    if (!m.active || near) return;
+    // where to turn: a mark under the heading tape, or an arrow at its edge when the place is behind
+    let rel = bearing - heading;
+    while (rel > 180) rel -= 360;
+    while (rel < -180) rel += 360;
+    const pxPerDeg = tapeW / 90;
+    const ty = tapeY + 30 * scale;
+    c.fillStyle = color;
+    c.beginPath();
+    if (Math.abs(rel) <= 43) {
+      const tx = tapeX + rel * pxPerDeg;
+      c.moveTo(tx, ty - 9 * scale);
+      c.lineTo(tx - 7 * scale, ty + 3 * scale);
+      c.lineTo(tx + 7 * scale, ty + 3 * scale);
+    } else {
+      const side = rel > 0 ? 1 : -1;
+      const tx = tapeX + side * (tapeW / 2 + 14 * scale);
+      c.moveTo(tx + side * 9 * scale, ty - 15 * scale);
+      c.lineTo(tx - side * 4 * scale, ty - 23 * scale);
+      c.lineTo(tx - side * 4 * scale, ty - 7 * scale);
+    }
+    c.fill();
   }
 
   _shadow(c, on) {
@@ -289,7 +360,7 @@ export class Hud {
 
   // North-up map centred on the aircraft: islands (dashed ring for the ones in the air), runways,
   // and the aircraft itself.
-  _map(c, cx, cy, r, s, map, scale) {
+  _map(c, cx, cy, r, s, map, scale, mission) {
     const range = this.mapRange;
     const k = r / range;
     c.save();
@@ -349,6 +420,25 @@ export class Hud {
       c.moveTo(x - Math.sin(course) * len, y + Math.cos(course) * len);
       c.lineTo(x + Math.sin(course) * len, y - Math.cos(course) * len);
       c.stroke();
+    }
+    // the place the mission sends the player to; on the rim of the map if it is further away
+    if (mission && mission.active) {
+      let dx = (mission.east - pe) * k;
+      let dy = -(mission.north - pn) * k;
+      const d = Math.hypot(dx, dy);
+      const far = d > r - 7;
+      if (far) {
+        dx *= (r - 7) / d;
+        dy *= (r - 7) / d;
+      }
+      const pulse = 0.5 + 0.5 * Math.sin(s.time * 4);
+      c.strokeStyle = mission.delivery ? '#5dff8f' : '#ffd23c';
+      c.fillStyle = c.strokeStyle;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cx + dx, cy + dy, far ? 3.5 : 4 + 3 * pulse, 0, Math.PI * 2);
+      if (far) c.fill();
+      else c.stroke();
     }
     // the aircraft
     c.translate(cx, cy);

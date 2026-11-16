@@ -265,6 +265,8 @@ export class FlightSim {
     this.qbar = 0;
     this.rho = RHO0;
     this.agl = 0;
+    // cargo on board, kg: added to the mass at the centre of gravity (the moments of inertia stay)
+    if (this.payload === undefined) this.payload = 0;
     this.groundHeight = 0;
     this.CL = 0;
     this.CD = 0;
@@ -800,7 +802,7 @@ export class FlightSim {
     this.mx = mx;
     this.my = my;
     this.mz = mz;
-    this.nz = -fz / (ac.mass * G0);
+    this.nz = -fz / ((ac.mass + this.payload) * G0);
   }
 
   _setCrash(code, point) {
@@ -813,7 +815,7 @@ export class FlightSim {
   accelerations() {
     const ac = this.ac;
     const { u, v, w, p, q, r } = this;
-    const m = ac.mass;
+    const m = ac.mass + this.payload;
     this.uDot = this.fx / m + G0 * this.r20 - (q * w - r * v);
     this.vDot = this.fy / m + G0 * this.r21 - (r * u - p * w);
     this.wDot = this.fz / m + G0 * this.r22 - (p * v - q * u);
@@ -842,7 +844,7 @@ export class FlightSim {
     // Linear velocity is integrated in world axes and turned back into body axes with the new
     // attitude. Integrating it in the rotating body frame would feed energy in through the
     // omega x v term whenever the aircraft tumbles.
-    const m = this.ac.mass;
+    const m = this.ac.mass + this.payload;
     const abx = this.fx / m + G0 * this.r20;
     const aby = this.fy / m + G0 * this.r21;
     const abz = this.fz / m + G0 * this.r22;
@@ -984,6 +986,7 @@ export class FlightSim {
 
   restore(data) {
     for (const key of SERIAL_FIELDS) this[key] = data[key];
+    if (!(this.payload >= 0)) this.payload = 0; // states saved before cargo existed
     this.rng.state = data.rng >>> 0;
     this.gearZl.set(data.gearZl);
     this.gearZs.set(data.gearZs);
@@ -995,6 +998,7 @@ export class FlightSim {
 }
 
 const SERIAL_FIELDS = [
+  'payload',
   't',
   'steps',
   'pn',

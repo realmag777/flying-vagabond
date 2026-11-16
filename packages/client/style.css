@@ -309,3 +309,98 @@ body {
 .fv-telemetry.fv-hidden {
   display: none;
 }
+
+/* ---------- missions: start bar, journal, messages ---------- */
+.fv-start-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.fv-button-second {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.fv-journal-card {
+  width: min(640px, 92vw);
+}
+.fv-journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fv-mission {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.fv-mission-active {
+  border-color: #f0b23c;
+  background: rgba(240, 178, 60, 0.12);
+}
+.fv-mission-locked,
+.fv-mission-unavailable {
+  opacity: 0.5;
+}
+.fv-mission-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fv-mission-reward {
+  color: #f0b23c;
+  white-space: nowrap;
+}
+.fv-mission-route {
+  font-size: 13px;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+.fv-mission-text {
+  font-size: 13px;
+  opacity: 0.65;
+  margin-top: 3px;
+}
+.fv-mission-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.fv-mission-state {
+  opacity: 0.75;
+}
+.fv-toasts {
+  position: fixed;
+  top: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 9;
+  pointer-events: none;
+}
+.fv-toast {
+  background: rgba(14, 22, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 15px;
+  max-width: 70vw;
+  text-align: center;
+  transition: opacity 0.7s;
+}
+.fv-toast-good {
+  border-color: rgba(120, 230, 150, 0.7);
+}
+.fv-toast-warn {
+  border-color: rgba(240, 178, 60, 0.8);
+}
+.fv-toast-out {
+  opacity: 0;
+}

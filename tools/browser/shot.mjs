@@ -52,7 +52,7 @@ if (scenario === 'views') {
 }
 if (scenario === 'panel') {
   await page.keyboard.press('F2');
-  for (const tab of ['realism', 'aircraft', 'flight', 'telemetry', 'controls', 'weather']) {
+  for (const tab of ['realism', 'aircraft', 'missions', 'flight', 'telemetry', 'controls', 'weather']) {
     await page.click('#fv-tab-' + tab);
     await page.waitForTimeout(tab === 'telemetry' ? 2500 : 400);
     await shot('panel-' + tab);
@@ -93,7 +93,73 @@ if (scenario === 'world') {
   await page.waitForTimeout(1500);
   await shot('water');
 }
+if (scenario === 'missions') {
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const orbit = (distance, pitch, yaw) =>
+    page.evaluate(
+      ([d, p, y]) => {
+        const rig = window.__fv.game.rig;
+        rig.setMode('orbit');
+        rig.orbitDistance = d;
+        rig.orbitPitch = p;
+        rig.orbitYaw = y;
+      },
+      [distance, pitch, yaw],
+    );
+  const toCircle = () =>
+    page.evaluate(() => {
+      const g = window.__fv.game;
+      g.placeAt(g.missions.target());
+    });
+  // the start: the circle of the first mission ahead on the runway
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(800);
+  await shot('mission-start');
+  // standing in the circle: the truck arrives, the crates go across
+  await toCircle();
+  await orbit(26, 0.22, 2.3);
+  await page.waitForTimeout(2600);
+  await shot('mission-truck-coming');
+  await page.waitForTimeout(3200);
+  await shot('mission-loading');
+  await page.waitForTimeout(5000);
+  await shot('mission-carrying');
+  // the delivery circle seen from the air
+  await page.evaluate(() => window.__fv.game.reset('final', 'dunes'));
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(1500);
+  await shot('mission-delivery-from-air');
+  await toCircle();
+  await orbit(24, 0.2, 0.9);
+  await page.waitForTimeout(5200);
+  await shot('mission-unloading');
+  await page.waitForTimeout(4000);
+  // a mission on the water: the boat
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.selectMission('fish-home');
+    g.reset('water');
+  });
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(1200);
+  await shot('mission-water-far');
+  await toCircle();
+  await orbit(22, 0.2, 2.2);
+  await page.waitForTimeout(1500);
+  await shot('mission-boat-coming');
+  await page.waitForTimeout(4200);
+  await shot('mission-boat-loading');
+  await page.keyboard.press('KeyJ');
+  await page.waitForTimeout(300);
+  await shot('mission-journal');
+  await page.keyboard.press('KeyJ');
+}
 const info = await page.evaluate(() => ({
+  missions: window.__fv.game.missions && {
+    coins: window.__fv.game.missions.coins,
+    phase: window.__fv.game.missions.phase,
+    tracked: window.__fv.game.missions.tracked,
+  },
   stats: window.__fv.game.stats,
   timings: window.__fv.timings,
   state: {
