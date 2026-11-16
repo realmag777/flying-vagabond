@@ -84,9 +84,9 @@ export function commonUniforms(extra = {}) {
 }
 
 // Material for opaque vertex-coloured objects (aircraft, buildings, trees). Works with InstancedMesh.
-export function createLitMaterial({ specular = 0, side = THREE.FrontSide } = {}) {
+export function createLitMaterial({ specular = 0, side = THREE.FrontSide, tint = [1, 1, 1] } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: commonUniforms({ uSpecular: { value: specular } }),
+    uniforms: commonUniforms({ uSpecular: { value: specular }, uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) } }),
     vertexColors: true,
     side,
     vertexShader: /* glsl */ `
@@ -107,13 +107,14 @@ export function createLitMaterial({ specular = 0, side = THREE.FrontSide } = {})
     fragmentShader: /* glsl */ `
       ${COMMON_GLSL}
       uniform float uSpecular;
+      uniform vec3 uTint;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
       void main() {
         vec3 n = normalize(vNormal);
         if (!gl_FrontFacing) n = -n;
-        vec3 col = shade(vColor, n);
+        vec3 col = shade(vColor * uTint, n);
         if (uSpecular > 0.0) {
           vec3 v = normalize(cameraPosition - vWorld);
           vec3 h = normalize(v + uSunDir);

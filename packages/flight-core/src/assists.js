@@ -64,13 +64,15 @@ export class Assists {
   }
 
   setRunway(runway) {
-    this.runway = runway;
-    if (runway) {
-      const a = (runway.headingDeg * Math.PI) / 180;
-      this.runwayCos = Math.cos(a);
-      this.runwaySin = Math.sin(a);
-      this.runwayCourse = a;
-    }
+    this.setRunways(runway ? [runway] : []);
+  }
+
+  // Runways the ground assist may keep the aircraft on: [{ north, east, headingDeg, length, width }].
+  setRunways(runways) {
+    this.runways = runways.map((rw) => {
+      const a = (rw.headingDeg * Math.PI) / 180;
+      return { north: rw.north, east: rw.east, length: rw.length, width: rw.width, cos: Math.cos(a), sin: Math.sin(a), course: a };
+    });
   }
 
   setSettings(settings) {
@@ -184,16 +186,17 @@ export class Assists {
         if (speed > 2) {
           const steer = clamp(12 / (speed > 3 ? speed : 3), 0.3, 2.5);
           let help = -0.8 * sim.r;
-          const rw = this.runway;
-          if (rw) {
+          const runways = this.runways;
+          for (let k = 0; k < runways.length; k++) {
+            const rw = runways[k];
             const dn = sim.pn - rw.north;
             const de = sim.pe - rw.east;
-            const along = dn * this.runwayCos + de * this.runwaySin;
-            const cross = -dn * this.runwaySin + de * this.runwayCos;
+            const along = dn * rw.cos + de * rw.sin;
+            const cross = -dn * rw.sin + de * rw.cos;
             if (Math.abs(along) < rw.length / 2 + 30 && Math.abs(cross) < rw.width) {
               const heading = Math.atan2(sim.r10, sim.r00);
               // use whichever runway direction the aircraft is facing
-              let err = this.runwayCourse - heading;
+              let err = rw.course - heading;
               while (err > Math.PI) err -= 2 * Math.PI;
               while (err < -Math.PI) err += 2 * Math.PI;
               let side = cross;
@@ -202,6 +205,7 @@ export class Assists {
                 side = -cross;
               }
               if (Math.abs(err) < 0.6) help += steer * (2.0 * err - 0.03 * side);
+              break;
             }
           }
           yaw += a.groundAssist * help;

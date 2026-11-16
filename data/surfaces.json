@@ -21,11 +21,27 @@
     "lateral": 0,
     "solid": false
   },
+  "sand": {
+    "id": 3,
+    "rolling": 0.09,
+    "brake": 0.3,
+    "lateral": 0.5,
+    "solid": true
+  },
+  "snow": {
+    "id": 4,
+    "rolling": 0.05,
+    "brake": 0.14,
+    "lateral": 0.3,
+    "solid": true
+  },
   "sources": {
     "asphalt.rolling": "JSBSim-c172p rolling friction 0.02",
     "asphalt.brake": "OUR CALIBRATION to the POH-172S landing ground roll (575 ft, maximum braking). JSBSim has 0.8 static, Raymer 0.3-0.5.",
     "asphalt.lateral": "JSBSim-c172p static friction 0.8 (peak of its lateral friction curve)",
     "grass": "Raymer firm turf (0.05 rolling, 0.4 braking), from memory; brake value lowered to reproduce the POH +45% ground roll on dry grass. To be re-checked.",
-    "water": "Step 1: a wheeled aircraft touching water is a ditching event (crash), see limits in the aircraft file."
+    "water": "Step 1: a wheeled aircraft touching water is a ditching event (crash), see limits in the aircraft file.",
+    "sand": "OUR ESTIMATE: soft surface, high rolling resistance (between firm turf and soft sand in Raymer-type tables).",
+    "snow": "OUR ESTIMATE: packed snow, poor braking and sideways grip."
   }
 }

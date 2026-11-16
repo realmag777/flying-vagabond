@@ -424,6 +424,9 @@ export function createDevPanel(game, root) {
     timeBar.append(button('Пауза (P)', () => game.togglePause()));
     for (const scale of [0.25, 0.5, 1, 2, 4]) timeBar.append(button('×' + scale, () => (game.timeScale = scale)));
     const places = el('div', { class: 'fv-bar' });
+    const fields = el('div', { class: 'fv-bar' });
+    for (const a of game.world.airfields) fields.append(button(a.floating ? `${a.name} ↑` : a.name, () => game.reset('runway', a.id)));
+    fields.append(button('На воду у дома', () => game.reset('water')));
     places.append(
       button('На торец полосы', () => game.reset('runway')),
       button('Посадочная прямая: 3 км, 300 м', () => game.reset('final')),
@@ -441,7 +444,9 @@ export function createDevPanel(game, root) {
     page.append(
       section('Время'),
       timeBar,
-      section('Быстрый перенос'),
+      section('Быстрый перенос: на полосу острова (↑ — остров в воздухе)'),
+      fields,
+      section('Относительно выбранной полосы'),
       places,
       section('Запись и проигрывание полёта'),
       rec,

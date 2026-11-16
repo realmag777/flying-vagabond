@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
 import { Recorder } from './recorder.js';
-import { TerrainWorld } from './world/terrain-world.js';
+import { ArchipelagoWorld } from './world/archipelago-world.js';
+import { ShoreMap, islandThumbnail } from './render/shore-map.js';
 import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
@@ -15,7 +16,6 @@ import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
 import { Hud } from './ui/hud.js';
 import { GameAudio } from './audio/audio.js';
 
-const GEAR_HEIGHT = 1.27; // centre of gravity above the ground when standing, m
 const MAX_STEPS_PER_FRAME = 16;
 
 const CRASH_TEXT = {
@@ -85,41 +85,91 @@ export class Game {
     for (let i = 0; i < list.length; i++) list[i](arg);
   }
 
-  // Builds the world from the generated terrain and compiles every shader before the first frame.
-  build(terrain) {
+  // Builds the world around the first (home) island and compiles every shader before the first frame.
+  build(island, terrain) {
     const { data } = this;
-    this.terrain = terrain;
-    this.world = new TerrainWorld(terrain, data.airfield);
+    this.world = new ArchipelagoWorld(data.world);
+    this.airfieldId = this.world.airfields[0].id;
     this.sim = new FlightSim({
       aircraft: this.aircraftJson,
       surfaces: makeSurfaceTable(data.surfaces),
       world: this.world,
       seed: 20261116,
     });
-    this.assists = new Assists(this.sim, data.airfield.runway);
+    this.assists = new Assists(this.sim);
+    this.assists.setRunways(this.world.airfields.map((a) => a.runway));
     this.recorder = new Recorder();
     this.setRealism(this.realism);
 
+    this.islands = []; // { def, renderer, trees }
+    this.towers = []; // { position, north, east }
+    this.map = { islands: [], airfields: this.world.airfields };
+    this.shoreMap = new ShoreMap(data.world);
     this.sky = createSky();
-    this.terrainRenderer = new TerrainRenderer(terrain, data.airfield);
-    this.ocean = createOcean(this.terrainRenderer.heightTexture, terrain.size, terrain.grid);
+    this.ocean = createOcean(this.shoreMap);
     this.clouds = createClouds();
-    this.trees = createTrees(terrain.trees, terrain.size);
-    this.buildings = createAirfieldBuildings(data.airfield, this.world);
     this.model = createAircraftModel();
+    this.model.setFloats(this.sim.ac.hasFloats);
     this.shadow = createShadow();
-    this.scene.add(this.sky, this.terrainRenderer.group, this.ocean, this.trees, this.buildings, this.model.root, this.shadow, this.clouds);
-    this.rig = new CameraRig(this.camera, this.model.eye, this.buildings.userData.tower);
+    this.land = new THREE.Group();
+    this.scene.add(this.sky, this.land, this.ocean, this.model.root, this.shadow, this.clouds);
+    this._frustum = new THREE.Frustum();
+    this._viewProjection = new THREE.Matrix4();
+    this.addIsland(island, terrain, false);
+    this.rig = new CameraRig(this.camera, this.model.eye, this.towers[0].position);
 
     this.reset('runway');
     this._syncPose(1);
     this.rig.update(this.position, this.quaternion, this.sim.getState().heading, 0, 0, 0, 0.016);
-    this.terrainRenderer.update(this.camera);
+    this._updateLand();
     // show every part once so that all shader variants are compiled now, not in flight
     this.model.setCockpitView(true);
     this.renderer.compile(this.scene, this.camera);
     this.model.setCockpitView(false);
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  // Adds a generated island to the world: physics, picture, trees, airfield buildings, maps.
+  addIsland(def, terrain, compile = true) {
+    this.world.addIsland(def, terrain);
+    this.shoreMap.addIsland(def, terrain);
+    const renderer = new TerrainRenderer(def, terrain);
+    const trees = createTrees(terrain.trees, def);
+    this.land.add(renderer.group, trees);
+    this.islands.push({ def, renderer, trees });
+    for (const airfield of this.world.airfields) {
+      if (airfield.islandId !== def.id) continue;
+      const buildings = createAirfieldBuildings(airfield, this.world);
+      this.land.add(buildings);
+      this.towers.push({ position: buildings.userData.tower, north: airfield.runway.north, east: airfield.runway.east });
+    }
+    this.map.islands.push({
+      name: def.name,
+      north: def.north,
+      east: def.east,
+      size: def.size,
+      floating: def.type === 'floating',
+      altitude: def.altitude || 0,
+      thumbnail: islandThumbnail(terrain),
+    });
+    this.stats.islands = this.islands.length;
+    this.stats.trees = (this.stats.trees || 0) + trees.userData.count;
+    if (compile) this.renderer.compile(this.scene, this.camera);
+  }
+
+  // Chooses what to draw of every island for the current camera.
+  _updateLand() {
+    this._viewProjection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this._frustum.setFromProjectionMatrix(this._viewProjection);
+    let chunks = 0;
+    for (let i = 0; i < this.islands.length; i++) {
+      const island = this.islands[i];
+      island.renderer.update(this.camera, this._frustum);
+      chunks += island.renderer.visibleChunks;
+      // trees are too small to see from far away
+      island.trees.visible = island.renderer.distance < island.def.size * 0.71 + 7000;
+    }
+    this.stats.chunks = chunks;
   }
 
   // Switches to another aircraft file and puts it on the runway.
@@ -134,6 +184,7 @@ export class Game {
       // not remembered without storage
     }
     this.sim.setAircraft(json);
+    this.model.setFloats(this.sim.ac.hasFloats);
     this.reset('runway');
     this._emit('aircraft', json);
     if (!this.started) this.preview();
@@ -182,6 +233,7 @@ export class Game {
     const start = this.recorder.play();
     if (!start) return false;
     this.sim.setAircraft(start.aircraft);
+    this.model.setFloats(this.sim.ac.hasFloats);
     this.applySettings(start.settings);
     this.sim.restore(start.sim);
     this.assists.restore(start.assists);
@@ -203,26 +255,42 @@ export class Game {
     this.sky.position.copy(this.camera.position);
     this.ocean.userData.follow(this.camera);
     this.clouds.userData.follow(this.camera);
-    this.terrainRenderer.update(this.camera);
+    this._updateLand();
     this.renderer.render(this.scene, this.camera);
   }
 
-  // Places the aircraft: 'runway' (standing on the threshold), 'final' (on the approach),
-  // 'cruise' (level flight above the island).
-  reset(where = 'runway') {
+  // Places the aircraft: 'runway' (standing on the threshold), 'final' / 'short_final' (on the
+  // approach), 'cruise' (level flight above the airfield) - all relative to an airfield of the
+  // archipelago - or 'water' (floating on the sea near the home island).
+  reset(where = 'runway', airfieldId = this.airfieldId) {
     const sim = this.sim;
-    const rw = this.data.airfield.runway;
+    const airfield = this.world.airfield(airfieldId);
+    this.airfieldId = airfield.id;
+    const rw = airfield.runway;
     const course = (rw.headingDeg * Math.PI) / 180;
-    const elevation = this.data.airfield.elevation || 0;
+    const elevation = airfield.elevation;
+    const stand = sim.ac.json.geometry.standHeight ?? 1.27;
     const speeds = sim.ac.json.speeds || { approach: 65 * KT, cruise: 100 * KT };
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
+    if (where === 'water' && !sim.ac.hasFloats) where = 'runway'; // only an amphibian can start afloat
     sim.reset();
     this.assists.reset();
     if (this.recorder.mode === 'playing') this.recorder.stop();
     this.input.centre();
-    if (where === 'runway') {
-      const p = along(-rw.length / 2 + 30);
-      sim.setState({ ...p, altitude: elevation + GEAR_HEIGHT + 0.05, heading: course, pitch: 0.04, roll: 0, u: 0, v: 0, w: 0, rpm: 700 });
+    if (where === 'runway' || where === 'water') {
+      const afloat = where === 'water';
+      const p = afloat ? { north: -4600, east: -300 } : along(-rw.length / 2 + 30);
+      sim.setState({
+        ...p,
+        altitude: afloat ? stand - 0.25 : elevation + stand + 0.05,
+        heading: afloat ? Math.PI / 2 : course,
+        pitch: 0.03,
+        roll: 0,
+        u: 0,
+        v: 0,
+        w: 0,
+        rpm: 700,
+      });
       sim.setControls({ pitch: 0, roll: 0, yaw: 0, throttle: 0, flaps: 0, parkingBrake: 1, brakeLeft: 0, brakeRight: 0, trim: 0 });
       sim.snapControls();
       sim.advance(2.5);
@@ -332,6 +400,17 @@ export class Game {
         case 'KeyU':
           this.hud.metric = !this.hud.metric;
           break;
+        case 'KeyN':
+          // map: 22 km -> 8 km -> hidden -> 22 km
+          if (!this.hud.mapVisible) {
+            this.hud.mapVisible = true;
+            this.hud.mapRange = 22000;
+          } else if (this.hud.mapRange > 10000) {
+            this.hud.mapRange = 8000;
+          } else {
+            this.hud.mapVisible = false;
+          }
+          break;
         case 'KeyH':
           this.ui.toggleHelp();
           break;
@@ -403,13 +482,14 @@ export class Game {
     this.model.setCockpitView(cockpit);
     this.camera.near = cockpit ? 0.35 : 1.2;
     this.camera.updateProjectionMatrix();
+    if (this.rig.mode === 'tower') this.rig.tower = this._nearestTower(s.position.north, s.position.east);
     this.rig.update(this.position, this.quaternion, s.heading, input.lookDX, input.lookDY, input.wheel, realDt);
     input.lookDX = 0;
     input.lookDY = 0;
     input.wheel = 0;
 
     // ground shadow under the aircraft
-    this.world.surface(s.position.north, s.position.east, this._surf);
+    this.world.surface(s.position.north, s.position.east, this._surf, s.position.altitude);
     const groundY = this._surf.height;
     const above = s.position.altitude - groundY;
     this.shadow.visible = above < 120 && !cockpit;
@@ -422,7 +502,7 @@ export class Game {
     this.sky.position.copy(this.camera.position);
     this.ocean.userData.follow(this.camera);
     this.clouds.userData.follow(this.camera);
-    this.terrainRenderer.update(this.camera);
+    this._updateLand();
     const renderStart = performance.now();
     this._gpuTimerBegin();
     this.renderer.render(this.scene, this.camera);
@@ -436,6 +516,7 @@ export class Game {
       brake: controls.brakeLeft,
       trim: input.trim,
       mouseYoke: input.mouseYoke,
+      map: this.map,
     });
     this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);
 
@@ -450,11 +531,23 @@ export class Game {
     st.drawCalls = this.renderer.info.render.calls;
     st.triangles = this.renderer.info.render.triangles;
     st.steps = steps;
-    st.chunks = this.terrainRenderer.visibleChunks;
     st.pixelRatio = this.pixelRatio;
     if (performance.memory) st.memoryMB = performance.memory.usedJSHeapSize / 1048576;
     this._adaptResolution(frameMs, realDt);
     this._emit('frame', s);
+  }
+
+  _nearestTower(north, east) {
+    let best = this.towers[0];
+    let bestD = Infinity;
+    for (const t of this.towers) {
+      const d = Math.hypot(t.north - north, t.east - east);
+      if (d < bestD) {
+        bestD = d;
+        best = t;
+      }
+    }
+    return best.position;
   }
 
   // GPU time of the frame, measured with a timer query where the browser allows it.

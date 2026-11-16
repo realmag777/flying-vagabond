@@ -213,6 +213,45 @@ try {
   });
   report.replay = replay;
   if (!replay.identical) problems.push('the replay did not reproduce the recorded flight exactly');
+  // ----- the archipelago: every airfield, including the ones in the air -----
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  report.worldMs = await page.evaluate(() => Math.round(window.__fv.timings.worldMs));
+  const fields = await page.evaluate(() => window.__fv.game.world.airfields.map((a) => ({ id: a.id, floating: a.floating, elevation: a.elevation })));
+  report.airfields = [];
+  for (const field of fields) {
+    await page.evaluate((id) => window.__fv.game.reset('runway', id), field.id);
+    await page.waitForTimeout(700);
+    const st = await page.evaluate(() => {
+      const s = window.__fv.game.sim.getState();
+      return { crashed: s.crashed, reason: s.crashReason, wheels: s.wheelsOnGround, altitude: s.position.altitude };
+    });
+    report.airfields.push({ ...field, wheels: st.wheels, altitude: Math.round(st.altitude) });
+    if (st.crashed || st.wheels < 3) problems.push(`airfield ${field.id}: ${st.crashed ? st.reason : 'not standing on its wheels'}`);
+  }
+  if (fields.filter((f) => f.floating).length < 2) problems.push('expected at least two airfields on floating islands');
+
+  // ----- afloat: rest on the sea, then take off from the water with the keyboard -----
+  await page.evaluate(() => window.__fv.game.reset('water'));
+  await page.waitForTimeout(3000);
+  const afloat = await page.evaluate(() => {
+    const s = window.__fv.game.sim.getState();
+    return { crashed: s.crashed, reason: s.crashReason, onWater: s.onWater, floats: s.floatsInWater };
+  });
+  report.afloat = afloat;
+  if (afloat.crashed || !afloat.onWater) problems.push('the amphibian does not float: ' + JSON.stringify(afloat));
+  await page.keyboard.press('KeyB');
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(2300);
+  await page.keyboard.up('KeyW');
+  liftedOff = false;
+  await flyFor(24000);
+  const offWater = await page.evaluate(() => {
+    const s = window.__fv.game.sim.getState();
+    return { agl: s.agl, floats: s.floatsInWater, crashed: s.crashed, reason: s.crashReason };
+  });
+  report.waterTakeoff = offWater;
+  if (offWater.crashed || offWater.floats > 0 || offWater.agl < 20) problems.push('no take-off from the water: ' + JSON.stringify(offWater));
+
   mkdirSync('tools/browser/out', { recursive: true });
   await page.screenshot({ path: 'tools/browser/out/flight-test.png' });
 } catch (error) {

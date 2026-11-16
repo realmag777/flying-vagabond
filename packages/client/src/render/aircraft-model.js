@@ -259,11 +259,58 @@ export function createAircraftModel() {
   cockpit.visible = false;
   root.add(cockpit);
 
+  // ----- amphibious floats (shown for aircraft that have them) -----
+  const floatsB = new MeshBuilder();
+  for (const side of [-1, 1]) {
+    const x = side * 1.15;
+    // hull sections from the bow (-Z) to the stern: [z, half width, top y, keel y]
+    const hull = [
+      [-2.05, 0.05, -1.52, -1.6],
+      [-1.7, 0.2, -1.46, -1.82],
+      [-0.6, 0.29, -1.44, -1.92],
+      [0.5, 0.29, -1.44, -1.92],
+      [0.62, 0.27, -1.44, -1.8],
+      [1.8, 0.16, -1.46, -1.73],
+      [2.55, 0.04, -1.52, -1.62],
+    ];
+    floatsB.loft(
+      hull.map(([z, w, top, keel]) => [
+        [x - w, top, z],
+        [x + w, top, z],
+        [x + w, (top + keel) / 2 + 0.05, z],
+        [x, keel, z],
+        [x - w, (top + keel) / 2 + 0.05, z],
+      ]),
+      (sec, i) => (i === 0 ? RED : WHITE),
+    );
+    // struts to the fuselage and the wheels showing under the keel
+    floatsB.quad([x - 0.05, -1.46, -0.9], [x + 0.05, -1.46, -0.9], [side * 0.45, -0.8, -0.7], [side * 0.4, -0.8, -0.7], METAL);
+    floatsB.quad([x - 0.05, -1.46, 0.9], [x + 0.05, -1.46, 0.9], [side * 0.45, -0.75, 0.7], [side * 0.4, -0.75, 0.7], METAL);
+    floatsB.quad([x - 0.05, -1.46, -0.9], [x + 0.05, -1.46, -0.9], [x + 0.05, -1.46, 0.9], [x - 0.05, -1.46, 0.9], METAL);
+    cylinderX(floatsB, x, -1.88, 0.38, 0.14, 0.1, DARK, 10);
+    cylinderX(floatsB, x, -1.9, -1.55, 0.12, 0.09, DARK, 10);
+  }
+  // cross bar between the floats
+  floatsB.box(0, -1.4, -0.9, 2.3, 0.05, 0.08, METAL);
+  floatsB.box(0, -1.4, 0.9, 2.3, 0.05, 0.08, METAL);
+  const floats = part(floatsB, material);
+  floats.visible = false;
+  root.add(floats);
+
   let propAngle = 0;
+  let onFloats = false;
   return {
     root,
     // Pilot eye position in model space (left seat).
     eye: new THREE.Vector3(-0.27, 0.36, -0.16),
+    // Switches between the wheeled gear and the amphibious floats.
+    setFloats(enabled) {
+      onFloats = enabled;
+      floats.visible = enabled;
+      wheelL.visible = !enabled;
+      wheelR.visible = !enabled;
+      noseGear.visible = !enabled;
+    },
     setCockpitView(inside) {
       fuselage.visible = !inside;
       cockpit.visible = inside;
@@ -279,6 +326,17 @@ export function createAircraftModel() {
       elevator.rotation.x = c.elevator;
       rudder.rotation.y = -c.rudder;
       noseGear.rotation.y = c.rudder * 0.6;
+      if (onFloats) {
+        // the float gear is drawn as one rigid part
+        const omegaF = (state.rpm * Math.PI) / 30;
+        propAngle = (propAngle + omegaF * dt) % (Math.PI * 2);
+        prop.rotation.z = -propAngle;
+        const blurF = Math.min(1, Math.max(0, (state.rpm - 350) / 700));
+        discMaterial.opacity = (cockpit.visible ? 0.07 : 0.2) * blurF;
+        disc.visible = blurF > 0.01;
+        blades.visible = blurF < 0.95;
+        return;
+      }
       // strut compression moves the wheels up
       wheelL.position.y = -1.308 + 0.2 + Math.min(state.gearCompression[1], 0.22);
       wheelR.position.y = -1.308 + 0.2 + Math.min(state.gearCompression[2], 0.22);

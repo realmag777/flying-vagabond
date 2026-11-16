@@ -1,0 +1,161 @@
+{
+  "id": "archipelago",
+  "name": "Архипелаг",
+  "notes": "World frame: metres north / east of the home runway. Airfield positions are given relative to the centre of their island. For floating islands `altitude` is the height of the island base above the sea and airfield elevations are measured from that base.",
+  "islands": [
+    {
+      "id": "home",
+      "name": "Домашний",
+      "type": "green",
+      "north": 0,
+      "east": 0,
+      "size": 8192,
+      "seed": 2026,
+      "airfields": [
+        {
+          "id": "home",
+          "name": "Домашний",
+          "elevation": 12,
+          "runway": { "north": 0, "east": 0, "headingDeg": 90, "length": 1000, "width": 30, "surface": "asphalt" },
+          "pavedAreas": [
+            { "name": "taxiway", "north": -55, "east": -190, "headingDeg": 0, "length": 80, "width": 15, "surface": "asphalt" },
+            { "name": "apron", "north": -130, "east": -210, "headingDeg": 90, "length": 220, "width": 70, "surface": "asphalt" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dunes",
+      "name": "Дюны",
+      "type": "desert",
+      "north": 6500,
+      "east": 15000,
+      "size": 6144,
+      "seed": 7311,
+      "airfields": [
+        {
+          "id": "dunes",
+          "name": "Дюны",
+          "elevation": 9,
+          "runway": { "north": -400, "east": -300, "headingDeg": 20, "length": 1400, "width": 35, "surface": "asphalt" },
+          "pavedAreas": [{ "name": "apron", "north": -400, "east": -420, "headingDeg": 20, "length": 160, "width": 60, "surface": "asphalt" }]
+        }
+      ]
+    },
+    {
+      "id": "ember",
+      "name": "Уголёк",
+      "type": "volcano",
+      "north": -13500,
+      "east": 8000,
+      "size": 6144,
+      "seed": 4409,
+      "airfields": [
+        {
+          "id": "ember",
+          "name": "Уголёк",
+          "elevation": 14,
+          "runway": { "north": 900, "east": -900, "headingDeg": 130, "length": 520, "width": 22, "surface": "asphalt" }
+        }
+      ]
+    },
+    {
+      "id": "frost",
+      "name": "Иней",
+      "type": "snow",
+      "north": 16000,
+      "east": -7000,
+      "size": 6144,
+      "seed": 9120,
+      "airfields": [
+        {
+          "id": "frost",
+          "name": "Иней",
+          "elevation": 18,
+          "runway": { "north": -700, "east": 500, "headingDeg": 60, "length": 800, "width": 30, "surface": "snow" }
+        }
+      ]
+    },
+    {
+      "id": "lagoon",
+      "name": "Лагуна",
+      "type": "atoll",
+      "north": -5500,
+      "east": -15000,
+      "size": 5120,
+      "seed": 3377,
+      "airfields": [
+        {
+          "id": "lagoon",
+          "name": "Лагуна",
+          "elevation": 3.5,
+          "runway": { "north": 1382, "east": 0, "headingDeg": 90, "length": 600, "width": 22, "surface": "grass" }
+        }
+      ]
+    },
+    {
+      "id": "stacks",
+      "name": "Зубья",
+      "type": "rocks",
+      "north": 6000,
+      "east": -7500,
+      "size": 2048,
+      "seed": 5150,
+      "airfields": []
+    },
+    {
+      "id": "skyhaven",
+      "name": "Небесная гавань",
+      "type": "floating",
+      "north": 5200,
+      "east": 6800,
+      "altitude": 650,
+      "size": 2560,
+      "seed": 8801,
+      "airfields": [
+        {
+          "id": "skyhaven",
+          "name": "Небесная гавань",
+          "elevation": 22,
+          "runway": { "north": 0, "east": 0, "headingDeg": 100, "length": 520, "width": 24, "surface": "grass" }
+        }
+      ]
+    },
+    {
+      "id": "crown",
+      "name": "Корона",
+      "type": "floating",
+      "north": -9000,
+      "east": -4500,
+      "altitude": 1000,
+      "size": 3072,
+      "seed": 6612,
+      "airfields": [
+        {
+          "id": "crown",
+          "name": "Корона",
+          "elevation": 24,
+          "runway": { "north": 0, "east": 0, "headingDeg": 45, "length": 700, "width": 26, "surface": "asphalt" }
+        }
+      ]
+    },
+    {
+      "id": "aerie",
+      "name": "Гнездо",
+      "type": "floating",
+      "north": 11500,
+      "east": 4500,
+      "altitude": 1500,
+      "size": 1536,
+      "seed": 1207,
+      "airfields": [
+        {
+          "id": "aerie",
+          "name": "Гнездо",
+          "elevation": 22,
+          "runway": { "north": 0, "east": 0, "headingDeg": 0, "length": 320, "width": 20, "surface": "grass" }
+        }
+      ]
+    }
+  ]
+}

@@ -3,10 +3,10 @@
 // Each wave: direction (rad, measured from north towards east), length (m), amplitude (m).
 
 export const WAVES = [
-  { dir: 0.6, length: 61, amplitude: 0.42 },
-  { dir: 1.3, length: 37, amplitude: 0.24 },
-  { dir: -0.4, length: 23, amplitude: 0.13 },
-  { dir: 2.2, length: 13, amplitude: 0.07 },
+  { dir: 0.6, length: 61, amplitude: 0.25 },
+  { dir: 1.3, length: 37, amplitude: 0.14 },
+  { dir: -0.4, length: 23, amplitude: 0.08 },
+  { dir: 2.2, length: 13, amplitude: 0.04 },
 ];
 
 const G = 9.81;

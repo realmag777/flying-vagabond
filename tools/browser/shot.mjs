@@ -58,6 +58,41 @@ if (scenario === 'panel') {
     await shot('panel-' + tab);
   }
 }
+if (scenario === 'world') {
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const fields = await page.evaluate(() => window.__fv.game.world.airfields.map((a) => a.id));
+  for (const id of fields) {
+    await page.evaluate((airfield) => window.__fv.game.reset('runway', airfield), id);
+    await page.keyboard.press('Digit3');
+    await page.evaluate(() => {
+      const rig = window.__fv.game.rig;
+      rig.orbitDistance = 60;
+      rig.orbitPitch = 0.3;
+      rig.orbitYaw = 2.4;
+    });
+    await page.waitForTimeout(900);
+    await shot('island-' + id);
+    // a look from high above the island
+    await page.evaluate(() => {
+      const g = window.__fv.game;
+      g.reset('cruise');
+      g.rig.orbitDistance = 30;
+      g.rig.orbitPitch = 0.5;
+    });
+    await page.waitForTimeout(900);
+    await shot('above-' + id);
+  }
+  await page.evaluate(() => window.__fv.game.reset('water'));
+  await page.keyboard.press('Digit3');
+  await page.evaluate(() => {
+    const rig = window.__fv.game.rig;
+    rig.orbitDistance = 16;
+    rig.orbitPitch = 0.18;
+    rig.orbitYaw = 2.2;
+  });
+  await page.waitForTimeout(1500);
+  await shot('water');
+}
 const info = await page.evaluate(() => ({
   stats: window.__fv.game.stats,
   timings: window.__fv.timings,

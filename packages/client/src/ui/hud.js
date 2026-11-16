@@ -10,6 +10,8 @@ export class Hud {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.metric = false;
+    this.mapVisible = true;
+    this.mapRange = 22000; // metres from the centre of the map to its edge
     this.resize();
   }
 
@@ -47,8 +49,10 @@ export class Hud {
     const moving = s.tas > 8;
     this._attitude(c, w / 2, h - 96 * scale, 70 * scale, s.pitch, s.roll, moving ? s.beta : 0);
     this._panel(c, 20 * scale, h - 150 * scale, s, info, scale);
+    if (info.map && this.mapVisible) this._map(c, w - 118 * scale, 150 * scale, 96 * scale, s, info.map, scale);
 
-    // text read-outs under the tapes
+    // text read-outs under the tapes (with a soft shadow: they must stay readable over white clouds)
+    this._shadow(c, true);
     c.font = `${12 * scale}px system-ui, sans-serif`;
     c.fillStyle = 'rgba(255,255,255,0.85)';
     c.textAlign = 'left';
@@ -59,6 +63,8 @@ export class Hud {
     const agl = this.metric ? `${s.agl.toFixed(0)} м` : `${(s.agl / FT).toFixed(0)} фт`;
     c.fillText(`над землёй ${agl}`, w - 16 * scale, h / 2 + 172 * scale);
     c.fillText(this.metric ? `${vs.toFixed(1)} м/с` : `${(Math.round(vs / 10) * 10).toFixed(0)} фт/мин`, w - 16 * scale, h / 2 + 188 * scale);
+
+    this._shadow(c, false);
 
     // warnings
     let warn = '';
@@ -86,8 +92,16 @@ export class Hud {
     c.font = `${12 * scale}px system-ui, sans-serif`;
     c.textAlign = 'left';
     c.fillStyle = 'rgba(255,255,255,0.8)';
+    this._shadow(c, true);
     c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка`, 14, 18);
+    this._shadow(c, false);
     c.restore();
+  }
+
+  _shadow(c, on) {
+    c.shadowColor = on ? 'rgba(0,0,0,0.85)' : 'transparent';
+    c.shadowBlur = on ? 3 : 0;
+    c.shadowOffsetY = on ? 1 : 0;
   }
 
   _box(c, x, y, w, h) {
@@ -137,7 +151,9 @@ export class Hud {
     c.fillText(String(Math.round(value)), x + w / 2, cy + 1);
     c.font = `${Math.round(w * 0.16)}px system-ui, sans-serif`;
     c.fillStyle = 'rgba(255,255,255,0.8)';
+    this._shadow(c, true);
     c.fillText(label, x + w / 2, cy - h / 2 - 9);
+    this._shadow(c, false);
     c.textBaseline = 'alphabetic';
   }
 
@@ -271,6 +287,93 @@ export class Hud {
     c.fill();
   }
 
+  // North-up map centred on the aircraft: islands (dashed ring for the ones in the air), runways,
+  // and the aircraft itself.
+  _map(c, cx, cy, r, s, map, scale) {
+    const range = this.mapRange;
+    const k = r / range;
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(12,40,66,0.72)';
+    c.fill();
+    c.clip();
+    const pn = s.position.north;
+    const pe = s.position.east;
+    c.font = `${10 * scale}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    const labels = [];
+    for (const island of map.islands) {
+      const x = cx + (island.east - pe) * k;
+      const y = cy - (island.north - pn) * k;
+      const half = (island.size / 2) * k;
+      if (x + half < cx - r || x - half > cx + r || y + half < cy - r || y - half > cy + r) continue;
+      if (island.thumbnail) c.drawImage(island.thumbnail, x - half, y - half, half * 2, half * 2);
+      if (island.floating) {
+        c.setLineDash([3, 3]);
+        c.strokeStyle = 'rgba(255,255,255,0.8)';
+        c.beginPath();
+        c.arc(x, y, half * 0.78, 0, Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      labels.push({ island, x, y, half });
+    }
+    // Names go on top of all the islands. A name that would cover another one moves under its island,
+    // and is left out if there is no room there either (nearest islands are placed first).
+    labels.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+    const placed = [];
+    const lineHeight = 11 * scale;
+    c.fillStyle = 'rgba(255,255,255,0.92)';
+    for (const { island, x, y, half } of labels) {
+      const label = island.floating
+        ? `${island.name} · ${this.metric ? Math.round(island.altitude) + ' м' : Math.round(island.altitude / FT / 100) * 100 + ' фт'}`
+        : island.name;
+      const width = c.measureText(label).width;
+      for (const ly of [y - half - 3, y + half + lineHeight]) {
+        const free = placed.every((p) => Math.abs(p.x - x) > (p.width + width) / 2 + 2 || Math.abs(p.y - ly) > lineHeight);
+        if (!free) continue;
+        c.fillText(label, x, ly);
+        placed.push({ x, y: ly, width });
+        break;
+      }
+    }
+    c.strokeStyle = '#ffd23c';
+    c.lineWidth = 2;
+    for (const a of map.airfields) {
+      const course = (a.runway.headingDeg * Math.PI) / 180;
+      const x = cx + (a.runway.east - pe) * k;
+      const y = cy - (a.runway.north - pn) * k;
+      const len = Math.max(3, (a.runway.length / 2) * k);
+      c.beginPath();
+      c.moveTo(x - Math.sin(course) * len, y + Math.cos(course) * len);
+      c.lineTo(x + Math.sin(course) * len, y - Math.cos(course) * len);
+      c.stroke();
+    }
+    // the aircraft
+    c.translate(cx, cy);
+    c.rotate(s.heading);
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.moveTo(0, -8);
+    c.lineTo(5.5, 6);
+    c.lineTo(0, 3);
+    c.lineTo(-5.5, 6);
+    c.closePath();
+    c.fill();
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,0.45)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    c.font = `${10 * scale}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.fillText('С', cx, cy - r + 11 * scale);
+    c.fillText(`карта ${Math.round(range / 1000)} км · N`, cx, cy + r + 12 * scale);
+  }
+
   _panel(c, x, y, s, info, scale) {
     const w = 230 * scale;
     const h = 132 * scale;
@@ -319,7 +422,7 @@ export class Hud {
     };
     lamp(x + 10 * scale, info.brake > 0, 'ТОРМОЗ', '#f0c040');
     lamp(x + 80 * scale, info.parkingBrake > 0, 'СТОЯН.', '#f06040');
-    lamp(x + 150 * scale, s.onGround, 'ЗЕМЛЯ', '#8fd08f');
+    lamp(x + 150 * scale, s.onGround, s.onWater ? 'ВОДА' : 'ЗЕМЛЯ', s.onWater ? '#7fc4f0' : '#8fd08f');
     c.textBaseline = 'alphabetic';
   }
 }

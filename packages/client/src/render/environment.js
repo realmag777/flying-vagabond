@@ -68,12 +68,12 @@ function oceanGeometry(rings = 72, segments = 96, innerRadius = 4, outerRadius =
   return g;
 }
 
-export function createOcean(heightTexture, terrainSize, terrainGrid) {
+export function createOcean(shoreMap) {
   const material = new THREE.ShaderMaterial({
     uniforms: commonUniforms({
-      uHeightTex: { value: heightTexture },
-      uSize: { value: terrainSize },
-      uGrid: { value: terrainGrid },
+      uShoreTex: { value: shoreMap.texture },
+      uShoreCenter: { value: new THREE.Vector2(shoreMap.centerEast, shoreMap.centerNorth) },
+      uShoreSize: { value: shoreMap.size },
       uCenter: { value: new THREE.Vector2() },
     }),
     vertexShader: /* glsl */ `
@@ -92,9 +92,9 @@ export function createOcean(heightTexture, terrainSize, terrainGrid) {
     fragmentShader: /* glsl */ `
       ${COMMON_GLSL}
       ${WAVES_GLSL}
-      uniform sampler2D uHeightTex;
-      uniform float uSize;
-      uniform float uGrid;
+      uniform sampler2D uShoreTex;
+      uniform vec2 uShoreCenter;
+      uniform float uShoreSize;
       varying vec3 vWorld;
       void main() {
         vec2 en = vec2(vWorld.x, -vWorld.z);
@@ -110,13 +110,10 @@ export function createOcean(heightTexture, terrainSize, terrainGrid) {
         vec2 grad = w.xy + ripple * 0.22 * rippleFade + ripple * 0.05;
         vec3 n = normalize(vec3(-grad.x, 1.0, grad.y));
 
-        // water depth from the terrain heightmap (inside the island area)
-        float depth = 40.0;
-        vec2 g = (en + 0.5 * uSize) * (uGrid / uSize);
-        if (g.x > 0.0 && g.y > 0.0 && g.x < uGrid && g.y < uGrid) {
-          depth = -texelFetch(uHeightTex, ivec2(g), 0).r;
-        }
-        float shallow = 1.0 - smoothstep(0.0, 14.0, depth);
+        // how shallow the sea is here, from the coarse map of all shores
+        vec2 suv = (en - uShoreCenter) / uShoreSize + 0.5;
+        float shallow = 0.0;
+        if (suv.x > 0.0 && suv.y > 0.0 && suv.x < 1.0 && suv.y < 1.0) shallow = texture2D(uShoreTex, suv).r;
         vec3 body = mix(vec3(0.02, 0.13, 0.24), vec3(0.1, 0.5, 0.52), shallow * shallow);
 
         float cosT = max(dot(n, v), 0.0);
@@ -128,9 +125,6 @@ export function createOcean(heightTexture, terrainSize, terrainGrid) {
         // sun glitter
         float glint = pow(max(dot(normalize(r), uSunDir), 0.0), 260.0);
         col += uSunColor * glint * 1.6 * (0.3 + 0.7 * rippleFade);
-        // foam where the water meets the beach
-        float foam = (1.0 - smoothstep(0.05, 0.9, depth + 0.25 * sin(uTime * 0.8 + en.x * 0.05 + en.y * 0.04))) * step(0.0, depth + 0.6);
-        col = mix(col, vec3(0.93, 0.96, 0.97), foam * (0.5 + 0.5 * valueNoise(en * 0.8 + uTime)));
         gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
       }`,
   });

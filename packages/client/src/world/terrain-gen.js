@@ -1,11 +1,16 @@
 // Procedural island generator. Pure and deterministic: no DOM, no three.js, no Math.random.
 // Runs in a Web Worker in the game and directly in Node for tests.
 //
-// World frame: north / east in metres, origin at the airfield reference point.
-// Heightmap sample (i, j) lies at east = i * cell - size / 2, north = j * cell - size / 2.
+// An island is described by data (see data/worlds/*.json): where it is, how big, which landscape
+// recipe, which airfields, and - for islands in the air - at which altitude it floats.
+//
+// Island frame: north / east in metres relative to the island centre.
+// Heightmap sample (i, j) lies at east = i * CELL - size / 2, north = j * CELL - size / 2.
+// Heights are metres above the island base: sea level for ordinary islands, the island altitude
+// for floating ones. NO_GROUND marks "nothing here" (outside the rim of a floating island).
 
-export const TERRAIN_SIZE = 8192; // metres per side
-export const TERRAIN_GRID = 1024; // cells per side (8 m per cell)
+export const CELL = 8; // metres per heightmap cell
+export const NO_GROUND = -10000;
 
 function hash2(ix, iz, seed) {
   let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ seed;
@@ -57,85 +62,277 @@ function mulberry32(seed) {
   };
 }
 
-// Rectangles of the airfield (runway, taxiway, apron) in a form that is quick to test.
-export function airfieldRects(airfield) {
-  const make = (def, kind) => {
-    const a = (def.headingDeg * Math.PI) / 180;
-    return { n: def.north, e: def.east, cos: Math.cos(a), sin: Math.sin(a), halfLength: def.length / 2, halfWidth: def.width / 2, kind };
-  };
-  return [make(airfield.runway, 'runway'), ...(airfield.pavedAreas || []).map((p) => make(p, 'paved'))];
+// Rectangles of an island's airfields (runway, taxiway, apron) in island coordinates.
+// surface: 'asphalt' | 'grass' | 'sand' | 'snow'; kind: 'runway' | 'paved'.
+export function islandRects(island) {
+  const out = [];
+  for (const airfield of island.airfields || []) {
+    const make = (def, kind) => {
+      const a = (def.headingDeg * Math.PI) / 180;
+      return {
+        n: def.north,
+        e: def.east,
+        cos: Math.cos(a),
+        sin: Math.sin(a),
+        halfLength: def.length / 2,
+        halfWidth: def.width / 2,
+        kind,
+        surface: def.surface || 'asphalt',
+        elevation: airfield.elevation || 0,
+      };
+    };
+    out.push(make(airfield.runway, 'runway'));
+    for (const p of airfield.pavedAreas || []) out.push(make(p, 'paved'));
+  }
+  return out;
 }
 
-// Distance (m) from a point to the nearest airfield rectangle; 0 inside.
-function distanceToAirfield(rects, north, east) {
+// Distance (m) from a point to the nearest airfield rectangle and that rectangle's elevation.
+function nearestField(rects, north, east, out) {
   let best = Infinity;
+  let elevation = 0;
   for (const r of rects) {
     const dn = north - r.n;
     const de = east - r.e;
     const along = Math.abs(dn * r.cos + de * r.sin) - r.halfLength;
     const across = Math.abs(-dn * r.sin + de * r.cos) - r.halfWidth;
     const d = Math.hypot(Math.max(along, 0), Math.max(across, 0));
-    if (d < best) best = d;
+    if (d < best) {
+      best = d;
+      elevation = r.elevation;
+    }
   }
-  return best;
+  out.distance = best;
+  out.elevation = elevation;
 }
 
-// Returns { size, grid, heights, colors, normals, trees }.
-//   heights: Float32Array (grid+1)^2, metres above sea level
-//   colors:  Uint8Array   (grid+1)^2 * 4, ground colour (rgb) and forest density (a)
-//   normals: Uint8Array   (grid+1)^2 * 4, surface normal packed as (east, up, north) * 0.5 + 0.5
-//   trees:   Float32Array of [north, east, height, scale, rotation] per tree
-export function generateTerrain({ seed = 2026, airfield, treeCount = 7000 }) {
-  const size = TERRAIN_SIZE;
-  const grid = TERRAIN_GRID;
+// ---------- landscape recipes: height of the natural terrain at a point ----------
+// Each returns metres above the island base; `field` is the distance to the nearest airfield.
+const RECIPES = {
+  // rolling green hills, forests, beaches (the home island)
+  green(n, e, size, seed, field) {
+    const k = size / 8192;
+    const dn = n - 700 * k;
+    const de = e - 150 * k;
+    const r = Math.hypot(dn, de * 0.85) + (fbm(e / 1100, n / 1100, 4, seed + 7) - 0.5) * 1500 * k;
+    const land = 1 - smoothstep(1500 * k, 3300 * k, r);
+    const hillGain = smoothstep(350, 2200, field);
+    const hills = Math.pow(fbm(e / 1700 + 3.1, n / 1700 + 1.7, 6, seed), 1.7) * 620 * hillGain;
+    const rolling = (fbm(e / 260, n / 260, 4, seed + 31) - 0.5) * 14 * smoothstep(120, 600, field);
+    return (16 + hills + rolling) * land - 28 * (1 - land);
+  },
+  // dunes and a flat-topped mesa
+  desert(n, e, size, seed, field) {
+    const r = Math.hypot(n, e * 0.8) + (fbm(e / 900, n / 900, 4, seed + 7) - 0.5) * 1100;
+    const land = 1 - smoothstep(size * 0.2, size * 0.4, r);
+    const ridge = Math.abs(fbm(e / 240 + n / 900, n / 700, 4, seed + 3) - 0.5) * 2;
+    const dunes = (1 - ridge) * (1 - ridge) * 26 * smoothstep(80, 400, field);
+    const mesaNoise = fbm(e / 1300 + 5, n / 1300 + 2, 4, seed + 11);
+    const mesa = smoothstep(0.56, 0.6, mesaNoise) * 150 * smoothstep(500, 1100, field);
+    const terraces = smoothstep(0.66, 0.69, mesaNoise) * 70 * smoothstep(500, 1100, field);
+    return (7 + dunes + mesa + terraces) * land - 26 * (1 - land);
+  },
+  // one steep cone with a crater, lava inside
+  volcano(n, e, size, seed, field) {
+    const dn = n + size * 0.08;
+    const de = e - size * 0.05;
+    const rc = Math.hypot(dn, de);
+    const r = Math.hypot(n, e) + (fbm(e / 800, n / 800, 4, seed + 7) - 0.5) * 900;
+    const land = 1 - smoothstep(size * 0.24, size * 0.42, r);
+    const cone = 940 * Math.pow(Math.max(0, 1 - rc / (size * 0.3)), 1.7);
+    const crater = 230 * Math.exp(-(rc * rc) / (190 * 190));
+    const ribs = (fbm(e / 180, n / 180, 4, seed + 5) - 0.5) * 110 * Math.min(1, cone / 300);
+    const gain = smoothstep(150, 700, field);
+    return (10 + (cone - crater + ribs) * gain + (fbm(e / 300, n / 300, 3, seed + 9) - 0.5) * 10 * gain) * land - 30 * (1 - land);
+  },
+  // jagged snowy mountains
+  snow(n, e, size, seed, field) {
+    const r = Math.hypot(n * 0.9, e) + (fbm(e / 1000, n / 1000, 4, seed + 7) - 0.5) * 1300;
+    const land = 1 - smoothstep(size * 0.2, size * 0.41, r);
+    const gain = smoothstep(250, 1500, field);
+    const peaks = Math.pow(fbm(e / 1200 + 1.3, n / 1200 + 4.4, 7, seed), 1.35) * 1050 * gain;
+    const rough = (fbm(e / 150, n / 150, 4, seed + 31) - 0.5) * 45 * gain;
+    return (14 + peaks + rough) * land - 30 * (1 - land);
+  },
+  // a low ring of sand around a shallow lagoon
+  atoll(n, e, size, seed) {
+    const r = Math.hypot(n, e) + (fbm(e / 700, n / 700, 3, seed + 7) - 0.5) * 420;
+    const ringRadius = size * 0.27;
+    const width = size * 0.075;
+    const offRing = Math.abs(r - ringRadius);
+    const ring = 1 - smoothstep(width * 0.45, width, offRing);
+    const bumps = fbm(e / 160, n / 160, 3, seed + 3) * 5;
+    const lagoon = -2.2 - fbm(e / 400, n / 400, 3, seed + 13) * 2.5;
+    const outside = -4 - 26 * smoothstep(0, 500, r - ringRadius - width);
+    return ring * (3.2 + bumps) + (1 - ring) * (r < ringRadius ? lagoon : outside);
+  },
+  // a handful of sea stacks, no room for a runway
+  rocks(n, e, size, seed) {
+    const rnd = mulberry32(seed);
+    let h = -26;
+    for (let i = 0; i < 7; i++) {
+      const cn = (rnd() - 0.5) * size * 0.6;
+      const ce = (rnd() - 0.5) * size * 0.6;
+      const radius = 70 + rnd() * 150;
+      const top = 25 + rnd() * 95;
+      const d = Math.hypot(n - cn, e - ce) + (fbm(e / 60, n / 60, 3, seed + i) - 0.5) * 50;
+      const stack = top * Math.pow(Math.max(0, 1 - d / radius), 0.55) - 14 * Math.min(1, d / radius);
+      if (stack > h) h = stack;
+    }
+    return h;
+  },
+  // a slab of land in the air: a gentle top, nothing beyond the rim
+  floating(n, e, size, seed, field) {
+    const angle = Math.atan2(n, e);
+    const rim = size * 0.4 * (0.82 + 0.3 * fbm(Math.cos(angle) * 1.6 + 3, Math.sin(angle) * 1.6 + 3, 3, seed + 7));
+    const r = Math.hypot(n, e);
+    if (r > rim) return NO_GROUND;
+    const gain = smoothstep(60, 320, field);
+    const knoll = Math.pow(fbm(e / 420 + 2, n / 420 + 5, 4, seed), 1.5) * 85 * gain;
+    const rolling = (fbm(e / 110, n / 110, 3, seed + 31) - 0.5) * 9 * gain;
+    // the rim sags a little, like the edge of a broken-off piece of land
+    return 22 + knoll + rolling - 9 * smoothstep(rim * 0.82, rim, r);
+  },
+};
+
+// Thickness of a floating island under a point (0 outside the rim).
+function floatingThickness(n, e, size, seed) {
+  const angle = Math.atan2(n, e);
+  const rim = size * 0.4 * (0.82 + 0.3 * fbm(Math.cos(angle) * 1.6 + 3, Math.sin(angle) * 1.6 + 3, 3, seed + 7));
+  const r = Math.hypot(n, e);
+  if (r > rim) return 0;
+  const t = 1 - (r / rim) * (r / rim);
+  return Math.pow(t, 0.62) * size * 0.2 * (0.65 + 0.7 * fbm(e / 140, n / 140, 4, seed + 77));
+}
+
+// ---------- colours ----------
+const PALETTES = {
+  green: {
+    beach: [0.84, 0.78, 0.58],
+    low: [0.3, 0.47, 0.19],
+    high: [0.26, 0.42, 0.18],
+    rock: [0.47, 0.45, 0.42],
+    rockLine: 380,
+    tint: [0.12, 0.14, 0.06],
+  },
+  desert: {
+    beach: [0.9, 0.82, 0.62],
+    low: [0.87, 0.74, 0.5],
+    high: [0.74, 0.55, 0.37],
+    rock: [0.62, 0.42, 0.29],
+    rockLine: 90,
+    tint: [0.08, 0.07, 0.05],
+  },
+  volcano: {
+    beach: [0.24, 0.23, 0.23],
+    low: [0.2, 0.37, 0.17],
+    high: [0.33, 0.21, 0.17],
+    rock: [0.17, 0.16, 0.17],
+    rockLine: 260,
+    tint: [0.07, 0.07, 0.05],
+  },
+  snow: {
+    beach: [0.62, 0.66, 0.68],
+    low: [0.5, 0.56, 0.52],
+    high: [0.93, 0.95, 0.98],
+    rock: [0.4, 0.42, 0.47],
+    rockLine: 5000,
+    tint: [0.05, 0.05, 0.05],
+  },
+  atoll: {
+    beach: [0.93, 0.87, 0.67],
+    low: [0.32, 0.55, 0.22],
+    high: [0.3, 0.5, 0.2],
+    rock: [0.6, 0.58, 0.5],
+    rockLine: 5000,
+    tint: [0.1, 0.12, 0.05],
+  },
+  rocks: { beach: [0.5, 0.5, 0.48], low: [0.46, 0.46, 0.44], high: [0.52, 0.52, 0.5], rock: [0.38, 0.38, 0.38], rockLine: 60, tint: [0.1, 0.1, 0.1] },
+  floating: {
+    beach: [0.45, 0.42, 0.36],
+    low: [0.33, 0.56, 0.22],
+    high: [0.3, 0.5, 0.24],
+    rock: [0.42, 0.4, 0.38],
+    rockLine: 5000,
+    tint: [0.12, 0.14, 0.08],
+  },
+};
+
+// How densely trees grow and how they are tinted, per landscape.
+export const VEGETATION = {
+  green: { density: 1, tint: [1, 1, 1] },
+  desert: { density: 0.05, tint: [1.25, 1.15, 0.6] },
+  volcano: { density: 0.5, tint: [0.8, 0.95, 0.7] },
+  snow: { density: 0.22, tint: [0.7, 0.85, 0.9] },
+  atoll: { density: 1.3, tint: [1.15, 1.3, 0.75] },
+  rocks: { density: 0, tint: [1, 1, 1] },
+  floating: { density: 0.8, tint: [1.05, 1.2, 0.85] },
+};
+
+// Surface type of the natural ground of each landscape (ids from data/surfaces.json).
+export const GROUND_SURFACE = { green: 'grass', desert: 'sand', volcano: 'grass', snow: 'snow', atoll: 'sand', rocks: 'grass', floating: 'grass' };
+
+// Generates one island. Returns
+//   { id, type, size, grid, heights, under, colors, normals, trees, maxHeight }
+//   heights: Float32Array (grid+1)^2 (NO_GROUND outside a floating island)
+//   under:   Float32Array (grid+1)^2 thickness below the top surface (floating islands only, else null)
+//   colors:  Uint8Array (grid+1)^2 * 4, ground colour (rgb) and tree density (a)
+//   normals: Uint8Array (grid+1)^2 * 4, surface normal packed as (east, up, north) * 0.5 + 0.5
+//   trees:   Float32Array of [north, east, height, scale, rotation] per tree, island coordinates
+export function generateIsland(island) {
+  const { size, type } = island;
+  const seed = island.seed ?? 1;
+  const grid = Math.round(size / CELL);
   const g1 = grid + 1;
-  const cell = size / grid;
   const half = size / 2;
-  const rects = airfieldRects(airfield);
-  const elevation = airfield.elevation || 0;
-  // The island is centred a little north of the airfield, so the field sits on the southern plain.
-  const cn = 700;
-  const ce = 150;
+  const rects = islandRects(island);
+  const recipe = RECIPES[type] || RECIPES.green;
+  const floating = type === 'floating';
+  const field = { distance: Infinity, elevation: 0 };
+  // small islands get a tighter levelled zone around the airfield
+  const blendNear = size < 3000 ? 20 : 40;
+  const blendFar = size < 3000 ? 140 : 300;
 
   const heights = new Float32Array(g1 * g1);
+  const under = floating ? new Float32Array(g1 * g1) : null;
+  let maxHeight = -Infinity;
   for (let j = 0; j < g1; j++) {
-    const north = j * cell - half;
+    const north = j * CELL - half;
     for (let i = 0; i < g1; i++) {
-      const east = i * cell - half;
-      const dn = north - cn;
-      const de = east - ce;
-      // coast line: radius modulated by noise, slightly stretched east-west
-      const r = Math.hypot(dn, de * 0.85) + (fbm(east / 1100, north / 1100, 4, seed + 7) - 0.5) * 1500;
-      const land = 1 - smoothstep(1500, 3300, r);
-      const dField = distanceToAirfield(rects, north, east);
-      // hills grow with the distance from the airfield
-      const hillGain = smoothstep(350, 2200, dField);
-      const hills = Math.pow(fbm(east / 1700 + 3.1, north / 1700 + 1.7, 6, seed), 1.7) * 620 * hillGain;
-      const rolling = (fbm(east / 260, north / 260, 4, seed + 31) - 0.5) * 14 * smoothstep(120, 600, dField);
-      let h = (elevation + 4 + hills + rolling) * land - 28 * (1 - land);
-      // beaches: flatten the first metres above the water
-      if (h > 0 && h < 6) h = h * (0.35 + 0.65 * (h / 6));
-      // level the airfield and blend it into the terrain
-      const flat = 1 - smoothstep(40, 300, dField);
-      h = h + (elevation - h) * flat;
+      const east = i * CELL - half;
+      nearestField(rects, north, east, field);
+      let h = recipe(north, east, size, seed, field.distance);
+      if (h !== NO_GROUND) {
+        if (!floating && h > 0 && h < 6) h = h * (0.35 + 0.65 * (h / 6)); // beaches
+        if (rects.length) {
+          const flat = 1 - smoothstep(blendNear, blendFar, field.distance);
+          h = h + (field.elevation - h) * flat;
+        }
+        if (h > maxHeight) maxHeight = h;
+      }
       heights[j * g1 + i] = h;
+      if (under) under[j * g1 + i] = h === NO_GROUND ? 0 : floatingThickness(north, east, size, seed);
     }
   }
 
+  const palette = PALETTES[type] || PALETTES.green;
+  const vegetation = VEGETATION[type] || VEGETATION.green;
   const colors = new Uint8Array(g1 * g1 * 4);
   const normals = new Uint8Array(g1 * g1 * 4);
+  const at = (i, j, fallback) => {
+    const v = heights[Math.min(grid, Math.max(0, j)) * g1 + Math.min(grid, Math.max(0, i))];
+    return v === NO_GROUND ? fallback : v;
+  };
   for (let j = 0; j < g1; j++) {
-    const north = j * cell - half;
+    const north = j * CELL - half;
     for (let i = 0; i < g1; i++) {
-      const east = i * cell - half;
+      const east = i * CELL - half;
       const k = j * g1 + i;
-      const hl = heights[j * g1 + Math.max(0, i - 1)];
-      const hr = heights[j * g1 + Math.min(grid, i + 1)];
-      const hd = heights[Math.max(0, j - 1) * g1 + i];
-      const hu = heights[Math.min(grid, j + 1) * g1 + i];
-      let ne = hl - hr; // east component
-      let nu = 2 * cell;
-      let nn = hd - hu; // north component
+      const raw = heights[k];
+      const h = raw === NO_GROUND ? 0 : raw;
+      let ne = at(i - 1, j, h) - at(i + 1, j, h);
+      let nu = 2 * CELL;
+      let nn = at(i, j - 1, h) - at(i, j + 1, h);
       const len = Math.hypot(ne, nu, nn);
       ne /= len;
       nu /= len;
@@ -144,84 +341,105 @@ export function generateTerrain({ seed = 2026, airfield, treeCount = 7000 }) {
       normals[k * 4 + 1] = (nu * 0.5 + 0.5) * 255;
       normals[k * 4 + 2] = (nn * 0.5 + 0.5) * 255;
       normals[k * 4 + 3] = 255;
+      if (raw === NO_GROUND) continue;
 
-      const h = heights[k];
       const tint = fbm(east / 140, north / 140, 3, seed + 99);
-      const forestNoise = fbm(east / 520 + 9, north / 520 + 4, 4, seed + 55);
-      const dField = distanceToAirfield(rects, north, east);
-      let forest = smoothstep(0.5, 0.62, forestNoise) * smoothstep(160, 420, dField) * smoothstep(0.9, 0.97, nu);
-      if (h < 5 || h > 330) forest = 0;
-      let r;
-      let g;
-      let b;
-      if (h < 0.2) {
-        // sea bed, darker with depth (seen through shallow water near the shore)
+      const patch = fbm(east / 900 + 2, north / 900 + 5, 3, seed + 3);
+      nearestField(rects, north, east, field);
+      let forest =
+        smoothstep(0.5, 0.62, fbm(east / 520 + 9, north / 520 + 4, 4, seed + 55)) * smoothstep(120, 380, field.distance) * smoothstep(0.9, 0.97, nu);
+      let c;
+      if (!floating && h < 0.2) {
         const d = Math.min(1, -h / 22);
-        r = 0.72 - 0.5 * d;
-        g = 0.7 - 0.38 * d;
-        b = 0.52 - 0.12 * d;
-      } else if (h < 3.2) {
-        r = 0.84;
-        g = 0.78;
-        b = 0.58;
-      } else if (nu < 0.84 || h > 380 + tint * 90) {
-        r = 0.46 + tint * 0.1;
-        g = 0.44 + tint * 0.1;
-        b = 0.41 + tint * 0.09;
+        const shallow = type === 'atoll' ? [0.8, 0.9, 0.74] : palette.beach;
+        c = [shallow[0] - 0.5 * d, shallow[1] - 0.38 * d, shallow[2] - 0.12 * d];
+        forest = 0;
+      } else if (!floating && h < 3.2) {
+        c = palette.beach.slice();
+        forest = 0;
+      } else if (nu < 0.84 || h > palette.rockLine + tint * 90) {
+        c = palette.rock.slice();
+        forest = 0;
       } else {
-        // grass: lighter and yellower on the dry plain, darker in the forest
-        const dry = fbm(east / 900 + 2, north / 900 + 5, 3, seed + 3);
-        r = 0.26 + tint * 0.12 + dry * 0.1;
-        g = 0.44 + tint * 0.14 + dry * 0.04;
-        b = 0.17 + tint * 0.06;
-        r = r * (1 - 0.45 * forest);
-        g = g * (1 - 0.3 * forest);
-        b = b * (1 - 0.4 * forest);
-        // smooth transition from the beach
-        const beach = 1 - smoothstep(3.2, 6, h);
-        r += (0.84 - r) * beach;
-        g += (0.78 - g) * beach;
-        b += (0.58 - b) * beach;
+        // blend the lowland and the highland colour with height
+        const up = smoothstep(40, type === 'snow' ? 180 : 320, h);
+        c = [
+          palette.low[0] + (palette.high[0] - palette.low[0]) * up,
+          palette.low[1] + (palette.high[1] - palette.low[1]) * up,
+          palette.low[2] + (palette.high[2] - palette.low[2]) * up,
+        ];
+        c[0] += patch * 0.08;
+        c[1] += patch * 0.04;
+        if (type === 'snow') forest *= 1 - smoothstep(60, 200, h);
+        if (type === 'volcano') forest *= 1 - smoothstep(120, 260, h);
+        if (type === 'atoll') forest = smoothstep(3.6, 5, h);
+        if (!floating) {
+          const beach = 1 - smoothstep(3.2, 6, h);
+          for (let q = 0; q < 3; q++) c[q] += (palette.beach[q] - c[q]) * beach;
+        } else {
+          // bare rock along the broken rim of a floating island
+          const rimRock = smoothstep(14, 4, under[k]);
+          for (let q = 0; q < 3; q++) c[q] += (palette.rock[q] - c[q]) * rimRock;
+          forest *= 1 - rimRock;
+        }
+        // darker ground under the trees
+        c[0] *= 1 - 0.4 * forest;
+        c[1] *= 1 - 0.28 * forest;
+        c[2] *= 1 - 0.38 * forest;
       }
-      colors[k * 4] = r * 255;
-      colors[k * 4 + 1] = g * 255;
-      colors[k * 4 + 2] = b * 255;
-      colors[k * 4 + 3] = forest * 255;
+      // snow on steep rock too, but thinner; lava glows in the crater
+      if (type === 'snow' && h > 60 && nu < 0.84) {
+        const dust = smoothstep(0.55, 0.84, nu) * 0.6;
+        for (let q = 0; q < 3; q++) c[q] += (0.92 - c[q]) * dust;
+      }
+      if (type === 'volcano') {
+        const rc = Math.hypot(north + size * 0.08, east - size * 0.05);
+        const lava = smoothstep(150, 70, rc);
+        c[0] += (0.98 - c[0]) * lava;
+        c[1] += (0.36 - c[1]) * lava;
+        c[2] += (0.06 - c[2]) * lava;
+      }
+      for (let q = 0; q < 3; q++) c[q] += (tint - 0.5) * 2 * palette.tint[q];
+      colors[k * 4] = Math.min(255, Math.max(0, c[0] * 255));
+      colors[k * 4 + 1] = Math.min(255, Math.max(0, c[1] * 255));
+      colors[k * 4 + 2] = Math.min(255, Math.max(0, c[2] * 255));
+      colors[k * 4 + 3] = Math.min(1, forest * vegetation.density) * 255;
     }
   }
 
-  // Trees: rejection sampling weighted by the forest density, plus a few scattered ones.
+  // Trees: rejection sampling weighted by the density map, plus a few scattered ones.
+  const treeBudget = Math.round((island.trees ?? 7000 * (size / 8192) * (size / 8192)) * Math.min(1.3, vegetation.density + 0.15));
   const rnd = mulberry32(seed ^ 0x9e3779b9);
   const trees = [];
   let guard = 0;
-  while (trees.length < treeCount * 5 && guard++ < treeCount * 60) {
-    const east = (rnd() * 2 - 1) * 3600 + ce;
-    const north = (rnd() * 2 - 1) * 3600 + cn;
+  while (trees.length < treeBudget * 5 && guard++ < treeBudget * 80 + 100) {
+    const east = (rnd() * 2 - 1) * half * 0.92;
+    const north = (rnd() * 2 - 1) * half * 0.92;
     const scale = 0.75 + rnd() * 0.9;
     const rot = rnd() * Math.PI * 2;
     const chance = rnd();
-    const gi = Math.round((east + half) / cell);
-    const gj = Math.round((north + half) / cell);
+    const gi = Math.round((east + half) / CELL);
+    const gj = Math.round((north + half) / CELL);
     if (gi < 1 || gj < 1 || gi >= grid || gj >= grid) continue;
     const k = gj * g1 + gi;
     const h = heights[k];
-    if (h < 4 || h > 330) continue;
+    if (h === NO_GROUND || h < 3.5) continue;
     if ((normals[k * 4 + 1] / 255) * 2 - 1 < 0.9) continue;
-    const density = colors[k * 4 + 3] / 255;
-    if (chance > density * 0.95 + 0.012) continue;
-    if (distanceToAirfield(rects, north, east) < 140) continue;
+    if (chance > (colors[k * 4 + 3] / 255) * 0.95 + 0.012 * vegetation.density) continue;
+    nearestField(rects, north, east, field);
+    if (field.distance < (size < 3000 ? 45 : 140)) continue;
     trees.push(north, east, sampleHeight(heights, size, grid, north, east), scale, rot);
   }
 
-  return { size, grid, heights, colors, normals, trees: new Float32Array(trees) };
+  return { id: island.id, type, size, grid, heights, under, colors, normals, trees: new Float32Array(trees), maxHeight };
 }
 
-// Bilinear height lookup, identical to what the terrain shader does.
+// Bilinear height lookup, identical to what the terrain shader does. Returns NO_GROUND where any of
+// the four surrounding samples is missing.
 export function sampleHeight(heights, size, grid, north, east) {
-  const cell = size / grid;
   const g1 = grid + 1;
-  let fx = (east + size / 2) / cell;
-  let fz = (north + size / 2) / cell;
+  let fx = (east + size / 2) / CELL;
+  let fz = (north + size / 2) / CELL;
   if (fx < 0) fx = 0;
   else if (fx > grid - 1e-4) fx = grid - 1e-4;
   if (fz < 0) fz = 0;
@@ -234,5 +452,6 @@ export function sampleHeight(heights, size, grid, north, east) {
   const b = heights[j * g1 + i + 1];
   const c = heights[(j + 1) * g1 + i];
   const d = heights[(j + 1) * g1 + i + 1];
+  if (a === NO_GROUND || b === NO_GROUND || c === NO_GROUND || d === NO_GROUND) return NO_GROUND;
   return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
 }

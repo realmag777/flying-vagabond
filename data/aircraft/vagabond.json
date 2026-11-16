@@ -18,7 +18,7 @@
     "chord": 1.3,
     "aeroRef": [0, 0, -0.55],
     "halfWingArm": 2,
-    "standHeight": 1.88
+    "standHeight": 1.98
   },
   "controls": {
     "elevator": {
@@ -230,7 +230,7 @@
     {
       "name": "noseLeft",
       "type": "wheel",
-      "pos": [1.55, -1.15, 1.92],
+      "pos": [1.55, -1.15, 2.02],
       "k": 20000,
       "c": 1700,
       "travel": 0.14,
@@ -239,7 +239,7 @@
     {
       "name": "left",
       "type": "wheel",
-      "pos": [-0.38, -1.15, 1.92],
+      "pos": [-0.38, -1.15, 2.02],
       "k": 45000,
       "c": 3200,
       "travel": 0.14,
@@ -248,7 +248,7 @@
     {
       "name": "right",
       "type": "wheel",
-      "pos": [-0.38, 1.15, 1.92],
+      "pos": [-0.38, 1.15, 2.02],
       "k": 45000,
       "c": 3200,
       "travel": 0.14,
@@ -257,7 +257,7 @@
     {
       "name": "noseRight",
       "type": "wheel",
-      "pos": [1.55, 1.15, 1.92],
+      "pos": [1.55, 1.15, 2.02],
       "k": 20000,
       "c": 1700,
       "travel": 0.14,
@@ -303,7 +303,7 @@
     {
       "name": "floatL1",
       "type": "float",
-      "pos": [1.7, -1.15, 1.7],
+      "pos": [1.7, -1.15, 1.8],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -315,7 +315,7 @@
     {
       "name": "floatL2",
       "type": "float",
-      "pos": [0.6, -1.15, 1.8],
+      "pos": [0.6, -1.15, 1.9],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -327,7 +327,7 @@
     {
       "name": "floatL3",
       "type": "float",
-      "pos": [-0.5, -1.15, 1.8],
+      "pos": [-0.5, -1.15, 1.9],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -339,7 +339,7 @@
     {
       "name": "floatL4",
       "type": "float",
-      "pos": [-1.8, -1.15, 1.62],
+      "pos": [-1.8, -1.15, 1.72],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -352,7 +352,7 @@
     {
       "name": "floatR1",
       "type": "float",
-      "pos": [1.7, 1.15, 1.7],
+      "pos": [1.7, 1.15, 1.8],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -364,7 +364,7 @@
     {
       "name": "floatR2",
       "type": "float",
-      "pos": [0.6, 1.15, 1.8],
+      "pos": [0.6, 1.15, 1.9],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -376,7 +376,7 @@
     {
       "name": "floatR3",
       "type": "float",
-      "pos": [-0.5, 1.15, 1.8],
+      "pos": [-0.5, 1.15, 1.9],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,
@@ -388,7 +388,7 @@
     {
       "name": "floatR4",
       "type": "float",
-      "pos": [-1.8, 1.15, 1.62],
+      "pos": [-1.8, 1.15, 1.72],
       "height": 0.45,
       "buoyancy": 1325,
       "width": 0.55,

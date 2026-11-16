@@ -1,13 +1,17 @@
 // World interface used by the flight core.
 //
 // The core never knows what the world is made of. It only asks:
-//   world.surface(north, east, out) -> fills out.height (metres above sea level, up is positive)
-//                                       and out.type (surface id from data/surfaces.json)
+//   world.surface(north, east, out, altitude) -> fills out.height (metres above sea level, up is positive)
+//                                                 and out.type (surface id from data/surfaces.json)
+// `altitude` is the height of the asking point. A world with islands in the air uses it to tell the
+// top of a floating island from the ground far below it; simple worlds may ignore it.
 // Water is a first-class surface type, not "the floor": its height is the wave height at that point.
 
 export const SURFACE_ASPHALT = 0;
 export const SURFACE_GRASS = 1;
 export const SURFACE_WATER = 2;
+export const SURFACE_SAND = 3;
+export const SURFACE_SNOW = 4;
 
 // Builds the friction lookup (indexed by surface id) from data/surfaces.json.
 export function makeSurfaceTable(surfaces) {

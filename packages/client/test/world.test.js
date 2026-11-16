@@ -1,0 +1,260 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readJson } from '../../../tools/testpilot/load.mjs';
+import { generateIsland, sampleHeight, NO_GROUND, islandRects } from '../src/world/terrain-gen.js';
+import { ArchipelagoWorld } from '../src/world/archipelago-world.js';
+import { FlightSim, makeSurfaceTable, DT, KT } from '../../flight-core/src/index.js';
+
+const worldDef = readJson('data/worlds/archipelago.json');
+const surfaces = readJson('data/surfaces.json');
+const vagabond = readJson('data/aircraft/vagabond.json');
+
+// Generate the whole archipelago once for all tests.
+const world = new ArchipelagoWorld(worldDef);
+const terrains = {};
+for (const island of worldDef.islands) {
+  terrains[island.id] = generateIsland(island);
+  world.addIsland(island, terrains[island.id]);
+}
+const query = (north, east, altitude) => {
+  const out = { height: 0, type: 0 };
+  world.surface(north, east, out, altitude);
+  return out;
+};
+
+test('the generator is deterministic', () => {
+  const island = worldDef.islands.find((i) => i.id === 'stacks');
+  const a = generateIsland(island);
+  const b = generateIsland(island);
+  assert.deepEqual(a.heights, b.heights);
+  assert.deepEqual(a.trees, b.trees);
+});
+
+test('every island is different and has land above the sea', () => {
+  const peaks = {};
+  for (const island of worldDef.islands) {
+    const t = terrains[island.id];
+    assert.ok(t.maxHeight > 5, `${island.id}: highest point ${t.maxHeight.toFixed(0)} m`);
+    peaks[island.id] = t.maxHeight;
+  }
+  assert.ok(peaks.ember > 600, `the volcano is tall: ${peaks.ember.toFixed(0)} m`);
+  assert.ok(peaks.frost > 400, `the snow island has mountains: ${peaks.frost.toFixed(0)} m`);
+  assert.ok(peaks.lagoon < 30, `the atoll is flat: ${peaks.lagoon.toFixed(0)} m`);
+  assert.ok(peaks.dunes < 400, 'the desert is low');
+  // the lagoon in the middle of the atoll is water
+  const lagoon = worldDef.islands.find((i) => i.id === 'lagoon');
+  assert.equal(query(lagoon.north, lagoon.east).type, 2, 'water inside the atoll');
+});
+
+test('every runway is level, on land, and has its declared surface', () => {
+  const ids = { asphalt: 0, grass: 1, sand: 3, snow: 4 };
+  assert.ok(world.airfields.length >= 7);
+  for (const airfield of world.airfields) {
+    const rw = airfield.runway;
+    const a = (rw.headingDeg * Math.PI) / 180;
+    for (const along of [-rw.length / 2 + 5, 0, rw.length / 2 - 5]) {
+      const north = rw.north + Math.cos(a) * along;
+      const east = rw.east + Math.sin(a) * along;
+      const s = query(north, east, airfield.elevation + 2);
+      assert.equal(s.type, ids[rw.surface], `${airfield.id}: surface at ${along.toFixed(0)} m along the runway`);
+      assert.ok(Math.abs(s.height - airfield.elevation) < 0.6, `${airfield.id}: runway height ${s.height.toFixed(2)} vs ${airfield.elevation}`);
+    }
+    // and the ground just beside the runway is not a cliff
+    const side = query(rw.north - Math.sin(a) * (rw.width / 2 + 10), rw.east + Math.cos(a) * (rw.width / 2 + 10), airfield.elevation + 2);
+    assert.ok(Math.abs(side.height - airfield.elevation) < 2, `${airfield.id}: level ground beside the runway`);
+  }
+});
+
+test('floating islands: the top is solid from above, the sea is below, the rock in between is a wall', () => {
+  for (const id of ['skyhaven', 'crown', 'aerie']) {
+    const island = worldDef.islands.find((i) => i.id === id);
+    const airfield = world.airfield(id);
+    const n = island.north;
+    const e = island.east;
+    assert.ok(airfield.elevation > island.altitude, 'the runway is above the island base');
+    // from above: the island top
+    assert.ok(Math.abs(query(n, e, airfield.elevation + 50).height - airfield.elevation) < 1, `${id}: top seen from above`);
+    assert.ok(Math.abs(query(n, e).height - airfield.elevation) < 1, `${id}: top without an altitude`);
+    // far below the island: the sea
+    const below = query(n, e, 20);
+    assert.equal(below.type, 2, `${id}: water far below`);
+    assert.ok(Math.abs(below.height) < 2);
+    // inside the rock: the top is reported, so anything there is deep "underground" (a collision)
+    assert.ok(query(n, e, airfield.elevation - 20).height > airfield.elevation - 2, `${id}: inside the rock`);
+    // beyond the rim there is only air and sea
+    assert.equal(query(n + island.size * 0.49, e + island.size * 0.49, airfield.elevation + 50).type, 2, `${id}: nothing beyond the rim`);
+    const t = terrains[id];
+    assert.equal(sampleHeight(t.heights, t.size, t.grid, island.size * 0.49, island.size * 0.49), NO_GROUND);
+    assert.ok(islandRects(island).length >= 1);
+  }
+});
+
+test('the aircraft stands on every runway of the archipelago, including the ones in the air', () => {
+  for (const airfield of world.airfields) {
+    const sim = new FlightSim({ aircraft: vagabond, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
+    const rw = airfield.runway;
+    const course = (rw.headingDeg * Math.PI) / 180;
+    sim.setState({
+      north: rw.north - Math.cos(course) * (rw.length / 2 - 25),
+      east: rw.east - Math.sin(course) * (rw.length / 2 - 25),
+      altitude: airfield.elevation + vagabond.geometry.standHeight + 0.05,
+      heading: course,
+      pitch: 0.03,
+      roll: 0,
+      u: 0,
+      v: 0,
+      w: 0,
+      rpm: 800,
+    });
+    sim.setControls({ parkingBrake: 1, throttle: 0 });
+    sim.advance(8);
+    const s = sim.getState();
+    assert.equal(s.crashed, false, `${airfield.id}: ${s.crashReason}`);
+    assert.equal(s.wheelsOnGround, 4, `${airfield.id}: all four wheels on the runway`);
+    assert.ok(Math.abs(s.position.altitude - airfield.elevation - vagabond.geometry.standHeight) < 0.25, `${airfield.id}: standing height`);
+    assert.ok(s.groundSpeed < 0.05, `${airfield.id}: stands still`);
+  }
+});
+
+test('take-off from a floating island: the runway ends and there is air under the wheels', () => {
+  const airfield = world.airfield('skyhaven');
+  const sim = new FlightSim({ aircraft: vagabond, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
+  const rw = airfield.runway;
+  const course = (rw.headingDeg * Math.PI) / 180;
+  sim.setState({
+    north: rw.north - Math.cos(course) * (rw.length / 2 - 25),
+    east: rw.east - Math.sin(course) * (rw.length / 2 - 25),
+    altitude: airfield.elevation + vagabond.geometry.standHeight + 0.05,
+    heading: course,
+    pitch: 0.03,
+    u: 0,
+    v: 0,
+    w: 0,
+    rpm: 800,
+  });
+  sim.setControls({ parkingBrake: 1 });
+  sim.advance(3);
+  let airborneAgl = 0;
+  for (let i = 0; i < 40 / DT; i++) {
+    const s = sim.getState();
+    if (s.crashed) break;
+    const pitch = s.ias > 45 * KT ? Math.max(-1, Math.min(1, 4 * (0.14 - s.pitch) - 0.9 * s.angularVelocity[1])) : 0;
+    sim.setControls({
+      parkingBrake: 0,
+      throttle: 1,
+      flaps: 1,
+      pitch,
+      roll: -2 * s.roll - 0.4 * s.angularVelocity[0],
+      yaw: 2.5 * (course - s.heading) - 0.8 * s.angularVelocity[2],
+    });
+    sim.step();
+    if (s.wheelsOnGround === 0) airborneAgl = Math.max(airborneAgl, s.agl);
+  }
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(s.position.altitude > airfield.elevation + 60, 'climbed away from the island');
+  // once past the rim the "ground" is the sea, hundreds of metres below
+  assert.ok(airborneAgl > 400, `height above the surface after leaving the island: ${airborneAgl.toFixed(0)} m`);
+});
+
+// ---------- on the real sea, with waves ----------
+function afloat() {
+  const sim = new FlightSim({ aircraft: vagabond, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
+  world.time = 0;
+  sim.setState({
+    north: -4600,
+    east: -300,
+    altitude: vagabond.geometry.standHeight - 0.25,
+    heading: Math.PI / 2,
+    pitch: 0.03,
+    roll: 0,
+    u: 0,
+    v: 0,
+    w: 0,
+    rpm: 800,
+  });
+  sim.setControls({ parkingBrake: 1, throttle: 0 });
+  return sim;
+}
+const stepWithWaves = (sim) => {
+  world.time = sim.t;
+  sim.step();
+};
+
+test('the amphibian rides the waves at anchor for two minutes', () => {
+  const sim = afloat();
+  let maxPitch = 0;
+  let maxRoll = 0;
+  for (let i = 0; i < 120 / DT; i++) {
+    stepWithWaves(sim);
+    const s = sim.getState();
+    if (s.crashed) break;
+    maxPitch = Math.max(maxPitch, Math.abs(s.pitch));
+    maxRoll = Math.max(maxRoll, Math.abs(s.roll));
+  }
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(s.floatsInWater >= 6, 'stays afloat');
+  assert.ok(
+    maxPitch < 0.2 && maxRoll < 0.15,
+    `rocking: pitch ${((maxPitch * 180) / Math.PI).toFixed(1)}, roll ${((maxRoll * 180) / Math.PI).toFixed(1)} deg`,
+  );
+  assert.ok(Math.hypot(s.position.north + 4600, s.position.east + 300) < 15, 'the anchor holds');
+});
+
+test('take-off from the waves and a landing back on them', () => {
+  const sim = afloat();
+  for (let i = 0; i < 5 / DT; i++) stepWithWaves(sim);
+  // take-off run to the east
+  let airborne = false;
+  for (let i = 0; i < 45 / DT; i++) {
+    const s = sim.getState();
+    if (s.crashed) break;
+    const pitch = s.ias > 40 * KT ? Math.max(-1, Math.min(1, 4 * (0.16 - s.pitch) - 0.9 * s.angularVelocity[1])) : 0.3;
+    sim.setControls({
+      parkingBrake: 0,
+      throttle: 1,
+      flaps: 1,
+      pitch,
+      roll: -2 * s.roll - 0.4 * s.angularVelocity[0],
+      yaw: 2.5 * (Math.PI / 2 - s.heading) - 0.8 * s.angularVelocity[2],
+    });
+    stepWithWaves(sim);
+    if (s.floatsInWater === 0 && s.agl > 20) {
+      airborne = true;
+      break;
+    }
+  }
+  assert.equal(sim.getState().crashed, false, sim.getState().crashReason);
+  assert.ok(airborne, 'lifted off the waves');
+  // throttle back, full flaps, descend and flare onto the water
+  let touched = false;
+  let pitchRef = 0.02;
+  for (let i = 0; i < 120 / DT; i++) {
+    const s = sim.getState();
+    if (s.crashed) break;
+    if (!touched) {
+      const height = s.agl - 1.7;
+      const sink = height > 10 ? -3 : -(0.2 + height * 0.28);
+      pitchRef = Math.max(-0.12, Math.min(0.13, pitchRef + (sink - s.verticalSpeed) * 0.05 * DT));
+      // hold about 55 kt with the throttle while descending
+      const throttle = Math.max(0, Math.min(1, 0.25 + 0.06 * (55 * KT - s.ias)));
+      sim.setControls({
+        throttle: height < 1.5 ? 0 : throttle,
+        flaps: 3,
+        pitch: Math.max(-1, Math.min(1, 4 * (pitchRef - s.pitch) - 0.9 * s.angularVelocity[1])),
+        roll: -2 * s.roll - 0.4 * s.angularVelocity[0],
+        yaw: 0,
+      });
+      if (s.floatsInWater >= 4) touched = true;
+    } else {
+      sim.setControls({ throttle: 0, pitch: 0.4, roll: 0, yaw: 0 });
+      if (s.groundSpeed < 1.5) break;
+    }
+    stepWithWaves(sim);
+  }
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(touched, 'touched down on the water');
+  assert.ok(s.groundSpeed < 2 && s.floatsInWater >= 6, 'and came to rest afloat');
+});
