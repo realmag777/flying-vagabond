@@ -50,6 +50,7 @@ export function measureNoseWheelLift(sim) {
   const line = lineUp(sim);
   const ap = new Autopilot(sim);
   sim.setControls({ flaps: 0, throttle: 1, parkingBrake: 0 });
+  let lifted = 0;
   for (let i = 0; i < 60 / DT; i++) {
     const s = sim.getState();
     if (s.crashed) return NaN;
@@ -57,7 +58,9 @@ export function measureNoseWheelLift(sim) {
     ap.out.pitch = 1;
     ap.out.throttle = 1;
     ap.apply();
-    if (s.gearLoad[0] <= 0 && s.ias > 5) return s.ias;
+    // the nose wheel must stay off the ground, a bounce of the strut does not count
+    lifted = s.gearLoad[0] <= 0 ? lifted + DT : 0;
+    if (lifted > 0.5) return s.ias;
     sim.step();
   }
   return NaN;
@@ -109,7 +112,7 @@ export function measureRoll(sim, casKt) {
     trace.push(p);
     if (p > peak) peak = p;
   }
-  // time constant: time from the start of the step to 63% of the peak roll rate
+  // time from the start of the step to 63% of the peak roll rate
   let tau = NaN;
   for (let i = 0; i < trace.length; i++) {
     if (trace[i] >= 0.632 * peak) {
@@ -118,6 +121,21 @@ export function measureRoll(sim, casKt) {
     }
   }
   return { peakRate: peak, tau };
+}
+
+// Roll-mode time constant -1/Lp: the roll acceleration caused by a small roll rate in trimmed flight.
+export function measureRollMode(sim, casKt) {
+  sim.reset();
+  trimSim(sim, { altitude: 1000, cas: casKt * KT });
+  sim.evaluate(false);
+  sim.accelerations();
+  const base = sim.pDot;
+  sim.p = 0.05;
+  sim.evaluate(false);
+  sim.accelerations();
+  const lp = (sim.pDot - base) / 0.05;
+  sim.p = 0;
+  return -1 / lp;
 }
 
 // Time to roll from a 30 degree bank to a 30 degree bank the other way with full aileron (FAR 23.157).
@@ -196,7 +214,8 @@ export function runValidation() {
 
   const roll100 = measureRoll(sim, 100);
   addRange('Скорость крена, полный элерон, 100 узлов', '°/с', 40, 70, roll100.peakRate / DEG, 'прямого измерения нет; оценка по источникам 40–60 °/с');
-  add('Постоянная времени крена, 105 узлов', 'с', 0.13, measureRoll(sim, 105).tau, 0.5, 'NASA TM-80163; расхождение обсуждается в отчёте');
+add('Постоянная времени крена, 105 узлов', 'с', 0.13, measureRollMode(sim, 105), 0.3, 'NASA TM-80163, лётные испытания; у нас измерена как −1/Lp');
+  add('Постоянная времени крена, 61 узел', 'с', 0.24, measureRollMode(sim, 61), 0.3, 'NASA TM-80163');
   const reversal = measureBankReversal(sim, 65, 3);
   rows.push({
     name: 'Перекладка крена 30° → 30°, посадочная конфигурация',

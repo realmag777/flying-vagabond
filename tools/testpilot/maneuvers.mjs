@@ -64,7 +64,7 @@ export function takeoff(sim, options = {}) {
     if (!airborne) {
       const cross = ap.steerOnGround(s, line.north, line.east, line.course);
       result.maxCross = Math.max(result.maxCross, Math.abs(cross));
-      if (!rotating && s.ias >= liftoffCas - 3 * KT) rotating = true;
+      if (!rotating && s.ias >= liftoffCas - 4.5 * KT) rotating = true;
       if (rotating) ap.holdPitch(s, rotatePitch);
       else ap.out.pitch = 0;
       ap.out.throttle = 1;
