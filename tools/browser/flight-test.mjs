@@ -1,7 +1,7 @@
 // Browser test: loads the client, checks the console is clean, performs a take-off with real
 // keyboard events and measures frame times. Exits with code 1 on failure.
 //
-//   node tools/browser/flight-test.mjs [--url=http://localhost:8150/?autostart] [--headed] [--seconds=20]
+//   node tools/browser/flight-test.mjs [--url=http://127.0.0.1:8157/?autostart] [--headed] [--seconds=20]
 //
 // Needs the dev server (node tools/dev-server.mjs) or any static server with the built client.
 // Set FV_CHROME to a Chrome / Chromium binary; without it Microsoft Edge is used.
@@ -12,7 +12,7 @@ const arg = (name, def) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : process.argv.includes(`--${name}`) ? true : def;
 };
-const url = arg('url', 'http://localhost:8150/?autostart');
+const url = arg('url', 'http://127.0.0.1:8157/?autostart');
 const headed = arg('headed', false);
 const measureSeconds = Number(arg('seconds', 20));
 const KT = 0.514444;
