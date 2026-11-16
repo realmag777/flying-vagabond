@@ -10,7 +10,16 @@
 
 import { clamp } from './util.js';
 
-export const ASSIST_KEYS = ['autoCoordination', 'pitchDamper', 'rollDamper', 'wingLeveler', 'alphaLimiter', 'autoTrim', 'groundAssist'];
+export const ASSIST_KEYS = [
+  'autoCoordination',
+  'pitchDamper',
+  'rollDamper',
+  'wingLeveler',
+  'alphaLimiter',
+  'autoTrim',
+  'landingAssist',
+  'groundAssist',
+];
 
 export const NO_ASSISTS = {
   autoCoordination: 0,
@@ -19,6 +28,7 @@ export const NO_ASSISTS = {
   wingLeveler: 0,
   alphaLimiter: 0,
   autoTrim: 0,
+  landingAssist: 0,
   groundAssist: 0,
 };
 
@@ -47,6 +57,27 @@ export function settingsForRealism(presets, realism) {
     return out;
   };
   return { realism: r, assists: blend(lo.assists, hi.assists), sim: blend(lo.sim, hi.sim), input: blend(lo.input, hi.input) };
+}
+
+// Pitch hold: the steepest nose-down attitude kept after the stick is released. A dive is flown with
+// the stick held forward; letting go eases the nose back up to this.
+const HOLD_NOSE_DOWN = 0.2;
+// Landing assist: the sink rate allowed at the surface and how much more per metre of height, m/s.
+// The allowed sink grows with height, so the pull-out starts early from a dive and late from a glide.
+const SINK_AT_SURFACE = 0.7;
+const SINK_PER_METRE = 0.2;
+// Below this height the flare may use extra angle of attack (rad) on top of the usual limit.
+const FLARE_HEIGHT = 40;
+const FLARE_ALPHA_BONUS = 0.075;
+
+// Height of the body origin above the surface when the lowest wheel or float just touches it.
+function gearDepth(ac) {
+  if (ac.gearDepth === undefined) {
+    let depth = 0;
+    for (const p of ac.gear) if ((p.wheel || p.float) && p.z > depth) depth = p.z;
+    ac.gearDepth = depth;
+  }
+  return ac.gearDepth;
 }
 
 export class Assists {
@@ -125,9 +156,26 @@ export class Assists {
     const authority = sim.ac.trimAuthority;
     // The angle of attack the assists treat as "enough": a safe margin below the stall warning,
     // so that the warning stays silent while an assist is in charge.
-    const alphaLimit = sim.ac.stallWarningAlpha - 0.05;
+    let alphaLimit = sim.ac.stallWarningAlpha - 0.05;
 
     if (airborne) {
+      // Landing assist: the aircraft is not allowed to meet the surface (runway, grass, water) faster
+      // than a gentle touchdown. The closer the surface, the smaller the sink rate it may have; anything
+      // above that raises the nose - a pull-out from a dive high up, a flare in the last metres.
+      let take = 0; // share of the stick the landing assist takes over, 0..1
+      let sinkExcess = 0;
+      if (a.landingAssist > 0) {
+        const height = sim.agl - gearDepth(sim.ac);
+        const sink = sim.r20 * sim.u + sim.r21 * sim.v + sim.r22 * sim.w;
+        sinkExcess = sink - (SINK_AT_SURFACE + SINK_PER_METRE * (height > 0 ? height : 0));
+        if (sinkExcess > 0) {
+          // fully in charge at 10 m/s too much
+          take = clamp(0.1 * sinkExcess, 0, 1) * a.landingAssist;
+          // Close to the surface the flare may use the lift the other assists keep in reserve: the
+          // angle-of-attack limit moves from "well below the stall warning" to just above it.
+          if (height < FLARE_HEIGHT) alphaLimit += FLARE_ALPHA_BONUS * clamp(0.3 * sinkExcess, 0, 1) * a.landingAssist;
+        }
+      }
       // Pitch hold ("auto-trim"): while the stick is released the aircraft keeps the attitude it had
       // when the pilot let go. The stick itself always works directly, on top of the trim found so far.
       if (a.autoTrim > 0) {
@@ -136,7 +184,7 @@ export class Assists {
         } else {
           if (!this.holding) {
             this.holding = true;
-            this.holdPitch = clamp(attitude + 0.3 * sim.q, -0.45, 0.45);
+            this.holdPitch = clamp(attitude + 0.3 * sim.q, -HOLD_NOSE_DOWN, 0.45);
             this.holdWanted = this.holdPitch;
           }
           // Never hold an attitude the aircraft cannot sustain. While the angle of attack is above a safe
@@ -151,6 +199,12 @@ export class Assists {
         }
       } else {
         this.holding = false;
+      }
+      // the landing assist takes its share of the stick; the held attitude follows, so that the nose
+      // does not drop back once the sink is arrested
+      if (take > 0) {
+        pitch += (1 - pitch) * take;
+        if (this.holding) this.holdPitch = clamp(this.holdPitch + 0.035 * sinkExcess * a.landingAssist * dt, -0.45, 0.2);
       }
       pitch -= a.pitchDamper * 0.9 * sim.q * gain;
       roll -= a.rollDamper * 0.5 * sim.p * gain;

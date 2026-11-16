@@ -310,7 +310,8 @@
       "segment": 1.1,
       "k": 150000,
       "c": 8000,
-      "impactMax": 2.5
+      "impactMax": 2.5,
+      "planing": 1.6
     },
     {
       "name": "floatL2",
@@ -322,7 +323,8 @@
       "segment": 1.1,
       "k": 150000,
       "c": 8000,
-      "impactMax": 2.5
+      "impactMax": 2.5,
+      "planing": 1.3
     },
     {
       "name": "floatL3",
@@ -334,7 +336,8 @@
       "segment": 1.1,
       "k": 150000,
       "c": 8000,
-      "impactMax": 2.5
+      "impactMax": 2.5,
+      "planing": 0.8
     },
     {
       "name": "floatL4",
@@ -347,7 +350,8 @@
       "k": 150000,
       "c": 8000,
       "impactMax": 2.5,
-      "waterRudder": true
+      "waterRudder": true,
+      "planing": 0.3
     },
     {
       "name": "floatR1",
@@ -359,7 +363,8 @@
       "segment": 1.1,
       "k": 150000,
       "c": 8000,
-      "impactMax": 2.5
+      "impactMax": 2.5,
+      "planing": 1.6
     },
     {
       "name": "floatR2",
@@ -371,7 +376,8 @@
       "segment": 1.1,
       "k": 150000,
       "c": 8000,
-      "impactMax": 2.5
+      "impactMax": 2.5,
+      "planing": 1.3
     },
     {
       "name": "floatR3",
@@ -383,7 +389,8 @@
       "segment": 1.1,
       "k": 150000,
       "c": 8000,
-      "impactMax": 2.5
+      "impactMax": 2.5,
+      "planing": 0.8
     },
     {
       "name": "floatR4",
@@ -396,7 +403,8 @@
       "k": 150000,
       "c": 8000,
       "impactMax": 2.5,
-      "waterRudder": true
+      "waterRudder": true,
+      "planing": 0.3
     }
   ],
   "tire": {
@@ -424,7 +432,7 @@
     "engine": "A simple thrust engine: thrust follows the throttle with a lag, falls with air density and hardly with speed (a piston engine with a fixed-pitch propeller cannot cover 40 to 375 kt). idleDragArea makes the windmilling propeller an air brake when the throttle is closed.",
     "limits": "Design choice: 6 g limit, never-exceed speed 400 kt.",
     "gear": "Amphibious floats: two pontoons, each with a main wheel and a steerable nose wheel protruding 12 cm below the float bottom. Each pontoon is four buoyant sections; together one float carries 90% of the weight when fully submerged (the usual sizing rule for floats). All values are OUR DESIGN CHOICE.",
-    "water": "Simple float hydrodynamics: buoyancy as a spring over the float height, planing lift and drag from the dynamic pressure of water, a large sideways resistance (keel) and a water rudder. Coefficients are OUR DESIGN CHOICE, tuned for a water take-off run of about ten seconds."
+    "water": "Simple float hydrodynamics: buoyancy as a spring over the float height, planing lift and drag from the dynamic pressure of water, a large sideways resistance (keel) and a water rudder. Coefficients are OUR DESIGN CHOICE, tuned for a water take-off run of about ten seconds. The planing lift is shared 1.6 : 1.3 : 0.8 : 0.3 from bow to stern (the forebody of a float carries the load); this keeps the nose from digging in while the aircraft slows down on the water. A stronger shift to the bow (2.4 : 1.3 : 0.3 : 0) was tried and rejected: the stern stays in the water and the take-off run more than doubles."
   },
   "description": "Light, fast amphibian: half the weight of the Trainer, three times its top speed, short take-off and landing on runways and on water. Not a model of a real aircraft.",
   "speeds": {

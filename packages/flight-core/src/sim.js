@@ -149,6 +149,8 @@ export function compileAircraft(json) {
       buoyancyK: (p.buoyancy || 0) / (p.height || 0.4),
       width: p.width || 0.5,
       segment: p.segment || 1,
+      // share of the planing lift this section takes (the forebody of a float carries the load)
+      planing: p.planing ?? 1,
       waterRudder: !!p.waterRudder,
       impactMax: p.impactMax ?? json.limits.structureImpactMax,
     })),
@@ -669,7 +671,7 @@ export class FlightSim {
         const sLong = vLong > 45 ? 45 : vLong < -45 ? -45 : vLong;
         const qLong = 500 * sLong * sLong; // dynamic pressure of water, 0.5 * 1000 * v^2
         const planeDepth = depth < 0.25 ? depth : 0.25;
-        N = gp.buoyancyK * depth + ac.waterDamping * wet * vd + (vLong > 0 ? qLong * gp.width * planeDepth * ac.waterPlaning : 0);
+        N = gp.buoyancyK * depth + ac.waterDamping * wet * vd + (vLong > 0 ? qLong * gp.width * planeDepth * ac.waterPlaning * gp.planing : 0);
         if (N < 0) N = 0;
         // drag along the float and the much larger resistance to moving sideways (the keel)
         const sLat = vLat > 20 ? 20 : vLat < -20 ? -20 : vLat;

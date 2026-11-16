@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJson } from '../../../tools/testpilot/load.mjs';
+import { readJson, loadData } from '../../../tools/testpilot/load.mjs';
+import { flyBeginnerLanding } from '../../../tools/testpilot/beginner-landing.mjs';
 import { generateIsland, sampleHeight, NO_GROUND, islandRects } from '../src/world/terrain-gen.js';
 import { ArchipelagoWorld } from '../src/world/archipelago-world.js';
 import { FlightSim, makeSurfaceTable, DT, KT } from '../../flight-core/src/index.js';
@@ -257,4 +258,30 @@ test('take-off from the waves and a landing back on them', () => {
   assert.equal(s.crashed, false, s.crashReason);
   assert.ok(touched, 'touched down on the water');
   assert.ok(s.groundSpeed < 2 && s.floatsInWater >= 6, 'and came to rest afloat');
+});
+
+test('a beginner comes down onto the real sea in any clumsy way and stays afloat (easy preset, any heading to the waves)', () => {
+  const presets = loadData().presets;
+  const behaviours = ['hands off', 'push 3 s, then let go', 'dive, pull at the last moment', 'pull to slow down', 'tap the pull key'];
+  for (const heading of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2])
+    for (const flaps of [0, 3])
+      for (const behaviour of behaviours) {
+        const sim = new FlightSim({ aircraft: vagabond, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
+        world.time = 0;
+        const r = flyBeginnerLanding({
+          sim,
+          presets,
+          realism: 35,
+          behaviour,
+          flaps,
+          start: { north: -4600, east: -6000, heading },
+          before: (s) => {
+            world.time = s.t;
+          },
+        });
+        const what = `heading ${Math.round((heading * 180) / Math.PI)}, flaps ${flaps}, "${behaviour}"`;
+        assert.equal(r.crashed, false, `${what}: ${r.reason}`);
+        assert.ok(r.touched, `${what}: reached the water`);
+        assert.ok(sim.getState().floatsInWater >= 6, `${what}: rests on its floats`);
+      }
 });

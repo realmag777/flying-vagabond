@@ -252,6 +252,38 @@ try {
   report.waterTakeoff = offWater;
   if (offWater.crashed || offWater.floats > 0 || offWater.agl < 20) problems.push('no take-off from the water: ' + JSON.stringify(offWater));
 
+  // ----- a beginner's water landing with the keyboard: throttle to idle, nose pushed down, keys released -----
+  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(3000);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('ArrowUp');
+  const landing = { worstSink: 0, touchSink: null, touchKias: null };
+  const landingStart = Date.now();
+  while (Date.now() - landingStart < 90000) {
+    const s = await page.evaluate(() => {
+      const st = window.__fv.game.sim.getState();
+      return { vs: st.verticalSpeed, ias: st.ias, floats: st.floatsInWater, gs: st.groundSpeed, crashed: st.crashed, reason: st.crashReason };
+    });
+    landing.crashed = s.crashed;
+    landing.reason = s.reason;
+    landing.floats = s.floats;
+    if (s.crashed) break;
+    if (s.floats === 0) {
+      landing.worstSink = Math.max(landing.worstSink, -s.vs);
+      landing.lastSink = -s.vs;
+      landing.lastKias = s.ias / 0.5144;
+    } else if (landing.touchSink === null) {
+      landing.touchSink = landing.lastSink;
+      landing.touchKias = landing.lastKias;
+    }
+    if (s.floats >= 6 && s.gs < 2) break;
+    await page.waitForTimeout(50);
+  }
+  report.beginnerWaterLanding = landing;
+  if (landing.crashed || !(landing.floats >= 6)) problems.push('the beginner water landing failed: ' + JSON.stringify(landing));
+
   mkdirSync('tools/browser/out', { recursive: true });
   await page.screenshot({ path: 'tools/browser/out/flight-test.png' });
 

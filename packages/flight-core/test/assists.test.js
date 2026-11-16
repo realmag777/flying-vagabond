@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSim, loadData } from '../../../tools/testpilot/load.mjs';
+import { createSim, loadData, readJson } from '../../../tools/testpilot/load.mjs';
+import { flyBeginnerLanding, BEHAVIOURS } from '../../../tools/testpilot/beginner-landing.mjs';
 import { lineUp } from '../../../tools/testpilot/maneuvers.mjs';
 import { Assists, settingsForRealism, trimSim, DT, KT } from '../src/index.js';
 
@@ -224,4 +225,60 @@ test('assists are deterministic and their state can be saved', () => {
     return JSON.stringify([sim.serialize(), assists.serialize()]);
   };
   assert.equal(run(), run());
+});
+
+// ---------- landing assist ----------
+const vagabondJson = readJson('data/aircraft/vagabond.json');
+const HANDS_OFF_LIKE = ['hands off', 'push 3 s, then let go', 'push 5 s, then let go'];
+
+test('landing assist: every clumsy approach on the easy presets ends in a touchdown, not in a crash', () => {
+  for (const realism of [0, 35])
+    for (const flaps of [0, 3])
+      for (const behaviour of Object.keys(BEHAVIOURS)) {
+        const sim = createSim({ aircraft: vagabondJson });
+        const r = flyBeginnerLanding({ sim, presets: data.presets, realism, behaviour, flaps, start: { altitude: 262, north: -3000 } });
+        const what = `realism ${realism}, flaps ${flaps}, "${behaviour}"`;
+        assert.equal(r.crashed, false, `${what}: ${r.reason}`);
+        assert.ok(r.touched, `${what}: reached the ground`);
+        // released controls must give a gentle touchdown; a late yank on the stick may be firmer
+        if (HANDS_OFF_LIKE.includes(behaviour)) assert.ok(r.touchSink < 2.5, `${what}: touchdown sink ${r.touchSink.toFixed(1)} m/s`);
+        else assert.ok(r.touchSink < 7, `${what}: touchdown sink ${r.touchSink.toFixed(1)} m/s`);
+      }
+});
+
+test('the same approaches without the landing assist end badly (so the assist is doing the work)', () => {
+  const presets = data.presets.map((p) => ({ ...p, assists: { ...p.assists, landingAssist: 0 } }));
+  let crashes = 0;
+  for (const behaviour of ['push 3 s, then let go', 'push 5 s, then let go', 'dive, pull at the last moment']) {
+    const sim = createSim({ aircraft: vagabondJson });
+    const r = flyBeginnerLanding({ sim, presets, realism: 35, behaviour, start: { altitude: 262, north: -3000 } });
+    if (r.crashed) crashes++;
+  }
+  assert.equal(crashes, 3);
+});
+
+test('landing assist also flares the Trainer, and stays out of the way in normal flight', () => {
+  const sim = createSim();
+  const r = flyBeginnerLanding({
+    sim,
+    presets: data.presets,
+    realism: 35,
+    behaviour: 'hands off',
+    start: { altitude: 162, north: -3000, cas: 80 * KT },
+  });
+  assert.equal(r.crashed, false, r.reason);
+  assert.ok(r.touchSink < 2.5, `Trainer touchdown sink ${r.touchSink.toFixed(1)} m/s`);
+  // level cruise and a descent at height: the assist adds nothing to the pilot's stick
+  const { sim: cruise, assists } = setup(35);
+  trimSim(cruise, { altitude: 600, cas: 95 * KT });
+  assists.setSettings({ autoTrim: 0, pitchDamper: 0, alphaLimiter: 0 });
+  const out = assists.apply({ pitch: -0.2, roll: 0, yaw: 0, throttle: 0.3, flaps: 0, brakeLeft: 0, brakeRight: 0, parkingBrake: 0, trim: 0 }, DT);
+  assert.equal(out.pitch, -0.2);
+});
+
+test('presets: the landing assist is on for the easy presets and off for the realistic ones', () => {
+  assert.equal(settingsForRealism(data.presets, 0).assists.landingAssist, 1);
+  assert.equal(settingsForRealism(data.presets, 35).assists.landingAssist, 1);
+  assert.equal(settingsForRealism(data.presets, 75).assists.landingAssist, 0);
+  assert.equal(settingsForRealism(data.presets, 100).assists.landingAssist, 0);
 });
