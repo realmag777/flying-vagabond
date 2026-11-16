@@ -699,7 +699,7 @@ export function createDevPanel(game, root) {
     if (overlayOn) drawGraphs(overlay, 2);
     if (panel.classList.contains('fv-hidden')) return;
     const st = game.stats;
-    perf.textContent = `${st.fps.toFixed(0)} кадр/с · кадр ${st.frameMs.toFixed(1)} мс · физика ${st.physicsMs.toFixed(3)} мс · рендер ${st.renderMs.toFixed(2)} мс · отрисовок ${st.drawCalls} · треугольников ${(st.triangles / 1000).toFixed(0)}к · память ${st.memoryMB ? st.memoryMB.toFixed(0) + ' МБ' : 'н/д'} · разрешение ×${st.pixelRatio.toFixed(2)} · время ×${game.timeScale}`;
+    perf.textContent = `${st.fps.toFixed(0)} кадр/с · кадр ${st.frameMs.toFixed(1)} мс · физика ${st.physicsMs.toFixed(3)} мс · рендер ${st.renderMs.toFixed(2)} мс · видеокарта ${st.gpuMs ? st.gpuMs.toFixed(1) + ' мс' : 'н/д'} · отрисовок ${st.drawCalls} · треугольников ${(st.triangles / 1000).toFixed(0)}к · память ${st.memoryMB ? st.memoryMB.toFixed(0) + ' МБ' : 'н/д'} · разрешение ×${st.pixelRatio.toFixed(2)} · время ×${game.timeScale}`;
     if (current === 'telemetry' && graphCanvas) drawGraphs(graphCanvas, 2);
     if (current === 'controls') pages.controls.refresh();
     if (current === 'flight' && recStatus) {

@@ -402,7 +402,9 @@ export class Game {
     this.clouds.userData.follow(this.camera);
     this.terrainRenderer.update(this.camera);
     const renderStart = performance.now();
+    this._gpuTimerBegin();
     this.renderer.render(this.scene, this.camera);
+    this._gpuTimerEnd();
     const renderMs = performance.now() - renderStart;
 
     this.hud.draw(s, {
@@ -431,6 +433,37 @@ export class Game {
     if (performance.memory) st.memoryMB = performance.memory.usedJSHeapSize / 1048576;
     this._adaptResolution(frameMs, realDt);
     this._emit('frame', s);
+  }
+
+  // GPU time of the frame, measured with a timer query where the browser allows it.
+  _gpuTimerBegin() {
+    if (this._gpuTimer === undefined) {
+      const gl = this.renderer.getContext();
+      const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      this._gpuTimer = ext ? { gl, ext, pending: [], active: null } : null;
+    }
+    const t = this._gpuTimer;
+    if (!t || t.pending.length >= 4) return;
+    t.active = t.gl.createQuery();
+    t.gl.beginQuery(t.ext.TIME_ELAPSED_EXT, t.active);
+  }
+
+  _gpuTimerEnd() {
+    const t = this._gpuTimer;
+    if (!t || !t.active) return;
+    const gl = t.gl;
+    gl.endQuery(t.ext.TIME_ELAPSED_EXT);
+    t.pending.push(t.active);
+    t.active = null;
+    while (t.pending.length && gl.getQueryParameter(t.pending[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = t.pending.shift();
+      if (!gl.getParameter(t.ext.GPU_DISJOINT_EXT)) {
+        const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+        this.stats.gpuMs = this.stats.gpuMs ? this.stats.gpuMs + (ms - this.stats.gpuMs) * 0.05 : ms;
+        if (ms > (this.stats.gpuMaxMs || 0)) this.stats.gpuMaxMs = ms;
+      }
+      gl.deleteQuery(q);
+    }
   }
 
   // Lowers the render resolution when frames get slow and restores it when there is headroom.

@@ -25,6 +25,6 @@ function measure(label, prepare) {
 measure('in flight, turbulence on', (sim) => trimSim(sim, { altitude: 1000, cas: 90 * KT }));
 measure('on the ground, 3 wheels ', (sim) => {
   sim.reset();
-  sim.setState({ north: 0, east: -400, altitude: 1.3, heading: Math.PI / 2, pitch: 0.04, u: 0, v: 0, w: 0, rpm: 700 });
+  sim.setState({ north: 0, east: -400, altitude: sim.world.airfield.elevation + 1.3, heading: Math.PI / 2, pitch: 0.04, u: 0, v: 0, w: 0, rpm: 700 });
   sim.setControls({ parkingBrake: 1 });
 });
