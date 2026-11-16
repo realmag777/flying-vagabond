@@ -254,6 +254,26 @@ try {
 
   mkdirSync('tools/browser/out', { recursive: true });
   await page.screenshot({ path: 'tools/browser/out/flight-test.png' });
+
+  // A page opened in a background tab gets no animation frames for a while: the islands arrive
+  // before the scene is built. All of them must still end up in the world.
+  const late = await context.newPage();
+  const lateErrors = [];
+  late.on('pageerror', (e) => lateErrors.push(e.message));
+  await late.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    const opened = performance.now();
+    // no frames during the first six seconds, as in a tab that is not on screen yet
+    window.requestAnimationFrame = (fn) => {
+      const left = 6000 - (performance.now() - opened);
+      return left > 0 ? setTimeout(() => raf(fn), left) : raf(fn);
+    };
+  });
+  await late.goto(url.replace('?autostart', ''));
+  await late.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
+  report.lateStart = { islands: await late.evaluate(() => window.__fv.game.islands.length), errors: lateErrors };
+  if (report.lateStart.islands !== 9 || lateErrors.length) problems.push('late scene build lost islands: ' + JSON.stringify(report.lateStart));
+  await late.close();
 } catch (error) {
   problems.push(String(error.message || error));
 }
