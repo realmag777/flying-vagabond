@@ -479,3 +479,15 @@ test('cargo is real weight: the loaded aircraft climbs slower', () => {
   assert.ok(loaded < empty * 0.95, `climb ${empty.toFixed(1)} m/s empty, ${loaded.toFixed(1)} m/s with 110 kg`);
   assert.ok(loaded > empty * 0.6, 'but it still flies well');
 });
+
+test('development lever: with "unlockAll" no mission waits for another one', () => {
+  const ms = create();
+  ms.setKit(FULL_KIT);
+  const locked = ms.list().filter((m) => m.status === 'locked').length;
+  assert.ok(locked > 5, `most missions are locked at the start (${locked})`);
+  ms.config.unlockAll = true;
+  assert.equal(ms.list().filter((m) => m.status === 'locked').length, 0);
+  const last = cargo.missions[cargo.missions.length - 1];
+  assert.equal(ms.select(last.id), true, 'any mission can be taken');
+  ms.config.unlockAll = false;
+});

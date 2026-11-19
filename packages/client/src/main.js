@@ -17,6 +17,7 @@ import realistic from '../../../data/presets/realistic.json';
 import hardcore from '../../../data/presets/hardcore.json';
 import { Game } from './game.js';
 import { createOverlays } from './ui/overlays.js';
+import { createMenu } from './ui/menu.js';
 import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
@@ -50,10 +51,47 @@ ui.onContinue = () => {
   ui.onStart();
   ui.onLoad();
 };
-ui.onSelectMission = (id) => {
-  if (game.selectMission(id)) ui.toast('Рейс выбран: ' + game.missions.mission().title, 'info');
+// The game menu: map, missions, hangar, weapons. While it is open the game stands still.
+let pausedBefore = false;
+// an action may restart the flight (a new craft), which lifts the pause: put it back while the menu is open
+const held = (action) => (id) => {
+  const problem = action(id);
+  game.paused = true;
+  return problem;
 };
-ui.setJournalSource(() => ({ coins: game.missions.coins, list: game.missions.list() }));
+ui.menu = createMenu(
+  document.getElementById('ui'),
+  () => {
+    const s = game.sim.getState();
+    return {
+      coins: game.missions.coins,
+      list: game.missions.list(),
+      missions: game.missions.missions,
+      islands: game.map.islands,
+      towns: game.map.towns,
+      diveSites: world.diveSites || [],
+      me: { north: s.position.north, east: s.position.east, heading: s.heading },
+      craft: game.hangar.list(),
+      locked: game.hangarLocked(),
+      weapons: game.hangar.weaponList(),
+    };
+  },
+  {
+    selectMission: held((id) => (game.selectMission(id) ? '' : 'это задание сейчас недоступно')),
+    buyAircraft: held((id) => game.buyAircraft(id)),
+    chooseAircraft: held((id) => game.chooseAircraft(id)),
+    buyUpgrade: held((id) => game.buyUpgrade(id)),
+    buyWeapon: held((id) => game.buyWeapon(id)),
+    mountWeapon: held((id) => game.mountWeapon(id)),
+    onOpen: () => {
+      pausedBefore = game.paused;
+      game.paused = true;
+    },
+    onClose: () => {
+      game.paused = pausedBefore;
+    },
+  },
+);
 // A saved game can be continued once every island is there (it may stand on any of them).
 const worldBuilt = () => {
   game.worldReady = true;
@@ -62,17 +100,6 @@ const worldBuilt = () => {
   if (latest && !game.started) ui.offerContinue(game.describeSave(latest.save));
 };
 ui.onAircraft = (id) => game.setAircraft(id);
-// the hangar: every action answers with '' or the reason of the refusal
-const hangarDo = (problem, ok) => {
-  ui.toast(problem ? 'Не вышло: ' + problem : ok, problem ? 'warn' : 'good');
-  ui.refreshHangar();
-};
-ui.onBuyAircraft = (id) => hangarDo(game.buyAircraft(id), 'Куплено. Теперь можно выбрать этот аппарат.');
-ui.onChooseAircraft = (id) => hangarDo(game.chooseAircraft(id), 'Аппарат выбран. Ты на ближайшем аэродроме.');
-ui.onBuyUpgrade = (id) => hangarDo(game.buyUpgrade(id), 'Улучшение установлено.');
-ui.onBuyWeapon = (id) => hangarDo(game.buyWeapon(id), 'Куплено и установлено. Огонь — Q.');
-ui.onMountWeapon = (id) => hangarDo(game.mountWeapon(id), 'Установлено.');
-ui.setHangarSource(() => ({ coins: game.missions.coins, list: game.hangar.list(), locked: game.hangarLocked(), weapons: game.hangar.weaponList() }));
 
 // The islands are generated in a worker so the page stays responsive. The home island comes first:
 // as soon as it is there the game is ready, the rest of the archipelago appears as it is built.

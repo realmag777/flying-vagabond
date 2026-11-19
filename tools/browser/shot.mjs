@@ -154,6 +154,89 @@ if (scenario === 'missions') {
   await shot('mission-journal');
   await page.keyboard.press('KeyJ');
 }
+if (scenario === 'menu') {
+  // the game menu: every tab, a mission picked on the map and taken, the windows of the game
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
+  const result = {};
+  await page.keyboard.press('KeyJ');
+  await page.waitForTimeout(400);
+  await shot('menu-map');
+  result.pausedWhileOpen = await page.evaluate(() => window.__fv.game.paused);
+  // click the first mission mark that is not the active one, then take the mission
+  const marks = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return g.missions.list().filter((m) => m.status === 'open').length;
+  });
+  result.openMissions = marks;
+  const canvas = await page.$('.gm-map');
+  const box = await canvas.boundingBox();
+  // look for a clickable mark by moving over the map
+  let found = null;
+  for (let y = 10; y < box.height && !found; y += 12) {
+    for (let x = 10; x < box.width && !found; x += 12) {
+      await page.mouse.move(box.x + x, box.y + y);
+      if ((await page.evaluate(() => document.querySelector('.gm-map').style.cursor)) === 'pointer') found = { x, y };
+    }
+  }
+  result.markFound = !!found;
+  if (found) {
+    await page.mouse.click(box.x + found.x, box.y + found.y);
+    await page.waitForTimeout(200);
+    result.sideTitle = await page.evaluate(() => document.querySelector('.gm-side .gm-card-title')?.textContent);
+    const button = await page.$('.gm-side .gm-btn');
+    if (button) {
+      await button.click();
+      await page.waitForTimeout(200);
+      result.note = await page.evaluate(() => document.querySelector('.gm-side .gm-note')?.textContent);
+      result.tracked = await page.evaluate(() => window.__fv.game.missions.mission()?.title);
+    }
+    await shot('menu-map-picked');
+  }
+  // take a mission from the list beside the map, then look closer with the wheel
+  await page.click('.gm-row:nth-child(2)');
+  await page.waitForTimeout(150);
+  result.rowTitle = await page.evaluate(() => document.querySelector('.gm-side .gm-card-title')?.textContent);
+  await page.click('.gm-side .gm-card .gm-btn');
+  await page.waitForTimeout(150);
+  result.note = await page.evaluate(() => document.querySelector('.gm-side .gm-note')?.textContent);
+  result.tracked = await page.evaluate(() => window.__fv.game.missions.mission()?.title);
+  result.stillPaused = await page.evaluate(() => window.__fv.game.paused);
+  await shot('menu-map-taken');
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.52);
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -100);
+  await page.waitForTimeout(200);
+  await shot('menu-map-zoom');
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  await shot('menu-map-moved');
+  for (const tab of ['missions', 'hangar', 'weapons']) {
+    await page.evaluate((t) => window.__fv.game.ui.menu.open(t), tab);
+    await page.waitForTimeout(300);
+    await shot('menu-' + tab);
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  result.closed = await page.evaluate(() => !window.__fv.game.ui.menu.isOpen());
+  result.pausedAfter = await page.evaluate(() => window.__fv.game.paused);
+  // G opens the hangar, G again closes it; J from the hangar goes to the map
+  await page.keyboard.press('KeyG');
+  await page.waitForTimeout(150);
+  result.gOpens = await page.evaluate(() => document.querySelector('.gm-tab-on')?.textContent);
+  await page.keyboard.press('KeyJ');
+  await page.waitForTimeout(150);
+  result.jSwitches = await page.evaluate(() => document.querySelector('.gm-tab-on')?.textContent);
+  await page.keyboard.press('KeyJ');
+  await page.waitForTimeout(150);
+  result.jCloses = await page.evaluate(() => !window.__fv.game.ui.menu.isOpen());
+  await page.keyboard.press('KeyH');
+  await page.waitForTimeout(200);
+  await shot('window-help');
+  await page.keyboard.press('KeyH');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));
@@ -171,8 +254,7 @@ if (scenario === 'hangar') {
     return out;
   });
   console.log(JSON.stringify(steps));
-  await page.keyboard.press('KeyG');
-  await page.keyboard.press('KeyG');
+  await page.evaluate(() => window.__fv.game.ui.menu.refresh());
   await page.waitForTimeout(600);
   await shot('hangar-after');
   await page.keyboard.press('KeyG');
@@ -511,12 +593,10 @@ if (scenario === 'pirates') {
   });
   await page.waitForTimeout(2600);
   await shot('pirate-pack');
-  await page.keyboard.press('KeyG');
+  await page.evaluate(() => window.__fv.game.ui.menu.open('weapons'));
   await page.waitForTimeout(300);
-  await page.evaluate(() => document.querySelector('.fv-journal:not(.fv-hidden) .fv-card').scrollTo(0, 99999));
-  await page.waitForTimeout(200);
   await shot('hangar-weapons');
-  await page.keyboard.press('KeyG');
+  await page.keyboard.press('Escape');
   console.log(JSON.stringify(result));
 }
 if (scenario === 'dive') {

@@ -28,6 +28,7 @@ export const DEFAULT_MISSION_CONFIG = {
   loadSeconds: 9,
   unloadSeconds: 7,
   rewardFactor: 1, // multiplier of every reward
+  unlockAll: false, // development: every mission is open, whatever it requires
   repeatRewardFactor: 0.5, // reward for flying a completed mission again
   crashPenalty: 0, // coins lost in a crash with cargo on board
   gateRadius: 45, // a gate of a ring course counts within this distance of its centre, m
@@ -207,6 +208,7 @@ export class MissionSystem {
   }
 
   unlocked(m) {
+    if (this.config.unlockAll) return true;
     for (const r of m.requires) if (!this.done[r]) return false;
     return true;
   }

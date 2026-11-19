@@ -159,6 +159,7 @@ export class Hangar {
         affordable: this.wallet.coins >= item.price,
         kit,
         tags: item.tags || [],
+        topSpeedKmh: item.topSpeedKmh || 0, // measured: tools/aircraft/top-speed.mjs
         upgrades: this.upgradesFor(item.id).map((u) => ({
           id: u.id,
           name: u.name,

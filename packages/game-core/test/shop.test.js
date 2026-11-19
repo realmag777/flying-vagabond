@@ -152,3 +152,8 @@ test('missions follow what the craft can do: too heavy cargo needs a bigger hold
   assert.equal(ms.list().find((m) => m.id === 'fish-home').missing, 'floats');
   assert.equal(ms.list().find((m) => m.id === 'mail-dunes').missing, '');
 });
+
+test('every craft of the shop has a measured top speed for the hangar screen', () => {
+  const shopDef = readJson('data/shop.json');
+  for (const item of shopDef.aircraft) assert.ok(item.topSpeedKmh > 20 && item.topSpeedKmh < 1500, `${item.id}: ${item.topSpeedKmh} km/h`);
+});

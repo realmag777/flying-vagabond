@@ -295,6 +295,7 @@ export class Game {
     for (const w of this.hangar.guns) this.hangar.weapons[w.id] = true;
     if (!this.hangar.weapon && this.hangar.guns.length) this.hangar.weapon = this.hangar.guns[0].id;
     if (this.missions.coins < dev.coins) this.missions.coins = dev.coins;
+    this.missions.config.unlockAll = true;
   }
 
   // Whether the craft may be changed now: '' or the reason why not.
@@ -928,7 +929,7 @@ export class Game {
       const name = this.data.aircraftList.find((a) => a.id === e.card.aircraft)?.name || e.card.aircraft;
       this.ui.toast(`Карточка: «${name}» твой на ${e.card.minutes} минут. Выбери его в ангаре — G.`, 'good');
     }
-    if (e.unlocked.length) this.ui.toast('Открыты задания: ' + e.unlocked.join(', ') + '. Журнал — J.', 'info');
+    if (e.unlocked.length) this.ui.toast('Открыты задания: ' + e.unlocked.join(', ') + '. Карта заданий — J.', 'info');
     this.saveGame('auto');
   }
 
@@ -994,8 +995,11 @@ export class Game {
 
   _handleKeys() {
     const sim = this.sim;
+    const menuOpen = this.ui.menuOpen?.();
     for (const code of this.input.takePressed()) {
       this.audio.start();
+      // while the game menu is open only its own keys work
+      if (menuOpen && code !== 'KeyJ' && code !== 'KeyG') continue;
       switch (code) {
         case 'KeyF':
           this.input.flaps = Math.min(sim.ac.flapsDeg.length - 1, this.input.flaps + 1);

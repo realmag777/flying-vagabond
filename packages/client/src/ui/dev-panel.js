@@ -459,6 +459,11 @@ export function createDevPanel(game, root) {
         () => cfg.unloadSeconds,
         (v) => (cfg.unloadSeconds = v),
       ),
+      checkbox(
+        'Все задания открыты (без цепочек)',
+        () => !!cfg.unlockAll,
+        (v) => (cfg.unlockAll = v),
+      ),
       slider(
         'Множитель наград',
         0.1,
@@ -498,7 +503,7 @@ export function createDevPanel(game, root) {
         const point = ms.target();
         if (point) game.placeAt(point);
       }),
-      button('Журнал (J)', () => game.ui.toggleJournal()),
+      button('Карта заданий (J)', () => game.ui.toggleJournal()),
       button('Ангар (G)', () => game.ui.toggleHangar()),
       button('Выдать все аппараты', () => {
         for (const a of game.data.aircraftList) if (!game.hangar.owns(a.id)) game.hangar.owned[a.id] = { levels: {} };
