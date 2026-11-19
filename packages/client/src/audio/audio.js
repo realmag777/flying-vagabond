@@ -74,6 +74,7 @@ export class GameAudio {
     this.propWash = noiseVoice('bandpass', 180, 1.0);
     this.rumble = noiseVoice('lowpass', 90, 0.7);
     this.squeal = noiseVoice('bandpass', 1900, 9);
+    this.scrape = noiseVoice('bandpass', 2300, 1.6); // the blade of the quarry truck in a heap of ore
 
     // --- stall horn: a reedy tone ---
     this.horn = ctx.createOscillator();
@@ -100,6 +101,11 @@ export class GameAudio {
 
   resume() {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
+  // The blade of the quarry truck scraping ore: level 0..1.
+  setScrape(level) {
+    if (this.ctx) this.scrape.gain.gain.setTargetAtTime(level * 0.16, this.ctx.currentTime, 0.08);
   }
 
   // Two or three rising notes: cargo on board (short) or cargo delivered (longer).

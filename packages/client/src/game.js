@@ -2,7 +2,18 @@
 // frame loop. Physics advances in fixed steps; the picture is interpolated between two physics states.
 
 import * as THREE from 'three';
-import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
+import {
+  FlightSim,
+  Assists,
+  settingsForRealism,
+  makeSurfaceTable,
+  trimSim,
+  DT,
+  KT,
+  SURFACE_GRASS,
+  SURFACE_ASPHALT,
+  SURFACE_WATER,
+} from '../../flight-core/src/index.js';
 import {
   Combat,
   MissionSystem,
@@ -39,11 +50,12 @@ import { globals, setSun } from './render/common.js';
 import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
 import { Hud } from './ui/hud.js';
 import { GameAudio } from './audio/audio.js';
+import { Soundtrack } from './audio/soundtrack.js';
 
 const MAX_STEPS_PER_FRAME = 16;
 const SAVE_SLOTS = ['quick', 'auto'];
 const SAVE_KEY = (slot) => 'fv.save.' + slot;
-const TRUCK_KEYS = new Set(['KeyJ', 'KeyG', 'KeyO', 'KeyI', 'KeyH', 'KeyP', 'KeyK', 'F2']);
+const TRUCK_KEYS = new Set(['KeyJ', 'KeyG', 'KeyO', 'KeyI', 'KeyH', 'KeyP', 'KeyK', 'KeyZ', 'F2']);
 
 const CRASH_TEXT = {
   hard_landing: 'Слишком жёсткая посадка',
@@ -89,6 +101,8 @@ export class Game {
     this.input = new Input(canvas, this.inputSettings);
     this.hud = new Hud(hudCanvas);
     this.audio = new GameAudio();
+    this.soundtrack = new Soundtrack(this.audio, data.audio || {});
+    this._sound = {};
     setSun(38, 135);
 
     this.position = new THREE.Vector3();
@@ -1282,6 +1296,7 @@ export class Game {
   start() {
     this.started = true;
     this.audio.start();
+    this.soundtrack.start();
     if (!this.frameId && !document.hidden) this.frameId = requestAnimationFrame((t) => this._frame(t));
   }
 
@@ -1294,6 +1309,7 @@ export class Game {
     const menuOpen = this.ui.menuOpen?.();
     for (const code of this.input.takePressed()) {
       this.audio.start();
+      this.soundtrack.start();
       // while the game menu is open only its own keys work
       if (menuOpen && code !== 'KeyJ' && code !== 'KeyG' && code !== 'KeyO' && code !== 'KeyI') continue;
       // in the truck only the menus, the help and the pause work; E or Enter gets out
@@ -1350,6 +1366,10 @@ export class Game {
           break;
         case 'KeyG':
           this.ui.toggleHangar?.();
+          break;
+        case 'KeyZ':
+          this.soundtrack.enabled = !this.soundtrack.enabled;
+          this.ui.toast(this.soundtrack.enabled ? 'Музыка и звуки природы включены.' : 'Музыка и звуки природы выключены.', 'info');
           break;
         case 'KeyO':
           this.ui.menu?.toggle('market');
@@ -1542,7 +1562,35 @@ export class Game {
         depth: sim.ac.hull ? Math.max(0, waveHeight(s.position.north, s.position.east, sim.t) - s.position.altitude) : -1,
         rpmMax: sim.ac.json.engine.rpmMax,
       });
-    this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);
+    if (this.driving) {
+      // in the truck its own motor is heard instead of the aircraft: a slow diesel, the rumble of the wheels, the blade
+      const speed = Math.abs(this.truck.speed);
+      const heard =
+        this._truckSound ||
+        (this._truckSound = { controls: { throttle: 0 }, crashed: false, stallWarning: false, verticalSpeed: 0, onGround: true, wheelsOnGround: 6 });
+      heard.rpm = 650 + speed * 170;
+      heard.controls.throttle = Math.min(1, speed / 6);
+      heard.tas = speed;
+      heard.groundSpeed = this.paused ? 0 : speed * 3;
+      this.audio.update(heard, true, false);
+      this.audio.setScrape(!this.paused && this._mine.heap >= 0 && this._mine.dug > 0 ? 0.5 + Math.min(0.5, speed / 4) : 0);
+    } else {
+      this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);
+      this.audio.setScrape(0);
+    }
+    // music by the situation, birds and surf by the place
+    const sound = this._sound;
+    const racing = this.missions.mission();
+    sound.started = this.started;
+    sound.danger = this.combat.pirates.length > 0;
+    sound.racing = !!racing && racing.kind === 'course' && this.missions.phase === 'course';
+    sound.agl = this.driving ? 0 : Math.max(0, s.agl);
+    sound.overLand = this._surf.type !== SURFACE_WATER;
+    sound.green = this._surf.type === SURFACE_GRASS || this._surf.type === SURFACE_ASPHALT;
+    sound.nearWater = this._surf.type === SURFACE_WATER;
+    sound.underwater = under;
+    sound.air = globals.uAir.value;
+    this.soundtrack.update(sound, realDt);
 
     // ----- statistics and dynamic resolution -----
     const st = this.stats;

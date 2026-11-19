@@ -576,3 +576,39 @@ test('the sea floor: deep in the open sea, rising with the ground near an island
     }
   }
 });
+
+test('the soundtrack picks the music by the situation and the sounds of nature by the place', async () => {
+  const { pickSound, DEFAULT_SOUNDTRACK_CONFIG: cfg } = await import('../src/audio/soundtrack.js');
+  const base = { started: true, danger: false, racing: false, agl: 20, overLand: true, green: true, nearWater: false, underwater: false, air: 1 };
+  assert.equal(pickSound({ ...base, started: false }).mood, null, 'no music before the game starts');
+  assert.equal(pickSound(base).mood, 'calm');
+  assert.equal(pickSound({ ...base, racing: true }).mood, 'race');
+  assert.equal(pickSound({ ...base, racing: true, danger: true }).mood, 'danger', 'pirates beat everything');
+  // birds: near the ground on a green island, not high up, not on the Moon, not on snow
+  assert.ok(pickSound(base).birds > 0.9);
+  assert.equal(pickSound({ ...base, agl: cfg.birdsHeight * 1.2 }).birds, 0);
+  assert.equal(pickSound({ ...base, green: false }).birds, 0);
+  assert.equal(pickSound({ ...base, air: 0.05 }).birds, 0, 'no birds where there is no air');
+  assert.ok(pickSound({ ...base, air: 0.85 }).birds > 0.5, 'a floating island still has birds');
+  // surf: low over the water; under water everything is muffled and silent above
+  const sea = { ...base, overLand: false, green: false, nearWater: true };
+  assert.ok(pickSound(sea).surf > 0.9);
+  assert.equal(pickSound(sea).birds, 0);
+  assert.equal(pickSound({ ...sea, agl: 300 }).surf, 0);
+  const dived = pickSound({ ...sea, underwater: true });
+  assert.equal(dived.surf, 0);
+  assert.equal(dived.muffled, true);
+});
+
+test('every piece of music and every sound of the audio file is in the library', async () => {
+  const { existsSync, statSync } = await import('node:fs');
+  const audio = JSON.parse((await import('node:fs')).readFileSync('data/audio.json', 'utf8'));
+  const files = [...Object.values(audio.music), ...Object.values(audio.ambience)].map((e) => e.file);
+  assert.ok(files.length >= 4);
+  for (const file of files) {
+    const path = 'assets/audio/library/' + file;
+    assert.ok(existsSync(path), file + ' is in the library');
+    assert.ok(statSync(path).size > 50000, file + ' is not empty');
+  }
+  for (const mood of ['calm', 'danger', 'race']) assert.ok(audio.music[mood], 'there is music for "' + mood + '"');
+});

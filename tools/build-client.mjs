@@ -3,7 +3,7 @@
 //   node tools/build-client.mjs --dev    readable build with source maps
 import { build } from 'esbuild';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,10 +27,15 @@ export async function buildClient({ dev = false } = {}) {
   });
   copyFileSync(join(client, 'index.html'), join(dist, 'index.html'));
   copyFileSync(join(client, 'style.css'), join(dist, 'style.css'));
+  // music and sounds: the library of the project, copied as it is
+  const library = join(root, 'assets', 'audio', 'library');
+  mkdirSync(join(dist, 'audio'), { recursive: true });
+  if (existsSync(library))
+    for (const name of readdirSync(library)) if (name.endsWith('.mp3')) copyFileSync(join(library, name), join(dist, 'audio', name));
   const sizes = {};
   let total = { raw: 0, gzip: 0, brotli: 0 };
   for (const name of readdirSync(dist)) {
-    if (name.endsWith('.map') || name === 'sizes.json') continue;
+    if (name.endsWith('.map') || name === 'sizes.json' || statSync(join(dist, name)).isDirectory()) continue;
     const bytes = readFileSync(join(dist, name));
     const row = {
       raw: bytes.length,

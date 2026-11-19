@@ -1,0 +1,21 @@
+{
+  "id": "audio",
+  "notes": "Music by the situation and the sounds of nature. Files are ordered once with tools/audio/eleven.mjs and live in assets/audio/library (see CATALOG.md there). A file that is missing is simply not played.",
+  "config": {
+    "musicVolume": 0.42,
+    "ambienceVolume": 0.5,
+    "fadeSeconds": 2.5,
+    "loopFadeSeconds": 3,
+    "dangerHoldSeconds": 6,
+    "birdsHeight": 180,
+    "surfHeight": 90
+  },
+  "music": {
+    "calm": { "file": "flight-calm.mp3", "volume": 1 },
+    "danger": { "file": "pirates.mp3", "volume": 1 },
+    "race": { "file": "race.mp3", "volume": 0.9 }
+  },
+  "ambience": {
+    "birds": { "file": "birds.mp3", "volume": 1.6 }
+  }
+}

@@ -918,6 +918,95 @@ export function createDevPanel(game, root) {
     game.sim.setWind(-weather.windSpeed * Math.cos(a), -weather.windSpeed * Math.sin(a));
     game.clouds.material.uniforms.uWind.value.set(-(6 + weather.windSpeed) * Math.sin(a), -(6 + weather.windSpeed) * Math.cos(a));
   };
+  // ---------- sound: volumes, music by the situation ----------
+  addPage('sound', 'Звук', (page) => {
+    const track = game.soundtrack;
+    const cfg = track.config;
+    const status = el('p', { class: 'fv-dev-hint' });
+    const rows = [
+      slider(
+        'Общая громкость',
+        0,
+        1,
+        0.05,
+        () => game.audio.volume,
+        (v) => game.audio.setVolume(v),
+      ),
+      slider(
+        'Музыка',
+        0,
+        1,
+        0.02,
+        () => cfg.musicVolume,
+        (v) => (cfg.musicVolume = v),
+      ),
+      slider(
+        'Природа: птицы, прибой',
+        0,
+        1,
+        0.02,
+        () => cfg.ambienceVolume,
+        (v) => (cfg.ambienceVolume = v),
+      ),
+      slider(
+        'Переход между мелодиями, с',
+        0.2,
+        8,
+        0.1,
+        () => cfg.fadeSeconds,
+        (v) => (cfg.fadeSeconds = v),
+      ),
+      slider(
+        'Тревожная музыка после ухода пиратов, с',
+        0,
+        30,
+        1,
+        () => cfg.dangerHoldSeconds,
+        (v) => (cfg.dangerHoldSeconds = v),
+      ),
+      slider(
+        'Птиц слышно до высоты, м',
+        20,
+        600,
+        10,
+        () => cfg.birdsHeight,
+        (v) => (cfg.birdsHeight = v),
+      ),
+      slider(
+        'Прибой слышно до высоты, м',
+        20,
+        400,
+        10,
+        () => cfg.surfHeight,
+        (v) => (cfg.surfHeight = v),
+      ),
+      checkbox(
+        'Музыка и природа включены (клавиша Z)',
+        () => track.enabled,
+        (v) => (track.enabled = v),
+      ),
+    ];
+    const bar = el('div', { class: 'fv-bar' });
+    const force = (label, mood) => button(label, () => (track.forced = mood));
+    bar.append(
+      force('По обстановке', undefined),
+      force('Спокойная', 'calm'),
+      force('Пираты', 'danger'),
+      force('Гонка', 'race'),
+      force('Тишина', null),
+    );
+    page.append(section('Громкость'), ...rows, section('Какую музыку играть'), bar, status);
+    const MOOD = { calm: 'спокойная', danger: 'пираты', race: 'гонка' };
+    return () => {
+      for (const row of rows) row.sync();
+      status.textContent =
+        `Сейчас: ${track.mood ? MOOD[track.mood] : 'тишина'}` +
+        (track.forced !== undefined ? ' (выбрано вручную)' : '') +
+        ` · загружено: ${track.loaded.join(', ') || 'ничего'}` +
+        (track.missing.length ? ` · нет файлов: ${track.missing.join(', ')}` : '');
+    };
+  });
+
   addPage('weather', 'Погода', (page) => {
     page.append(
       slider(

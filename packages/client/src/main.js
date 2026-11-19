@@ -12,6 +12,7 @@ import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
 import shop from '../../../data/shop.json';
 import economy from '../../../data/economy.json';
+import audio from '../../../data/audio.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -34,6 +35,7 @@ const data = {
   missions,
   shop,
   economy,
+  audio,
   presets: [arcade, easy, realistic, hardcore],
 };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });

@@ -18,7 +18,7 @@ const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.FV_CHROME || undefined,
   channel: process.env.FV_CHROME ? undefined : 'msedge',
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info'],
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'],
 });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 const errors = [];
@@ -415,6 +415,77 @@ if (scenario === 'quarry') {
   }, id);
   await page.keyboard.press('Escape');
   console.log(JSON.stringify(result));
+}
+if (scenario === 'sound') {
+  // music and nature: the files are there and are not silent, the mood follows the situation
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.keyboard.press('KeyC'); // a key press starts the sound
+  await page.waitForFunction(() => window.__fv.game.soundtrack.loaded.length + window.__fv.game.soundtrack.missing.length >= 4, null, {
+    timeout: 60000,
+  });
+  const result = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const t = g.soundtrack;
+    const files = {};
+    for (const [file, buffer] of Object.entries(t.buffers)) {
+      if (!buffer) continue;
+      const data = buffer.getChannelData(0);
+      const rms = (from, to) => {
+        let sum = 0;
+        for (let i = from; i < to; i++) sum += data[i] * data[i];
+        return Math.sqrt(sum / (to - from));
+      };
+      let peak = 0;
+      for (let i = 0; i < data.length; i += 7) peak = Math.max(peak, Math.abs(data[i]));
+      const second = buffer.sampleRate;
+      files[file] = {
+        seconds: +buffer.duration.toFixed(1),
+        channels: buffer.numberOfChannels,
+        loudness: +rms(0, data.length).toFixed(3),
+        firstSecond: +rms(0, second).toFixed(3),
+        lastSecond: +rms(data.length - second, data.length).toFixed(3),
+        peak: +peak.toFixed(2),
+      };
+    }
+    return { context: g.audio.ctx.state, loaded: t.loaded, missing: t.missing, files };
+  });
+  const mood = () => page.evaluate(() => window.__fv.game.soundtrack.mood);
+  const gains = () =>
+    page.evaluate(() => {
+      const t = window.__fv.game.soundtrack;
+      return { birds: +t.birds.gain.value.toFixed(2), surf: +t.surf.gain.value.toFixed(2), filter: Math.round(t.filter.frequency.value) };
+    });
+  await page.waitForTimeout(2500);
+  result.onTheGround = { mood: await mood(), ...(await gains()) };
+  // pirates: the tense music, and it stays for a while after they are gone
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('cruise');
+    const s = g.sim.getState();
+    g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, 2, 400);
+  });
+  await page.waitForTimeout(1500);
+  result.withPirates = { mood: await mood(), ...(await gains()) };
+  await page.evaluate(() => (window.__fv.game.combat.pirates.length = 0));
+  await page.waitForTimeout(1500);
+  result.justAfter = await mood();
+  await page.evaluate(() => (window.__fv.game.soundtrack._dangerLeft = 0));
+  await page.waitForTimeout(600);
+  result.later = await mood();
+  // low over the sea: surf, no birds
+  await page.evaluate(() => window.__fv.game.reset('water'));
+  await page.waitForTimeout(3500);
+  result.onTheWater = { mood: await mood(), ...(await gains()) };
+  // Z switches everything off
+  await page.keyboard.press('KeyZ');
+  await page.waitForTimeout(400);
+  result.switchedOff = await mood();
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.press('F2');
+  await page.click('#fv-tab-sound');
+  await page.waitForTimeout(600);
+  await shot('panel-sound');
+  console.log(JSON.stringify(result, null, 1));
 }
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
