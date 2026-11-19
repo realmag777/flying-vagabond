@@ -29,7 +29,8 @@ function getTreeGeometry() {
 
 // Trees of one island: one low-poly tree drawn many times, tinted for the landscape. Grouped into
 // square cells so that whole groups outside the view are skipped.
-export function createTrees(treeData, island) {
+// clearings: [{ north, east, radius }] in island coordinates - no trees there (settlements).
+export function createTrees(treeData, island, clearings = []) {
   const geometry = getTreeGeometry();
   const tint = (VEGETATION[island.type] || VEGETATION.green).tint;
   const material = createLitMaterial({ tint });
@@ -38,6 +39,7 @@ export function createTrees(treeData, island) {
   const count = treeData.length / 5;
   const cellSize = 1400;
   for (let i = 0; i < count; i++) {
+    if (clearings.some((c) => Math.hypot(treeData[i * 5] - c.north, treeData[i * 5 + 1] - c.east) < c.radius)) continue;
     const key = Math.floor(treeData[i * 5 + 1] / cellSize) + '_' + Math.floor(treeData[i * 5] / cellSize);
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(i);

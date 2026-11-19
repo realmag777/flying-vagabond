@@ -335,6 +335,34 @@ if (scenario === 'kinds') {
   }));
   console.log(JSON.stringify(result));
 }
+if (scenario === 'towns') {
+  // every settlement seen from a hovering helicopter
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.evaluate(() => window.__fv.game.setAircraft('dragonfly', { grant: true }));
+  const towns = await page.evaluate(() => window.__fv.game.settlements.map((s, i) => ({ i, name: s.name, houses: s.buildings })));
+  console.log(JSON.stringify(towns));
+  for (const town of towns) {
+    await page.evaluate((i) => {
+      const g = window.__fv.game;
+      const s = g.settlements[i];
+      const north = -s.centre.z - 190;
+      const east = s.centre.x - 60;
+      const ground = g.world.heightAt(north + 190, east + 60, 5000);
+      g.sim.setState({ north, east, altitude: ground + 75, heading: 0.3, pitch: 0, roll: 0, u: 0, v: 0, w: 0, rpm: 400 });
+      g.sim.setControls({ throttle: 0.56 });
+      g.sim.snapControls();
+      g.input.setLevers({ throttle: 0.5, flaps: 0, parkingBrake: 0, trim: 0 });
+      g.assists.reset();
+      g.rig.setMode('orbit');
+      g.rig.orbitDistance = 46;
+      g.rig.orbitPitch = 0.42;
+      g.rig.orbitYaw = 0.3;
+      g.rig.chaseInitialised = false;
+    }, town.i);
+    await page.waitForTimeout(1300);
+    await shot('town-' + town.i);
+  }
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

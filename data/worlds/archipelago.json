@@ -1,7 +1,7 @@
 {
   "id": "archipelago",
   "name": "Архипелаг",
-  "notes": "World frame: metres north / east of the home runway. Airfield positions are given relative to the centre of their island. For floating islands `altitude` is the height of the island base above the sea and airfield elevations are measured from that base.",
+  "notes": "World frame: metres north / east of the home runway. Airfield positions are given relative to the centre of their island. For floating islands `altitude` is the height of the island base above the sea and airfield elevations are measured from that base. Settlements: `settlements` of an island - a wished centre (island coordinates), a style, a radius and a number of houses; the generator (packages/client/src/world/settlement-gen.js) finds the flattest dry place near the centre and lays out streets and houses.",
   "islands": [
     {
       "id": "home",
@@ -16,11 +16,46 @@
           "id": "home",
           "name": "Домашний",
           "elevation": 12,
-          "runway": { "north": 0, "east": 0, "headingDeg": 90, "length": 1000, "width": 30, "surface": "asphalt" },
+          "runway": {
+            "north": 0,
+            "east": 0,
+            "headingDeg": 90,
+            "length": 1000,
+            "width": 30,
+            "surface": "asphalt"
+          },
           "pavedAreas": [
-            { "name": "taxiway", "north": -55, "east": -190, "headingDeg": 0, "length": 80, "width": 15, "surface": "asphalt" },
-            { "name": "apron", "north": -130, "east": -210, "headingDeg": 90, "length": 220, "width": 70, "surface": "asphalt" }
+            {
+              "name": "taxiway",
+              "north": -55,
+              "east": -190,
+              "headingDeg": 0,
+              "length": 80,
+              "width": 15,
+              "surface": "asphalt"
+            },
+            {
+              "name": "apron",
+              "north": -130,
+              "east": -210,
+              "headingDeg": 90,
+              "length": 220,
+              "width": 70,
+              "surface": "asphalt"
+            }
           ]
+        }
+      ],
+      "settlements": [
+        {
+          "id": "haven",
+          "name": "Тихая Гавань",
+          "style": "coast",
+          "north": -1640,
+          "east": 940,
+          "radius": 300,
+          "houses": 60,
+          "seed": 11
         }
       ]
     },
@@ -37,8 +72,37 @@
           "id": "dunes",
           "name": "Дюны",
           "elevation": 9,
-          "runway": { "north": -400, "east": -300, "headingDeg": 20, "length": 1400, "width": 35, "surface": "asphalt" },
-          "pavedAreas": [{ "name": "apron", "north": -400, "east": -420, "headingDeg": 20, "length": 160, "width": 60, "surface": "asphalt" }]
+          "runway": {
+            "north": -400,
+            "east": -300,
+            "headingDeg": 20,
+            "length": 1400,
+            "width": 35,
+            "surface": "asphalt"
+          },
+          "pavedAreas": [
+            {
+              "name": "apron",
+              "north": -400,
+              "east": -420,
+              "headingDeg": 20,
+              "length": 160,
+              "width": 60,
+              "surface": "asphalt"
+            }
+          ]
+        }
+      ],
+      "settlements": [
+        {
+          "id": "alkantara",
+          "name": "Аль-Кантара",
+          "style": "oasis",
+          "north": 660,
+          "east": -1144,
+          "radius": 260,
+          "houses": 60,
+          "seed": 12
         }
       ]
     },
@@ -55,7 +119,26 @@
           "id": "ember",
           "name": "Уголёк",
           "elevation": 14,
-          "runway": { "north": 900, "east": -900, "headingDeg": 130, "length": 520, "width": 22, "surface": "asphalt" }
+          "runway": {
+            "north": 900,
+            "east": -900,
+            "headingDeg": 130,
+            "length": 520,
+            "width": 22,
+            "surface": "asphalt"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "slag",
+          "name": "Шлак",
+          "style": "mining",
+          "north": 600,
+          "east": -480,
+          "radius": 240,
+          "houses": 34,
+          "seed": 14
         }
       ]
     },
@@ -72,7 +155,26 @@
           "id": "frost",
           "name": "Иней",
           "elevation": 18,
-          "runway": { "north": -700, "east": 500, "headingDeg": 60, "length": 800, "width": 30, "surface": "snow" }
+          "runway": {
+            "north": -700,
+            "east": 500,
+            "headingDeg": 60,
+            "length": 800,
+            "width": 30,
+            "surface": "snow"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "nordvik",
+          "name": "Нордвик",
+          "style": "nordic",
+          "north": -350,
+          "east": 1150,
+          "radius": 240,
+          "houses": 26,
+          "seed": 13
         }
       ]
     },
@@ -89,7 +191,27 @@
           "id": "lagoon",
           "name": "Лагуна",
           "elevation": 3.5,
-          "runway": { "north": 1382, "east": 0, "headingDeg": 90, "length": 600, "width": 22, "surface": "grass" }
+          "runway": {
+            "north": 1382,
+            "east": 0,
+            "headingDeg": 90,
+            "length": 600,
+            "width": 22,
+            "surface": "grass"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "moths",
+          "name": "Мотыльки",
+          "style": "stilts",
+          "north": 1300,
+          "east": 800,
+          "radius": 200,
+          "houses": 22,
+          "seed": 15,
+          "search": 500
         }
       ]
     },
@@ -101,7 +223,20 @@
       "east": -7500,
       "size": 2048,
       "seed": 5150,
-      "airfields": []
+      "airfields": [],
+      "settlements": [
+        {
+          "id": "beacon",
+          "name": "Маяк",
+          "style": "lighthouse",
+          "north": -256,
+          "east": 496,
+          "radius": 70,
+          "houses": 1,
+          "seed": 16,
+          "search": 200
+        }
+      ]
     },
     {
       "id": "skyhaven",
@@ -117,7 +252,26 @@
           "id": "skyhaven",
           "name": "Небесная гавань",
           "elevation": 22,
-          "runway": { "north": 0, "east": 0, "headingDeg": 100, "length": 520, "width": 24, "surface": "grass" }
+          "runway": {
+            "north": 0,
+            "east": 0,
+            "headingDeg": 100,
+            "length": 520,
+            "width": 24,
+            "surface": "grass"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "skytown",
+          "name": "Верхний город",
+          "style": "sky",
+          "north": 350,
+          "east": -300,
+          "radius": 210,
+          "houses": 26,
+          "seed": 17
         }
       ]
     },
@@ -135,7 +289,26 @@
           "id": "crown",
           "name": "Корона",
           "elevation": 24,
-          "runway": { "north": 0, "east": 0, "headingDeg": 45, "length": 700, "width": 26, "surface": "asphalt" }
+          "runway": {
+            "north": 0,
+            "east": 0,
+            "headingDeg": 45,
+            "length": 700,
+            "width": 26,
+            "surface": "asphalt"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "crownworks",
+          "name": "Копи Короны",
+          "style": "mining",
+          "north": -350,
+          "east": 450,
+          "radius": 200,
+          "houses": 20,
+          "seed": 18
         }
       ]
     },
@@ -153,7 +326,27 @@
           "id": "aerie",
           "name": "Гнездо",
           "elevation": 22,
-          "runway": { "north": 0, "east": 0, "headingDeg": 0, "length": 320, "width": 20, "surface": "grass" }
+          "runway": {
+            "north": 0,
+            "east": 0,
+            "headingDeg": 0,
+            "length": 320,
+            "width": 20,
+            "surface": "grass"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "aeriepost",
+          "name": "Пост Гнездо",
+          "style": "outpost",
+          "north": 0,
+          "east": 230,
+          "radius": 110,
+          "houses": 5,
+          "seed": 19,
+          "search": 220
         }
       ]
     }

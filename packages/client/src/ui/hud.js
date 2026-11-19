@@ -421,6 +421,16 @@ export class Hud {
         break;
       }
     }
+    if (map.towns) {
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      for (const town of map.towns) {
+        const x = cx + (town.east - pe) * k;
+        const y = cy - (town.north - pn) * k;
+        if (Math.hypot(x - cx, y - cy) > r) continue;
+        c.fillRect(x - 2, y - 2, 4, 4);
+        if (range < 10000) c.fillText(town.name, x, y - 5);
+      }
+    }
     c.strokeStyle = '#ffd23c';
     c.lineWidth = 2;
     for (const a of map.airfields) {

@@ -10,6 +10,8 @@ import { ShoreMap, islandThumbnail } from './render/shore-map.js';
 import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
+import { createSettlement } from './render/settlements.js';
+import { generateSettlements } from './world/settlement-gen.js';
 import { createAircraftModel } from './render/aircraft-model.js';
 import { createShapeModel } from './render/aircraft-shapes.js';
 import { createMissionMarker, createGateRings, createFire, createDropEffect } from './render/markers.js';
@@ -116,7 +118,8 @@ export class Game {
 
     this.islands = []; // { def, renderer, trees }
     this.towers = []; // { position, north, east }
-    this.map = { islands: [], airfields: this.world.airfields };
+    this.settlements = []; // drawn villages and towns
+    this.map = { islands: [], airfields: this.world.airfields, towns: [] };
     this.shoreMap = new ShoreMap(data.world);
     this.sky = createSky();
     this.ocean = createOcean(this.shoreMap);
@@ -162,8 +165,20 @@ export class Game {
     this.world.addIsland(def, terrain);
     this.shoreMap.addIsland(def, terrain);
     const renderer = new TerrainRenderer(def, terrain);
-    const trees = createTrees(terrain.trees, def);
+    // villages and towns: no trees between the houses
+    const towns = generateSettlements(def, terrain).map((gen) => createSettlement(gen, def));
+    const clearings = (def.settlements ? generateSettlements(def, terrain) : []).map((gen) => ({
+      north: gen.north,
+      east: gen.east,
+      radius: gen.radius * 1.05,
+    }));
+    const trees = createTrees(terrain.trees, def, clearings);
     this.land.add(renderer.group, trees);
+    for (const town of towns) {
+      this.land.add(town.group);
+      this.settlements.push(town);
+    }
+    this.map.towns.push(...towns.map((town) => ({ name: town.name, north: -town.centre.z, east: town.centre.x })));
     this.islands.push({ def, renderer, trees });
     for (const airfield of this.world.airfields) {
       if (airfield.islandId !== def.id) continue;
@@ -999,6 +1014,18 @@ export class Game {
     this.ocean.userData.follow(this.camera);
     this.clouds.userData.follow(this.camera);
     this._updateLand();
+    // settlements: seen only from near enough, their cars move only then
+    let houses = 0;
+    for (let i = 0; i < this.settlements.length; i++) {
+      const town = this.settlements[i];
+      const near = town.centre.distanceTo(this.camera.position) < 9000;
+      town.group.visible = near;
+      if (near) {
+        town.update(sim.t);
+        houses += town.buildings;
+      }
+    }
+    this.stats.houses = houses;
     const mission = this._drawMissions(s);
     const renderStart = performance.now();
     this._gpuTimerBegin();

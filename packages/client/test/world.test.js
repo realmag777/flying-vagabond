@@ -403,3 +403,50 @@ test('every gate of a ring course hangs in free air: well above the ground and t
       }
     });
 });
+
+// ---------- settlements ----------
+test('every island has its settlement: enough houses, on dry level ground, clear of the runway and of each other', async () => {
+  const { generateSettlements, SETTLEMENT_STYLES } = await import('../src/world/settlement-gen.js');
+  const styles = new Set();
+  let total = 0;
+  for (const island of worldDef.islands) {
+    const towns = generateSettlements(island, terrains[island.id]);
+    assert.ok(towns.length >= 1, `${island.id}: has a settlement`);
+    // the generator is deterministic
+    assert.deepEqual(generateSettlements(island, terrains[island.id]), towns);
+    for (const [k, town] of towns.entries()) {
+      const def = island.settlements[k];
+      const style = SETTLEMENT_STYLES[town.style];
+      styles.add(town.style);
+      total += town.buildings.length;
+      assert.ok(town.buildings.length >= Math.max(1, def.houses * 0.5), `${town.name}: ${town.buildings.length} buildings of ${def.houses} wished`);
+      const base = island.altitude || 0;
+      for (const b of town.buildings) {
+        const q = query(island.north + b.north, island.east + b.east, base + 3000);
+        if (style.stilts)
+          assert.ok(q.height - base > -1.5 || q.type === SURFACE_WATER, `${town.name}: a stilt house stands in shallow water or on the shore`);
+        else assert.notEqual(q.type, SURFACE_WATER, `${town.name}: a house in the water`);
+        // not on a runway
+        for (const a of world.airfields.filter((x) => x.islandId === island.id)) {
+          const course = (a.runway.headingDeg * Math.PI) / 180;
+          const dn = island.north + b.north - a.runway.north;
+          const de = island.east + b.east - a.runway.east;
+          const along = Math.abs(dn * Math.cos(course) + de * Math.sin(course));
+          const cross = Math.abs(-dn * Math.sin(course) + de * Math.cos(course));
+          assert.ok(along > a.runway.length / 2 + 40 || cross > a.runway.width / 2 + 40, `${town.name}: a building on the runway of ${a.id}`);
+        }
+      }
+      // houses do not stand inside each other
+      for (let i = 0; i < town.buildings.length; i++)
+        for (let j = i + 1; j < town.buildings.length; j++) {
+          const p = town.buildings[i];
+          const q = town.buildings[j];
+          assert.ok(Math.hypot(p.north - q.north, p.east - q.east) > Math.min(p.w, p.d, q.w, q.d) * 0.8, `${town.name}: two buildings overlap`);
+        }
+      for (const road of town.roads) for (const p of road) assert.ok(p.y > 0.5, `${town.name}: a road under water`);
+      for (const route of town.routes) assert.ok(town.roads[route.road], `${town.name}: a car without a road`);
+    }
+  }
+  assert.ok(styles.size >= 6, `the islands differ: ${[...styles].join(', ')}`);
+  assert.ok(total > 150, `${total} buildings in the archipelago`);
+});
