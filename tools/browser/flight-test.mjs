@@ -261,7 +261,9 @@ try {
   await page.keyboard.up('ArrowUp');
   const landing = { worstSink: 0, touchSink: null, touchKias: null };
   const landingStart = Date.now();
-  while (Date.now() - landingStart < 90000) {
+  // from 150 m a released aircraft glides for more than a minute before it touches, then slides to a stop:
+  // the limit is generous, the times are written into the report
+  while (Date.now() - landingStart < 180000) {
     const s = await page.evaluate(() => {
       const st = window.__fv.game.sim.getState();
       return { vs: st.verticalSpeed, ias: st.ias, floats: st.floatsInWater, gs: st.groundSpeed, crashed: st.crashed, reason: st.crashReason };
@@ -277,8 +279,12 @@ try {
     } else if (landing.touchSink === null) {
       landing.touchSink = landing.lastSink;
       landing.touchKias = landing.lastKias;
+      landing.touchSeconds = Math.round((Date.now() - landingStart) / 1000);
     }
-    if (s.floats >= 6 && s.gs < 2) break;
+    if (s.floats >= 6 && s.gs < 2) {
+      landing.stopSeconds = Math.round((Date.now() - landingStart) / 1000);
+      break;
+    }
     await page.waitForTimeout(50);
   }
   report.beginnerWaterLanding = landing;
