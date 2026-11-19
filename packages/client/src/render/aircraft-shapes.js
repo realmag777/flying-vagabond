@@ -1,0 +1,479 @@
+// Aircraft and helicopter models built by code from the `visual` section of the aircraft file
+// (our own assets: nothing to download or license). One builder makes every fixed-wing craft of the
+// shop - cargo plane, racer, jet fighter - from a handful of numbers; another makes a helicopter.
+//
+// Model space, as in aircraft-model.js: nose towards -Z, right wing +X, up +Y, origin at the centre
+// of gravity (body axes x, y, z of the flight core map to -Z, +X, -Y).
+// Every model answers the same interface: { root, eye, setFloats, setCockpitView, update }.
+
+import * as THREE from 'three';
+import { MeshBuilder, createLitMaterial } from './common.js';
+
+const GLASS = [0.1, 0.16, 0.22];
+const DARK = [0.08, 0.08, 0.09];
+const METAL = [0.55, 0.57, 0.6];
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// Octagonal cross-section at station z.
+function section(z, width, bottom, top, chamfer = 0.28) {
+  const w = width / 2;
+  const f = w * 0.55;
+  const c = (top - bottom) * chamfer;
+  return [
+    [-f, top, z],
+    [f, top, z],
+    [w, top - c, z],
+    [w, bottom + c * 0.6, z],
+    [f, bottom, z],
+    [-f, bottom, z],
+    [-w, bottom + c * 0.6, z],
+    [-w, top - c, z],
+  ];
+}
+
+// Six-point airfoil section in the plane x = const, between chord fractions `from` and `to`.
+function foil(x, y, zLead, chord, thickness, from = 0, to = 1) {
+  const at = (t) => {
+    const upper = t < 0.12 ? (t / 0.12) * 0.6 : t < 0.4 ? 0.6 + ((t - 0.12) / 0.28) * 0.4 : 1.0 - ((t - 0.4) / 0.6) * 0.88;
+    const lower = t < 0.08 ? (-t / 0.08) * 0.4 : t < 0.4 ? -0.4 - ((t - 0.08) / 0.32) * 0.05 : -0.45 + ((t - 0.4) / 0.6) * 0.33;
+    return [upper, lower];
+  };
+  const [u0, l0] = at(from);
+  const [u1, l1] = at(to);
+  const mid = (from + to) / 2;
+  const [um, lm] = at(mid);
+  const h = thickness / 2;
+  return [
+    [x, y + u0 * h, zLead + from * chord],
+    [x, y + um * h, zLead + mid * chord],
+    [x, y + u1 * h, zLead + to * chord],
+    [x, y + l1 * h, zLead + to * chord],
+    [x, y + lm * h, zLead + mid * chord],
+    [x, y + l0 * h, zLead + from * chord],
+  ];
+}
+
+// The same profile standing upright (a fin): thickness along x, height y.
+function finFoil(x, y, zLead, chord, thickness, from = 0, to = 1) {
+  return foil(0, 0, zLead, chord, thickness, from, to).map(([, dy, z]) => [x + dy, y, z]);
+}
+
+// How the fuselage swells along its length: [fraction of length, width, top, bottom] (1 = full size).
+const PROFILES = {
+  cargo: [
+    [0, 0.22, 0.3, 0.55],
+    [0.07, 0.72, 0.72, 0.95],
+    [0.2, 1, 1, 1],
+    [0.6, 1, 1, 1],
+    [0.82, 0.55, 0.92, 0.42],
+    [1, 0.1, 0.78, -0.4],
+  ],
+  racer: [
+    [0, 0.34, 0.34, 0.45],
+    [0.1, 0.8, 0.72, 0.85],
+    [0.3, 1, 1, 1],
+    [0.52, 0.95, 1, 0.95],
+    [0.82, 0.48, 0.6, 0.35],
+    [1, 0.08, 0.4, -0.3],
+  ],
+  jet: [
+    [0, 0.03, 0.12, -0.05],
+    [0.1, 0.38, 0.45, 0.45],
+    [0.27, 0.8, 0.9, 0.9],
+    [0.5, 1, 1, 1],
+    [0.86, 0.95, 0.86, 0.9],
+    [1, 0.7, 0.62, 0.6],
+  ],
+};
+
+function mesh(builder, material) {
+  return new THREE.Mesh(builder.build(), material);
+}
+
+// A part that turns about a hinge: the geometry is built around `pivot`, the mesh sits at it.
+function hinged(points, pivot, color, material, caps = true) {
+  const b = new MeshBuilder();
+  const moved = points.map((sec) => sec.map(([x, y, z]) => [x - pivot[0], y - pivot[1], z - pivot[2]]));
+  b.loft(moved, () => color, caps, caps);
+  const m = mesh(b, material);
+  m.position.set(pivot[0], pivot[1], pivot[2]);
+  return m;
+}
+
+function wheelMesh(radius, material) {
+  const b = new MeshBuilder();
+  const ring = (x, r) => Array.from({ length: 10 }, (_, i) => [x, Math.cos((i / 10) * Math.PI * 2) * r, Math.sin((i / 10) * Math.PI * 2) * r]);
+  b.loft([ring(-radius * 0.35, radius), ring(radius * 0.35, radius)], () => DARK);
+  b.box(0, 0, 0, radius * 0.8, radius * 0.9, radius * 0.9, METAL);
+  return mesh(b, material);
+}
+
+// Wheels and struts at the wheel contact points of the aircraft file; floats along the float points.
+function buildGear(json, visual, material, root, attachY) {
+  const r = visual.wheel || 0.25;
+  const wheels = [];
+  const fixed = new MeshBuilder();
+  json.gear.forEach((p, index) => {
+    if (p.type !== 'wheel') return;
+    const x = p.pos[1];
+    const yContact = -p.pos[2];
+    const z = -p.pos[0];
+    const w = wheelMesh(r, material);
+    w.position.set(x, yContact + r, z);
+    root.add(w);
+    wheels.push({ mesh: w, index, base: yContact + r, travel: p.travel || 0.15 });
+    // strut up to the body or the wing
+    const top = attachY(x, z);
+    fixed.box(x * 0.92, (yContact + r + top) / 2, z, 0.09, Math.max(0.1, top - yContact - r), 0.12, METAL);
+  });
+  const floatPoints = json.gear.filter((p) => p.type === 'float');
+  let floats = null;
+  if (floatPoints.length) {
+    const fb = new MeshBuilder();
+    for (const side of [-1, 1]) {
+      const pts = floatPoints.filter((p) => Math.sign(p.pos[1]) === side);
+      if (!pts.length) continue;
+      const x = pts[0].pos[1];
+      const zFront = -Math.max(...pts.map((p) => p.pos[0])) - 0.7;
+      const zBack = -Math.min(...pts.map((p) => p.pos[0])) + 0.6;
+      const bottom = -Math.max(...pts.map((p) => p.pos[2]));
+      const top = bottom + (pts[0].height || 0.45);
+      const at = (t, wide, low, high) =>
+        section(lerp(zFront, zBack, t), wide, lerp(top, bottom, low), lerp(bottom, top, high)).map(([px, py, pz]) => [px + x, py, pz]);
+      fb.loft([at(0, 0.1, 0.25, 0.95), at(0.12, 0.5, 0.8, 1), at(0.5, 0.6, 1, 1), at(0.85, 0.5, 0.85, 1), at(1, 0.2, 0.4, 0.95)], (s, i) =>
+        i === 0 || i === 1 ? visual.accent : visual.body,
+      );
+      fb.box(x, (top + attachY(x, 0)) / 2, -0.9, 0.08, Math.max(0.1, attachY(x, 0) - top), 0.1, METAL);
+      fb.box(x, (top + attachY(x, 0)) / 2, 0.9, 0.08, Math.max(0.1, attachY(x, 0) - top), 0.1, METAL);
+    }
+    floats = mesh(fb, material);
+    root.add(floats);
+  }
+  root.add(mesh(fixed, material));
+  return { wheels, floats };
+}
+
+// Propeller: blades that blur into a disc as the speed of rotation grows.
+function buildProp(diameter, blades, material, discOpacity = 0.2) {
+  const group = new THREE.Group();
+  const b = new MeshBuilder();
+  const r = diameter / 2;
+  for (let i = 0; i < blades; i++) {
+    const a = (i / blades) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const tip = [c * r, s * r, 0];
+    const w = 0.09;
+    b.quad(
+      [-s * w, c * w, 0],
+      [s * w, -c * w, 0],
+      [tip[0] + s * w * 0.6, tip[1] - c * w * 0.6, 0.02],
+      [tip[0] - s * w * 0.6, tip[1] + c * w * 0.6, 0.02],
+      DARK,
+    );
+    b.quad(
+      [s * w, -c * w, 0],
+      [-s * w, c * w, 0],
+      [tip[0] - s * w * 0.6, tip[1] + c * w * 0.6, 0.02],
+      [tip[0] + s * w * 0.6, tip[1] - c * w * 0.6, 0.02],
+      DARK,
+    );
+  }
+  const bladeMesh = mesh(b, material);
+  const discMaterial = new THREE.MeshBasicMaterial({
+    color: 0x1a1a1c,
+    transparent: true,
+    opacity: discOpacity,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 28), discMaterial);
+  group.add(bladeMesh, disc);
+  let angle = 0;
+  return {
+    group,
+    // rpm: speed of rotation; axis: 'z' for a propeller, 'y' for a rotor (the group is turned by the caller)
+    spin(rpm, dt, fullBlurRpm) {
+      angle = (angle + ((rpm * Math.PI) / 30) * dt) % (Math.PI * 2);
+      bladeMesh.rotation.z = -angle;
+      const blur = Math.min(1, Math.max(0, (rpm - fullBlurRpm * 0.3) / (fullBlurRpm * 0.7)));
+      discMaterial.opacity = discOpacity * blur;
+      disc.visible = blur > 0.01;
+      bladeMesh.visible = blur < 0.95;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- fixed-wing aircraft
+function createPlaneModel(json) {
+  const v = json.visual;
+  const root = new THREE.Group();
+  const material = createLitMaterial({ specular: 0.25 });
+  const f = v.fuselage;
+  const length = f.nose + f.tail;
+  const bottomY = -f.belly;
+  const topY = f.height - f.belly;
+  const midY = (topY + bottomY) / 2;
+
+  // fuselage
+  const body = new MeshBuilder();
+  const profile = PROFILES[v.profile] || PROFILES.racer;
+  const stations = profile.map(([t, wide, up, down]) =>
+    section(-f.nose + t * length, f.width * wide, lerp(midY, bottomY, down), lerp(midY, topY, up)),
+  );
+  body.loft(stations, (s) => (s === 0 || s === stations.length - 2 ? v.accent : v.body));
+  const fuselage = mesh(body, material);
+  root.add(fuselage);
+
+  // glazing
+  const glass = new MeshBuilder();
+  if (v.canopy) {
+    const c = v.canopy;
+    const wide = f.width * 0.62;
+    glass.loft(
+      [
+        section(c.from, wide * 0.35, topY - 0.12, topY + c.height * 0.25),
+        section(lerp(c.from, c.to, 0.3), wide, topY - 0.15, topY + c.height),
+        section(lerp(c.from, c.to, 0.7), wide, topY - 0.15, topY + c.height * 0.9),
+        section(c.to, wide * 0.4, topY - 0.12, topY + c.height * 0.2),
+      ],
+      () => GLASS,
+    );
+  } else {
+    // windscreen and a row of side windows
+    const z0 = -f.nose + length * 0.17;
+    glass.box(0, topY - f.height * 0.2, z0, f.width * 0.86, f.height * 0.26, 0.5, GLASS);
+    for (let i = 0; i < 4; i++) {
+      for (const side of [-1, 1]) glass.box(side * f.width * 0.5, topY - f.height * 0.3, z0 + 1.1 + i * 0.95, 0.04, f.height * 0.2, 0.55, GLASS);
+    }
+  }
+  const glazing = mesh(glass, material);
+  root.add(glazing);
+
+  // wings: a fixed front part, and flaps (inboard) and ailerons (outboard) on the trailing edge
+  const w = v.wing;
+  const half = w.span / 2;
+  const rootX = f.width * 0.32;
+  const wingAt = (side, t, from, to) =>
+    foil(
+      side * lerp(rootX, half, t),
+      w.y + w.dihedral * half * t,
+      lerp(w.z, w.z + w.sweep, t),
+      lerp(w.rootChord, w.tipChord, t),
+      w.thickness * lerp(1, 0.55, t),
+      from,
+      to,
+    );
+  const fixedParts = new MeshBuilder();
+  const moving = {};
+  for (const side of [-1, 1]) {
+    const sections = [wingAt(side, 0, 0, 0.72), wingAt(side, 1, 0, 0.72)];
+    fixedParts.loft(side < 0 ? sections.reverse() : sections, () => v.body);
+    // inboard stub of the trailing edge and the tip
+    const part = (t0, t1, color) => {
+      const secs = [wingAt(side, t0, 0.72, 1), wingAt(side, t1, 0.72, 1)];
+      const hinge = wingAt(side, (t0 + t1) / 2, 0.72, 0.72)[0];
+      return hinged(side < 0 ? secs.reverse() : secs, [hinge[0], w.y + w.dihedral * half * ((t0 + t1) / 2), hinge[2]], color, material);
+    };
+    moving[side < 0 ? 'flapL' : 'flapR'] = part(0.04, 0.52, v.body);
+    moving[side < 0 ? 'aileronL' : 'aileronR'] = part(0.54, 0.96, v.accent);
+  }
+  root.add(moving.flapL, moving.flapR, moving.aileronL, moving.aileronR);
+
+  // tailplane with elevator, fin(s) with rudder(s)
+  const t = v.tail;
+  const tailSweep = t.sweep ?? 0.25;
+  const tailAt = (side, k, from, to) =>
+    foil(side * lerp(0.05, t.span / 2, k), t.y, lerp(t.z, t.z + tailSweep, k), lerp(t.chord, t.chord * 0.6, k), 0.1, from, to);
+  const elevatorB = new MeshBuilder();
+  const elevatorPivot = [0, t.y, t.z + t.chord * 0.62];
+  for (const side of [-1, 1]) {
+    const fixed = [tailAt(side, 0, 0, 0.62), tailAt(side, 1, 0, 0.62)];
+    fixedParts.loft(side < 0 ? fixed.reverse() : fixed, () => v.body);
+    const secs = [tailAt(side, 0, 0.62, 1), tailAt(side, 1, 0.62, 1)].map((sec) =>
+      sec.map(([x, y, z]) => [x - elevatorPivot[0], y - elevatorPivot[1], z - elevatorPivot[2]]),
+    );
+    elevatorB.loft(side < 0 ? secs.reverse() : secs, () => v.accent);
+  }
+  const elevator = mesh(elevatorB, material);
+  elevator.position.set(...elevatorPivot);
+  root.add(elevator);
+  const rudders = [];
+  const finXs = t.twin ? [-f.width * 0.42, f.width * 0.42] : [0];
+  const finBase = t.twin ? topY - 0.25 : topY - 0.35;
+  for (const x of finXs) {
+    const finAt = (k, from, to) =>
+      finFoil(x, finBase + t.finHeight * k, lerp(t.z - 0.5, t.z + tailSweep + 0.5, k), lerp(t.chord * 1.25, t.chord * 0.6, k), 0.1, from, to);
+    fixedParts.loft([finAt(0, 0, 0.65), finAt(1, 0, 0.65)], () => v.body);
+    const hingeLow = finAt(0, 0.65, 0.65)[0];
+    const rudder = hinged([finAt(0, 0.65, 1), finAt(1, 0.65, 1)], [x, finBase, hingeLow[2]], v.accent, material);
+    rudders.push(rudder);
+    root.add(rudder);
+  }
+  root.add(mesh(fixedParts, material));
+
+  // engine
+  const e = v.engine;
+  let prop = null;
+  let flame = null;
+  if (e.type === 'jet') {
+    const nozzle = new MeshBuilder();
+    nozzle.loft([section(e.z - 0.5, 0.75, e.y - 0.38, e.y + 0.38), section(e.z + 0.35, 0.6, e.y - 0.3, e.y + 0.3)], () => DARK, false, false);
+    // air intakes on the sides
+    for (const side of [-1, 1]) nozzle.box(side * f.width * 0.52, midY, -f.nose + length * 0.36, 0.3, f.height * 0.45, 1.6, DARK);
+    root.add(mesh(nozzle, material));
+    flame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.3, 2.6, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, 1.3),
+      new THREE.MeshBasicMaterial({
+        color: 0xffa040,
+        transparent: true,
+        opacity: 0.6,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    );
+    flame.position.set(0, e.y, e.z + 0.3);
+    root.add(flame);
+  } else {
+    const spinner = new MeshBuilder();
+    spinner.loft([section(e.z - 0.45, 0.06, e.y - 0.03, e.y + 0.03), section(e.z + 0.1, 0.5, e.y - 0.25, e.y + 0.25)], () => v.accent);
+    root.add(mesh(spinner, material));
+    prop = buildProp(e.diameter, e.blades || 2, material);
+    prop.group.position.set(0, e.y, e.z - 0.12);
+    root.add(prop.group);
+  }
+
+  // landing gear: struts go up to the wing if the wheel is under it, to the body otherwise
+  const gear = buildGear(json, v, material, root, (x) => (Math.abs(x) > f.width * 0.5 ? Math.min(w.y, topY) : bottomY + 0.15));
+
+  const flapMax = Math.max(...json.controls.flapsDeg, 1);
+  return {
+    root,
+    eye: new THREE.Vector3(...(v.eye || [0, topY, -f.nose * 0.3])),
+    setFloats() {},
+    setCockpitView(inside) {
+      fuselage.visible = !inside;
+      glazing.visible = !inside;
+    },
+    update(state, dt) {
+      const c = state.controls;
+      moving.aileronL.rotation.x = c.aileron;
+      moving.aileronR.rotation.x = -c.aileron;
+      const flap = ((c.flapsDeg * Math.PI) / 180) * (flapMax > 0 ? 1 : 0);
+      moving.flapL.rotation.x = flap;
+      moving.flapR.rotation.x = flap;
+      elevator.rotation.x = c.elevator;
+      for (const rudder of rudders) rudder.rotation.y = -c.rudder;
+      for (const wheel of gear.wheels) {
+        wheel.mesh.position.y = wheel.base + Math.min(state.gearCompression[wheel.index] || 0, wheel.travel);
+        wheel.mesh.rotation.x -= (state.groundSpeed / (v.wheel || 0.25)) * dt;
+      }
+      if (prop) prop.spin(state.rpm, dt, 1500);
+      if (flame) {
+        const power = Math.max(0, c.throttle - 0.15);
+        flame.visible = power > 0.02;
+        flame.scale.set(0.7 + power * 0.5, 0.7 + power * 0.5, 0.25 + power * 1.1 + Math.sin(state.time * 60) * 0.04);
+        flame.material.opacity = 0.25 + power * 0.5;
+      }
+    },
+  };
+}
+
+// ---------------------------------------------------------------- helicopter
+function createHelicopterModel(json) {
+  const v = json.visual;
+  const root = new THREE.Group();
+  const material = createLitMaterial({ specular: 0.3 });
+  const c = v.cabin;
+  const bottomY = -c.belly;
+  const topY = c.height - c.belly;
+  const midY = (topY + bottomY) / 2;
+  const zNose = -c.nose;
+  const zBack = c.length - c.nose;
+
+  // cabin pod: a glass nose and a solid back
+  const pod = new MeshBuilder();
+  pod.loft(
+    [
+      section(zNose, c.width * 0.3, lerp(midY, bottomY, 0.3), lerp(midY, topY, 0.15)),
+      section(lerp(zNose, zBack, 0.18), c.width * 0.85, lerp(midY, bottomY, 0.85), lerp(midY, topY, 0.75)),
+      section(lerp(zNose, zBack, 0.45), c.width, bottomY, topY),
+      section(lerp(zNose, zBack, 0.8), c.width * 0.85, lerp(midY, bottomY, 0.8), topY),
+      section(zBack, c.width * 0.3, lerp(midY, bottomY, 0.1), lerp(midY, topY, 0.7)),
+    ],
+    (s, i) => (s <= 1 && (i <= 2 || i === 7) ? GLASS : s === 3 ? v.accent : v.body),
+  );
+  const fuselage = mesh(pod, material);
+  root.add(fuselage);
+
+  // tail boom, fin, stabiliser, rotor mast
+  const fixed = new MeshBuilder();
+  const boomEnd = zBack + v.boom;
+  const boomY = lerp(midY, topY, 0.45);
+  fixed.loft([section(zBack - 0.3, 0.5, boomY - 0.25, boomY + 0.25), section(boomEnd, 0.16, boomY + 0.05, boomY + 0.25)], () => v.body);
+  fixed.loft([finFoil(0, boomY - 0.5, boomEnd - 0.9, 0.9, 0.08), finFoil(0, boomY + 1.25, boomEnd - 0.3, 0.55, 0.06)], () => v.accent);
+  for (const side of [-1, 1]) {
+    const secs = [foil(side * 0.05, boomY + 0.1, boomEnd - 1.9, 0.5, 0.06), foil(side * 0.95, boomY + 0.1, boomEnd - 1.8, 0.4, 0.05)];
+    fixed.loft(side < 0 ? secs.reverse() : secs, () => v.body);
+  }
+  const hubY = json.rotor.hubHeight;
+  fixed.box(0, (topY + hubY) / 2, 0, 0.16, hubY - topY + 0.1, 0.16, METAL);
+  fixed.box(0, topY + 0.14, 0.15, c.width * 0.55, 0.3, 1.5, v.accent); // engine cowling
+  root.add(mesh(fixed, material));
+
+  // main rotor (turns about the vertical axis) and tail rotor
+  const main = buildProp(json.rotor.radius * 2, v.blades || 3, material, 0.16);
+  main.group.rotation.x = -Math.PI / 2;
+  main.group.position.set(0, hubY, 0);
+  const tailRotor = buildProp(v.tailRotor * 2, 2, material, 0.2);
+  tailRotor.group.rotation.y = Math.PI / 2;
+  tailRotor.group.position.set(0.14, boomY + 0.7, boomEnd - 0.25);
+  root.add(main.group, tailRotor.group);
+
+  // skids (or wheels) from the contact points of the file
+  const skids = new MeshBuilder();
+  const contact = json.gear.filter((p) => p.type === 'wheel');
+  for (const side of [-1, 1]) {
+    const pts = contact.filter((p) => Math.sign(p.pos[1]) === side);
+    if (!pts.length) continue;
+    const x = pts[0].pos[1];
+    const y = -pts[0].pos[2] + 0.05;
+    const z0 = -Math.max(...pts.map((p) => p.pos[0])) - 0.5;
+    const z1 = -Math.min(...pts.map((p) => p.pos[0])) + 0.4;
+    skids.box(x, y, (z0 + z1) / 2, 0.09, 0.09, z1 - z0, DARK);
+    skids.box(x, y + 0.14, z0 + 0.05, 0.09, 0.3, 0.09, DARK);
+    for (const z of [lerp(z0, z1, 0.3), lerp(z0, z1, 0.75)])
+      skids.box(x * 0.8, (y + bottomY + 0.1) / 2, z, 0.07, Math.max(0.1, bottomY + 0.1 - y), 0.07, METAL);
+  }
+  root.add(mesh(skids, material));
+  const gear = buildGear(
+    { ...json, gear: json.gear.map((p) => (p.type === 'wheel' ? { ...p, type: 'skid' } : p)) },
+    v,
+    material,
+    root,
+    () => bottomY + 0.1,
+  );
+
+  return {
+    root,
+    eye: new THREE.Vector3(...(v.eye || [-0.3, midY + 0.3, zNose + 1.2])),
+    setFloats() {},
+    setCockpitView(inside) {
+      fuselage.visible = !inside;
+    },
+    update(state, dt) {
+      main.spin(state.rpm, dt, 260);
+      tailRotor.spin(state.rpm * 5, dt, 1300);
+      if (gear.floats) gear.floats.visible = true;
+    },
+  };
+}
+
+// The model for an aircraft file; null if the file has no `visual` section (the classic model is used).
+export function createShapeModel(json) {
+  const kind = json.visual?.kind;
+  if (kind === 'plane') return createPlaneModel(json);
+  if (kind === 'heli') return createHelicopterModel(json);
+  return null;
+}

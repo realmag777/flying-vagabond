@@ -177,6 +177,42 @@ if (scenario === 'hangar') {
   await shot('hangar-after');
   await page.keyboard.press('KeyG');
 }
+if (scenario === 'fleet') {
+  // every craft of the shop: on the ground from two sides and in the air
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const only = arg('craft', '');
+  const ids = await page.evaluate(() => window.__fv.game.data.aircraftList.map((a) => a.id));
+  for (const id of ids.filter((x) => !only || only.split(',').includes(x))) {
+    const problem = await page.evaluate((craft) => window.__fv.game.setAircraft(craft, { grant: true }), id);
+    if (problem) console.log(id, 'cannot be chosen:', problem);
+    for (const [name, yaw, pitch, distance] of [
+      ['front', 2.4, 0.2, 17],
+      ['back', -0.6, 0.32, 17],
+    ]) {
+      await page.evaluate(
+        ([y, p, d]) => {
+          const rig = window.__fv.game.rig;
+          rig.setMode('orbit');
+          rig.orbitYaw = y;
+          rig.orbitPitch = p;
+          rig.orbitDistance = d;
+        },
+        [yaw, pitch, distance],
+      );
+      await page.waitForTimeout(700);
+      await shot(`craft-${id}-${name}`);
+    }
+    await page.evaluate(() => window.__fv.game.reset('cruise'));
+    await page.keyboard.press('Digit2');
+    await page.waitForTimeout(1500);
+    await shot(`craft-${id}-air`);
+    const state = await page.evaluate(() => {
+      const s = window.__fv.game.sim.getState();
+      return { crashed: s.crashed, reason: s.crashReason, kias: Math.round(s.ias / 0.5144), alt: Math.round(s.position.altitude) };
+    });
+    console.log(id, JSON.stringify(state));
+  }
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

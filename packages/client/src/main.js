@@ -1,6 +1,9 @@
 // Entry point of the browser client.
 import vagabond from '../../../data/aircraft/vagabond.json';
 import trainer from '../../../data/aircraft/trainer.json';
+import mule from '../../../data/aircraft/mule.json';
+import swift from '../../../data/aircraft/swift.json';
+import falcon from '../../../data/aircraft/falcon.json';
 import surfaces from '../../../data/surfaces.json';
 import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
@@ -15,7 +18,14 @@ import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
-const data = { aircraftList: [vagabond, trainer], surfaces, world, missions, shop, presets: [arcade, easy, realistic, hardcore] };
+const data = {
+  aircraftList: [vagabond, trainer, mule, swift, falcon],
+  surfaces,
+  world,
+  missions,
+  shop,
+  presets: [arcade, easy, realistic, hardcore],
+};
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
 window.__fv = { game, timings: {} };
 

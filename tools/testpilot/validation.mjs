@@ -16,8 +16,9 @@ const DEG = Math.PI / 180;
 
 // Decelerate at about 1 kt/s with the throttle closed until the aircraft stalls; returns the
 // lowest calibrated airspeed reached (m/s).
-export function measureStall(sim, flaps) {
-  const entry = (flaps ? 62 : 68) * KT;
+// entryCas: the speed the slow-down starts from (default: suits a light aircraft).
+export function measureStall(sim, flaps, entryCas) {
+  const entry = entryCas ?? (flaps ? 62 : 68) * KT;
   sim.reset();
   trimSim(sim, { altitude: 1500, cas: entry, throttle: 0, flaps });
   const ap = new Autopilot(sim);
@@ -27,7 +28,7 @@ export function measureStall(sim, flaps) {
   let minCas = entry;
   let saturated = 0;
   let peakPitch = -1;
-  for (let i = 0; i < 70 / DT; i++) {
+  for (let i = 0; i < (entryCas ? 240 : 70) / DT; i++) {
     const s = sim.getState();
     if (s.crashed) break;
     casRef -= 1 * KT * DT;

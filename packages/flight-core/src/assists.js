@@ -148,6 +148,7 @@ export class Assists {
     let roll = input.roll;
     let yaw = input.yaw;
     const airborne = sim.wheelsOnGround === 0 && sim.floatsInWater === 0;
+    let power = 0; // throttle the landing assist asks for, 0..1
     // control power grows with dynamic pressure: scale the gains down at speed
     const gain = clamp(650 / (sim.qbar > 60 ? sim.qbar : 60), 0.35, 2.2);
     const bank = Math.atan2(sim.r21, sim.r22);
@@ -204,6 +205,9 @@ export class Assists {
       // does not drop back once the sink is arrested
       if (take > 0) {
         pitch += (1 - pitch) * take;
+        // No lift left to flare with (the wing is already at its limit): the only thing that still helps
+        // is power. The assist opens the throttle for as long as the sink is too high.
+        if (sim.alpha > sim.ac.stallWarningAlpha - 0.09) power = clamp(take * 1.5, 0, 1);
         if (this.holding) this.holdPitch = clamp(this.holdPitch + 0.035 * sinkExcess * a.landingAssist * dt, -0.45, 0.2);
       }
       pitch -= a.pitchDamper * 0.9 * sim.q * gain;
@@ -270,7 +274,7 @@ export class Assists {
     out.pitch = clamp(pitch, -1, 1);
     out.roll = clamp(roll, -1, 1);
     out.yaw = clamp(yaw, -1, 1);
-    out.throttle = input.throttle;
+    out.throttle = power > input.throttle ? power : input.throttle;
     out.flaps = input.flaps;
     out.brakeLeft = input.brakeLeft;
     out.brakeRight = input.brakeRight;

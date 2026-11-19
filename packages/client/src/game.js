@@ -11,6 +11,7 @@ import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createAircraftModel } from './render/aircraft-model.js';
+import { createShapeModel } from './render/aircraft-shapes.js';
 import { createMissionMarker } from './render/markers.js';
 import { createCarriers } from './render/carriers.js';
 import { waveHeight } from './world/waves.js';
@@ -230,8 +231,8 @@ export class Game {
     this.model.setFloats(this.sim.ac.hasFloats);
   }
 
-  _buildModel() {
-    return createAircraftModel();
+  _buildModel(json) {
+    return createShapeModel(json) || createAircraftModel();
   }
 
   // ----- the hangar: buying and changing craft, upgrades -----
