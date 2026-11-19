@@ -733,6 +733,14 @@ export function createDevPanel(game, root) {
         () => game.dynamicResolution,
         (v) => (game.dynamicResolution = v),
       ),
+      slider(
+        'Фактура земли вблизи (0 — выключить)',
+        0,
+        2,
+        0.05,
+        () => game.textures.uDetailStrength.value,
+        (v) => (game.textures.uDetailStrength.value = v),
+      ),
       checkbox(
         'Свечение ярких мест (солнце, блики на воде)',
         () => game.glow.enabled,

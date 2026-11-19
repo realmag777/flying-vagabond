@@ -92,6 +92,25 @@ float valueNoise(vec2 p) {
 }
 `;
 
+// Pictures shared by several materials. Each starts as one grey pixel, so that everything works
+// before (or without) the file; loadTextures swaps the real picture in.
+const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+grey.needsUpdate = true;
+export const textures = {
+  uDetailTex: { value: grey }, // fine structure of the ground, grey, tiles seamlessly
+  uDetailStrength: { value: 1 }, // lever: 0 switches the structure off
+};
+
+// base: folder of the pictures as the page sees it (the build copies assets/textures there).
+export function loadTextures(base = 'textures/', anisotropy = 4) {
+  new THREE.TextureLoader().load(base + 'ground-detail.webp', (texture) => {
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = anisotropy;
+    textures.uDetailTex.value = texture;
+  });
+}
+
 export function commonUniforms(extra = {}) {
   return { ...globals, ...extra };
 }

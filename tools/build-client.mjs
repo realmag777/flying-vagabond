@@ -32,6 +32,10 @@ export async function buildClient({ dev = false } = {}) {
   mkdirSync(join(dist, 'audio'), { recursive: true });
   if (existsSync(library))
     for (const name of readdirSync(library)) if (name.endsWith('.mp3')) copyFileSync(join(library, name), join(dist, 'audio', name));
+  const pictures = join(root, 'assets', 'textures');
+  mkdirSync(join(dist, 'textures'), { recursive: true });
+  if (existsSync(pictures))
+    for (const name of readdirSync(pictures)) if (name.endsWith('.webp')) copyFileSync(join(pictures, name), join(dist, 'textures', name));
   const sizes = {};
   let total = { raw: 0, gzip: 0, brotli: 0 };
   for (const name of readdirSync(dist)) {

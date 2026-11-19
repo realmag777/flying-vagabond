@@ -46,7 +46,7 @@ import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
-import { globals, setSun } from './render/common.js';
+import { globals, setSun, textures, loadTextures } from './render/common.js';
 import { createPost, DEFAULT_GLOW } from './render/post.js';
 import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
 import { Hud } from './ui/hud.js';
@@ -95,6 +95,8 @@ export class Game {
     this.dynamicResolution = true;
     this.glow = { ...DEFAULT_GLOW }; // the glow of bright things; levers in the developer panel
     this.post = null; // made at the first frame that needs it
+    this.textures = textures; // pictures shared by the materials; the lever of the ground structure is here
+    loadTextures('textures/', Math.min(4, this.renderer.capabilities.getMaxAnisotropy()));
     this.renderer.info.autoReset = false; // the frame counts its draw calls itself (the glow adds passes)
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -866,6 +868,8 @@ export class Game {
     const cy = Math.max(view.y + view.distance * 0.42 + 2, this.world.heightAt(cn, ce, entry.hint) + 2.5);
     this.camera.position.set(ce, cy, -cn);
     this.camera.lookAt(t.east, view.y + 2, -t.north);
+    // what is drawn of the land is decided by the matrices of the camera: bring them up to date now
+    this.camera.updateMatrixWorld(true);
   }
 
   // The heaps and the store of every quarry as the economy has them.

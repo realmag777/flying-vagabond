@@ -4,7 +4,7 @@
 // Floating islands add an underside, drawn with the same grids from a thickness texture.
 
 import * as THREE from 'three';
-import { COMMON_GLSL, commonUniforms } from './common.js';
+import { COMMON_GLSL, commonUniforms, textures } from './common.js';
 import { islandRects } from '../world/terrain-gen.js';
 
 const CHUNK_CELLS = 64;
@@ -100,6 +100,8 @@ const FRAGMENT = /* glsl */ `
   ${COMMON_GLSL}
   uniform sampler2D uColorTex;
   uniform sampler2D uNormalTex;
+  uniform sampler2D uDetailTex;
+  uniform float uDetailStrength;
   uniform float uSize;
   uniform float uGrid;
   uniform float uBase;
@@ -140,6 +142,13 @@ const FRAGMENT = /* glsl */ `
     float detail = valueNoise(vLocal * 0.9) * 0.6 + valueNoise(vLocal * 0.11) * 0.4;
     float near = 1.0 - smoothstep(60.0, 900.0, dist);
     albedo *= 1.0 + (detail - 0.5) * 0.28 * near;
+    // the structure of the ground from a picture: fine close by, the same picture larger and turned
+    // further away (two scales hide the repetition)
+    float fine = texture2D(uDetailTex, vLocal * 0.17).r - 0.5;
+    float coarse = texture2D(uDetailTex, vLocal.yx * 0.023 + 0.37).r - 0.5;
+    float nearFine = 1.0 - smoothstep(30.0, 380.0, dist);
+    float nearCoarse = 1.0 - smoothstep(250.0, 2400.0, dist);
+    albedo *= 1.0 + (fine * 1.0 * nearFine + coarse * 0.5 * nearCoarse) * uDetailStrength;
 
     // airfield surfaces, drawn analytically (crisp at any distance)
     float pixel = max(dist * 0.0012, 0.02);
@@ -239,6 +248,8 @@ export class TerrainRenderer {
         uUnderTex: { value: underTex },
         uColorTex: { value: colorTex(colors) },
         uNormalTex: { value: colorTex(normals) },
+        uDetailTex: textures.uDetailTex,
+        uDetailStrength: textures.uDetailStrength,
         uSize: { value: size },
         uGrid: { value: grid },
         uOrigin: { value: new THREE.Vector2(island.east, island.north) },

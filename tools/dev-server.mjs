@@ -18,6 +18,7 @@ const types = {
   '.json': 'application/json',
   '.map': 'application/json',
   '.mp3': 'audio/mpeg',
+  '.webp': 'image/webp',
 };
 
 let building = null;
