@@ -470,10 +470,72 @@ function createHelicopterModel(json) {
   };
 }
 
+// ---------------------------------------------------------------- rocket lander
+function createRocketModel(json) {
+  const v = json.visual;
+  const root = new THREE.Group();
+  const material = createLitMaterial({ specular: 0.35 });
+  const body = new MeshBuilder();
+  // a stubby capsule standing upright: sections are horizontal rings
+  const ring = (y, r) => Array.from({ length: 10 }, (_, i) => [Math.cos((i / 10) * Math.PI * 2) * r, y, Math.sin((i / 10) * Math.PI * 2) * r]);
+  body.loft([ring(-0.9, 0.9), ring(-0.6, 1.25), ring(0.9, 1.25), ring(1.9, 0.8), ring(2.6, 0.12)], (s) => (s === 0 || s === 3 ? v.accent : v.body), true, true);
+  // a window band and the engine bell
+  body.box(0, 0.75, -1.22, 0.9, 0.5, 0.12, GLASS);
+  body.loft([ring(-0.9, 0.45), ring(-1.35, 0.75)], () => DARK, false, false);
+  const fuselage = mesh(body, material);
+  root.add(fuselage);
+  // legs to the contact points of the file
+  const legs = new MeshBuilder();
+  for (const p of json.gear.filter((g) => g.type === 'wheel')) {
+    const x = p.pos[1];
+    const z = -p.pos[0];
+    const y = -p.pos[2];
+    legs.loft(
+      [
+        [
+          [x * 0.55 - 0.07, -0.5, z * 0.55],
+          [x * 0.55 + 0.07, -0.5, z * 0.55],
+          [x * 0.55, -0.36, z * 0.55],
+        ],
+        [
+          [x - 0.07, y + 0.12, z],
+          [x + 0.07, y + 0.12, z],
+          [x, y + 0.26, z],
+        ],
+      ],
+      () => METAL,
+    );
+    legs.box(x, y + 0.06, z, 0.5, 0.12, 0.5, DARK);
+  }
+  root.add(mesh(legs, material));
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.6, 3.2, 12, 1, true).rotateX(Math.PI).translate(0, -1.6, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+  );
+  flame.position.set(0, -1.3, 0);
+  root.add(flame);
+  return {
+    root,
+    eye: new THREE.Vector3(...(v.eye || [0, 0.6, -0.6])),
+    setFloats() {},
+    setCockpitView(inside) {
+      fuselage.visible = !inside;
+    },
+    update(state) {
+      // the engine burns in proportion to the thrust it gives
+      const power = Math.max(0, state.thrust / (json.mass.total * 9.81 * 3));
+      flame.visible = power > 0.01;
+      flame.scale.set(0.6 + power, 0.2 + power * 1.6 + Math.sin(state.time * 70) * 0.04, 0.6 + power);
+      flame.material.opacity = 0.35 + power * 0.5;
+    },
+  };
+}
+
 // The model for an aircraft file; null if the file has no `visual` section (the classic model is used).
 export function createShapeModel(json) {
   const kind = json.visual?.kind;
   if (kind === 'plane') return createPlaneModel(json);
   if (kind === 'heli') return createHelicopterModel(json);
+  if (kind === 'rocket') return createRocketModel(json);
   return null;
 }

@@ -450,3 +450,91 @@ test('every island has its settlement: enough houses, on dry level ground, clear
   assert.ok(styles.size >= 6, `the islands differ: ${[...styles].join(', ')}`);
   assert.ok(total > 150, `${total} buildings in the archipelago`);
 });
+
+// ---------- the Moon ----------
+test('the Moon: weak gravity on and around it, normal gravity everywhere else', () => {
+  const moon = worldDef.islands.find((i) => i.id === 'moon');
+  assert.equal(world.gravity(0, 0, 500), 1);
+  assert.equal(world.gravity(moon.north, moon.east, 1000), 1, 'at sea level under the Moon');
+  assert.ok(Math.abs(world.gravity(moon.north, moon.east, moon.altitude + 50) - moon.gravity) < 1e-9);
+  // the change is gradual
+  const half = world.gravity(moon.north, moon.east, moon.altitude - 3500);
+  assert.ok(half > moon.gravity && half < 1);
+  assert.equal(world.gravity(moon.north + 30000, moon.east, moon.altitude), 1, 'far to the side');
+});
+
+test('the rocket flies from the home runway to the Moon, lands on the lunar base and stays there (easy preset)', async () => {
+  const { Assists, settingsForRealism } = await import('../../flight-core/src/index.js');
+  const { loadData } = await import('../../../tools/testpilot/load.mjs');
+  const comet = readJson('data/aircraft/comet.json');
+  const settings = settingsForRealism(loadData().presets, 35);
+  const sim = new FlightSim({ aircraft: comet, surfaces: makeSurfaceTable(surfaces), world, seed: 1, config: { ...settings.sim, turbulence: 0 } });
+  const assists = new Assists(sim);
+  assists.setSettings(settings.assists);
+  const home = world.airfield('home');
+  const moon = world.airfield('moon');
+  world.time = 0;
+  sim.setState({
+    north: home.runway.north,
+    east: home.runway.east,
+    altitude: home.elevation + comet.geometry.standHeight,
+    heading: 0,
+    pitch: 0,
+    roll: 0,
+    u: 0,
+    v: 0,
+    w: 0,
+    rpm: 100,
+  });
+  const input = { pitch: 0, roll: 0, yaw: 0, throttle: 0, flaps: 0, brakeLeft: 0, brakeRight: 0, parkingBrake: 0, trim: 0 };
+  let phase = 'climb';
+  let landedAt = -1;
+  let topSpeed = 0;
+  for (let i = 0; i < 1200 / DT; i++) {
+    const s = sim.getState();
+    if (s.crashed) break;
+    const t = i * DT;
+    // climb beside the Moon, not under it: its lower half is solid rock
+    const dn = moon.runway.north - s.position.north;
+    const de = moon.runway.east - (phase === 'climb' ? 3700 : 0) - s.position.east;
+    const dist = Math.hypot(dn, de);
+    const speed = phase === 'climb' ? Math.min(70, dist * 0.08) : Math.min(45, dist * 0.06);
+    const en = (dist > 1 ? (dn / dist) * speed : 0) - s.velocityWorld[0];
+    const ee = (dist > 1 ? (de / dist) * speed : 0) - s.velocityWorld[1];
+    const ch = Math.cos(s.heading);
+    const sh = Math.sin(s.heading);
+    const alt = s.position.altitude;
+    if (phase === 'done') {
+      Object.assign(input, { pitch: 0, roll: 0, throttle: 0.2 });
+    } else {
+      input.pitch = Math.max(-1, Math.min(1, -(en * ch + ee * sh) * 0.08));
+      input.roll = Math.max(-1, Math.min(1, (-en * sh + ee * ch) * 0.08));
+      const target = phase === 'land' ? moon.elevation - 50 : moon.elevation + 600;
+      const wantVs = Math.max(-160, Math.min(320, (target - alt) * 0.012));
+      input.throttle = wantVs > 0 ? 0.55 + (wantVs / 320) * 0.45 : 0.45 + (wantVs / 160) * 0.45;
+      if (phase === 'climb' && alt > moon.elevation + 300) phase = 'over';
+      if (phase === 'over' && dist < 120 && s.groundSpeed < 6) phase = 'land';
+      if (phase === 'land' && s.wheelsOnGround === 4) {
+        phase = 'done';
+        landedAt = t;
+      }
+    }
+    topSpeed = Math.max(topSpeed, s.verticalSpeed);
+    sim.setControls(assists.apply(input, DT));
+    world.time = sim.t;
+    sim.step();
+    if (phase === 'done' && t > landedAt + 20) break;
+  }
+  const s = sim.getState();
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(landedAt > 0 && landedAt < 900, `landed after ${landedAt.toFixed(0)} s`);
+  assert.ok(topSpeed > 200, `climbs fast: ${topSpeed.toFixed(0)} m/s`);
+  assert.equal(s.wheelsOnGround, 4);
+  assert.ok(
+    Math.abs(s.position.altitude - (moon.elevation + comet.geometry.standHeight)) < 1.5,
+    `standing on the lunar base: altitude ${s.position.altitude.toFixed(1)}`,
+  );
+  assert.ok(Math.hypot(s.position.north - moon.runway.north, s.position.east - moon.runway.east) < 250, 'on the pad');
+  assert.ok(s.groundSpeed < 0.3, `stays put: ${s.groundSpeed.toFixed(2)} m/s`);
+  assert.ok(Math.abs(sim.gravity - 0.17) < 1e-6);
+});

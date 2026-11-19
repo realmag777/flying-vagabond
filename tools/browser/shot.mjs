@@ -363,6 +363,68 @@ if (scenario === 'towns') {
     await shot('town-' + town.i);
   }
 }
+if (scenario === 'moon') {
+  // the rocket: on the ground, on the way up beside the Moon, standing on the lunar base
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.evaluate(() => window.__fv.game.setAircraft('comet', { grant: true }));
+  const look = (d, p, y) =>
+    page.evaluate(
+      ([dd, pp, yy]) => {
+        const rig = window.__fv.game.rig;
+        rig.setMode('orbit');
+        rig.orbitDistance = dd;
+        rig.orbitPitch = pp;
+        rig.orbitYaw = yy;
+      },
+      [d, p, y],
+    );
+  await look(16, 0.15, 2.3);
+  await page.waitForTimeout(900);
+  await shot('moon-rocket-ground');
+  // look up at the Moon from the home runway
+  await look(14, -0.9, 0.9);
+  await page.waitForTimeout(600);
+  await shot('moon-from-ground');
+  const hover = (north, east, altitude) =>
+    page.evaluate(
+      ([n, e, a]) => {
+        const g = window.__fv.game;
+        g.sim.setState({ north: n, east: e, altitude: a, heading: 1.57, pitch: 0, roll: 0, u: 0, v: 0, w: 0, rpm: 100 });
+        g.sim.setControls({ throttle: 0.4 });
+        g.sim.snapControls();
+        g.input.setLevers({ throttle: 0.5, flaps: 0, parkingBrake: 0, trim: 0 });
+        g.assists.reset();
+        g.rig.chaseInitialised = false;
+      },
+      [north, east, altitude],
+    );
+  await hover(-3500, 500, 28500);
+  await look(18, 0.05, -1.57);
+  await page.waitForTimeout(1500);
+  await shot('moon-approach');
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('runway', 'moon');
+  });
+  await look(20, 0.2, 2.2);
+  await page.waitForTimeout(1500);
+  await shot('moon-base');
+  console.log(
+    JSON.stringify(
+      await page.evaluate(() => {
+        const g = window.__fv.game;
+        const s = g.sim.getState();
+        return {
+          alt: Math.round(s.position.altitude),
+          wheels: s.wheelsOnGround,
+          crashed: s.crashed,
+          gravity: g.sim.gravity,
+          air: window.__fv.game.camera.position.y,
+        };
+      }),
+    ),
+  );
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

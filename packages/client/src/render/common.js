@@ -14,6 +14,7 @@ export const globals = {
   uAmbient: { value: new THREE.Color(0.42, 0.47, 0.55) },
   uFogDensity: { value: 0.000055 },
   uTime: { value: 0 },
+  uAir: { value: 1 }, // how much air is around the camera: 1 at sea level, 0 in space
 };
 
 // Places the sun and derives the sky colours from its elevation. Angles in degrees;
@@ -38,6 +39,7 @@ uniform vec3 uSkyHorizon;
 uniform vec3 uAmbient;
 uniform float uFogDensity;
 uniform float uTime;
+uniform float uAir;
 
 // Colour of the sky in a view direction (without the sun disc).
 vec3 skyColor(vec3 d) {
@@ -46,14 +48,16 @@ vec3 skyColor(vec3 d) {
   float sun = max(dot(d, uSunDir), 0.0);
   // warm haze around the sun, stronger near the horizon
   col += uSunColor * (0.22 * pow(sun, 6.0) + 0.5 * pow(sun, 60.0)) * (1.0 - 0.6 * up);
-  return col;
+  // high up the blue thins out into the black of space
+  return mix(vec3(0.004, 0.006, 0.014), col, uAir);
 }
 
 // Aerial perspective: distant things fade into the sky colour of their direction.
 vec3 applyFog(vec3 color, vec3 worldPos) {
   vec3 toPoint = worldPos - cameraPosition;
   float dist = length(toPoint);
-  float f = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+  float fogDensity = uFogDensity * uAir;
+  float f = 1.0 - exp(-fogDensity * fogDensity * dist * dist);
   vec3 dir = toPoint / max(dist, 1.0);
   dir.y = max(dir.y, 0.0) * 0.4;
   return mix(color, skyColor(normalize(dir)), f);

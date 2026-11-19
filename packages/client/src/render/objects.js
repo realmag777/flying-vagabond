@@ -32,7 +32,7 @@ function getTreeGeometry() {
 // clearings: [{ north, east, radius }] in island coordinates - no trees there (settlements).
 export function createTrees(treeData, island, clearings = []) {
   const geometry = getTreeGeometry();
-  const tint = (VEGETATION[island.type] || VEGETATION.green).tint;
+  const tint = (VEGETATION[island.look || island.type] || VEGETATION.green).tint;
   const material = createLitMaterial({ tint });
   const group = new THREE.Group();
   const cells = new Map();

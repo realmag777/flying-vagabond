@@ -5,6 +5,7 @@ import mule from '../../../data/aircraft/mule.json';
 import swift from '../../../data/aircraft/swift.json';
 import falcon from '../../../data/aircraft/falcon.json';
 import dragonfly from '../../../data/aircraft/dragonfly.json';
+import comet from '../../../data/aircraft/comet.json';
 import surfaces from '../../../data/surfaces.json';
 import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
@@ -20,7 +21,7 @@ import { createDevPanel } from './ui/dev-panel.js';
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
 const data = {
-  aircraftList: [vagabond, trainer, mule, swift, dragonfly, falcon],
+  aircraftList: [vagabond, trainer, mule, swift, dragonfly, falcon, comet],
   surfaces,
   world,
   missions,

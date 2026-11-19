@@ -312,7 +312,7 @@ export class Assists {
     let roll = input.roll;
     let yaw = input.yaw;
     let lever = input.throttle;
-    const hover = clamp((1 / rot.thrustFactor - rot.collectiveMin) / (rot.collectiveMax - rot.collectiveMin), 0.2, 0.9);
+    const hover = clamp(((sim.gravity || 1) / rot.thrustFactor - rot.collectiveMin) / (rot.collectiveMax - rot.collectiveMin), 0.02, 0.9);
     if (airborne) {
       if (a.autoTrim > 0) {
         let wantPitch = input.pitch * HELI_TILT;
@@ -334,21 +334,22 @@ export class Assists {
       if (a.verticalHold > 0) {
         const climb = -(sim.r20 * sim.u + sim.r21 * sim.v + sim.r22 * sim.w);
         // the lever: a wide middle zone holds the height, above it climbs, below it descends
-        let want = lever > 0.55 ? ((lever - 0.55) / 0.45) * 8 : lever < 0.45 ? ((lever - 0.45) / 0.45) * 6 : 0;
+        let want = lever > 0.55 ? ((lever - 0.55) / 0.45) * (rot.climbMax ?? 8) : lever < 0.45 ? ((lever - 0.45) / 0.45) * (rot.sinkMax ?? 6) : 0;
         if (a.landingAssist > 0) {
           const height = sim.agl - gearDepth(sim.ac);
-          const floor = -(0.6 + 0.3 * (height > 0 ? height : 0));
+          const floor = -(0.6 + (rot.landingSlope ?? 0.3) * (height > 0 ? height : 0));
           if (want < floor) want += (floor - want) * a.landingAssist;
         }
         const err = want - climb;
         this.collective = clamp(this.collective + 0.04 * err * dt, -0.3, 0.3);
-        const auto = clamp(hover + 0.09 * err + this.collective, 0, 1);
+        const auto = clamp(hover + (rot.verticalGain ?? 0.09) * err + this.collective, 0, 1);
         lever += (auto - lever) * a.verticalHold;
       }
     } else {
       this.collective = 0;
       // on the surface: a low lever unloads the rotor, a lever above the middle lifts off
-      if (a.verticalHold > 0) lever += ((lever > 0.5 ? hover + (lever - 0.5) * 0.85 : lever * 0.8) - lever) * a.verticalHold;
+      // (well below the hover point at the middle of the lever, so that the craft stands firmly)
+      if (a.verticalHold > 0) lever += ((lever > 0.5 ? hover + (lever - 0.5) * 0.85 : lever * hover * 1.2) - lever) * a.verticalHold;
       yaw -= a.autoCoordination * 0.5 * sim.r;
     }
     out.pitch = clamp(pitch, -1, 1);

@@ -269,3 +269,59 @@ export function createClouds() {
   };
   return mesh;
 }
+
+// Stars: seen once the air has thinned out. update(camera, air) keeps them around the camera.
+export function createStars(count = 900) {
+  const positions = new Float32Array(count * 3);
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < count; i++) {
+    const z = rnd() * 2 - 1;
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(1 - z * z);
+    positions.set([Math.cos(a) * r * 80000, z * 80000, Math.sin(a) * r * 80000], i * 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  points.renderOrder = -1;
+  points.userData.update = (camera, air) => {
+    points.position.copy(camera.position);
+    material.opacity = Math.max(0, 1 - air * 2.2);
+    points.visible = material.opacity > 0.01;
+  };
+  return points;
+}
+
+// A round body seen from far away (the Moon): the lower half of a ball, lit by the sun, never
+// hidden by the haze. Close up the real terrain of the body takes over.
+export function createFarBody(radius, color = [0.62, 0.62, 0.65]) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: commonUniforms({ uColor: { value: new THREE.Vector3(color[0], color[1], color[2]) } }),
+    vertexShader: /* glsl */ `
+      varying vec3 vNormal;
+      varying vec3 vLocal;
+      void main() {
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        vLocal = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON_GLSL}
+      uniform vec3 uColor;
+      varying vec3 vNormal;
+      varying vec3 vLocal;
+      void main() {
+        // blotches like the seas of the Moon
+        float n = valueNoise(vLocal.xz * 0.0016) * 0.6 + valueNoise(vLocal.xy * 0.004) * 0.4;
+        vec3 albedo = uColor * (0.72 + 0.4 * n);
+        float sun = max(dot(normalize(vNormal), uSunDir), 0.0);
+        gl_FragColor = vec4(albedo * (0.3 + 0.8 * sun), 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 40, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), material);
+  mesh.frustumCulled = false;
+  return mesh;
+}

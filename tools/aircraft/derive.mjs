@@ -85,7 +85,7 @@ function derive(spec) {
   Object.assign(a.limits, spec.limits);
   a.speeds = spec.speeds;
   delete a.water;
-  a.game = { capacity: spec.capacity };
+  a.game = { capacity: spec.capacity, ...(spec.id === 'comet' ? { space: true } : {}) };
   if (spec.rotor) a.rotor = spec.rotor;
   if (spec.water) a.water = spec.water;
   if (spec.stallWarningAlpha) {
@@ -307,4 +307,63 @@ derive({
     tailRotor: 0.75,
     eye: [-0.3, 0.45, -1.0],
   },
+});
+
+// ---------------------------------------------------------------- Comet: the rocket lander
+derive({
+  id: 'comet',
+  name: 'Комета',
+  description:
+    'Rocket lander: rises on its engine, needs no air and no runway, reaches the Moon. Uses the rotorcraft force model with a rocket engine instead of a rotor. Not a model of a real craft.',
+  mass: 1200,
+  inertia: [1500, 1500, 1200],
+  wingArea: 0.001,
+  span: 1,
+  chord: 1,
+  aeroRef: [0, 0, 0],
+  standHeight: 1.72,
+  CD0: 0.03,
+  oswald: 0.8,
+  slipstream: 0,
+  stallWarningAlpha: 9,
+  controls: { throttleRatePerSec: 2.5, noseSteerMaxDeg: 0, trimAuthority: 0.3 },
+  loadLimit: { elevatorQ: 1e9, lateralQ: 1e9 },
+  engine: { thrustMaxN: 0, idleThrustFraction: 0, spoolTime: 1, idleDragArea: 0, rpmMax: 100, rpmIdle: 100, inertia: 0.01 },
+  propeller: { diameter: 0.1, position: [0, 0, 0], pFactor: 0, spiralSlipstream: 0 },
+  rotor: {
+    vacuum: true,
+    radius: 1.6,
+    hubHeight: 1.1,
+    rpm: 100,
+    // the lever below the hover point fires the braking thrusters: in weak gravity nothing else stops a climb
+    collectiveMin: -1.5,
+    collectiveMax: 3,
+    densityExponent: 0,
+    inflowDamping: 0,
+    translationalLift: 0,
+    groundEffect: 0,
+    maxTilt: 0.2,
+    flapback: 0,
+    rateTilt: 0.05,
+    hubStiffness: 7000,
+    rollDamping: 3200,
+    pitchDamping: 3200,
+    tailArm: 3,
+    pedalRange: 0.9,
+    yawDamping: 2600,
+    finFactor: 0,
+    stabiliser: 0,
+    dragArea: [3, 3, 2.2],
+    discDrag: 0,
+    climbMax: 320,
+    sinkMax: 160,
+    landingSlope: 0.07,
+    verticalGain: 0.04,
+    sideThrust: 0.6,
+  },
+  gear: [...skids({ front: 1.5, back: -1.5, track: 1.5, height: 1.7, k: 90000 }), structure('belly', [0, 0, 1.2]), structure('nose', [0, 0, -2.6])],
+  limits: { touchdownVsMax: 4, structureImpactMax: 1.5, gearLoadMax: 90000, gPositive: 6, gNegative: -2, vne: 5000 },
+  speeds: { rotate: 0, climb: 100, approach: 20, cruise: 200 },
+  capacity: 200,
+  visual: { kind: 'rocket', body: [0.92, 0.92, 0.95], accent: [0.85, 0.2, 0.16], eye: [0, 0.4, -0.6] },
 });

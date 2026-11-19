@@ -181,6 +181,29 @@ const RECIPES = {
     }
     return h;
   },
+  // the Moon: a round body, its top a plain pitted with craters (it uses the floating-island machinery)
+  moon(n, e, size, seed, field) {
+    const rim = size * 0.46;
+    const r = Math.hypot(n, e);
+    if (r > rim) return NO_GROUND;
+    const gain = smoothstep(80, 420, field);
+    let h = 30 + (fbm(e / 600, n / 600, 4, seed) - 0.5) * 60 * gain;
+    // craters: a bowl with a raised rim, scattered by the seed
+    const rnd = mulberry32(seed ^ 0x51ed270b);
+    for (let i = 0; i < 46; i++) {
+      const cn = (rnd() * 2 - 1) * rim * 0.9;
+      const ce = (rnd() * 2 - 1) * rim * 0.9;
+      const radius = 60 + rnd() * rnd() * 520;
+      const d = Math.hypot(n - cn, e - ce) / radius;
+      if (d < 1.5) {
+        const depth = radius * 0.16 * gain;
+        if (d < 1) h -= depth * (1 - d * d);
+        h += depth * 0.3 * Math.exp(-((d - 1) * (d - 1)) / 0.03);
+      }
+    }
+    // the surface curves away towards the edge
+    return h - 380 * Math.pow(r / rim, 4);
+  },
   // a slab of land in the air: a gentle top, nothing beyond the rim
   floating(n, e, size, seed, field) {
     const angle = Math.atan2(n, e);
@@ -196,7 +219,13 @@ const RECIPES = {
 };
 
 // Thickness of a floating island under a point (0 outside the rim).
-function floatingThickness(n, e, size, seed) {
+function floatingThickness(n, e, size, seed, look) {
+  if (look === 'moon') {
+    // the lower half of a ball
+    const rim = size * 0.46;
+    const k = Math.hypot(n, e) / rim;
+    return k >= 1 ? 0 : Math.sqrt(1 - k * k) * rim;
+  }
   const angle = Math.atan2(n, e);
   const rim = size * 0.4 * (0.82 + 0.3 * fbm(Math.cos(angle) * 1.6 + 3, Math.sin(angle) * 1.6 + 3, 3, seed + 7));
   const r = Math.hypot(n, e);
@@ -247,6 +276,14 @@ const PALETTES = {
     rockLine: 5000,
     tint: [0.1, 0.12, 0.05],
   },
+  moon: {
+    beach: [0.5, 0.5, 0.52],
+    low: [0.56, 0.56, 0.58],
+    high: [0.66, 0.66, 0.68],
+    rock: [0.42, 0.42, 0.45],
+    rockLine: 5000,
+    tint: [0.06, 0.06, 0.06],
+  },
   rocks: { beach: [0.5, 0.5, 0.48], low: [0.46, 0.46, 0.44], high: [0.52, 0.52, 0.5], rock: [0.38, 0.38, 0.38], rockLine: 60, tint: [0.1, 0.1, 0.1] },
   floating: {
     beach: [0.45, 0.42, 0.36],
@@ -266,11 +303,21 @@ export const VEGETATION = {
   snow: { density: 0.22, tint: [0.7, 0.85, 0.9] },
   atoll: { density: 1.3, tint: [1.15, 1.3, 0.75] },
   rocks: { density: 0, tint: [1, 1, 1] },
+  moon: { density: 0, tint: [1, 1, 1] },
   floating: { density: 0.8, tint: [1.05, 1.2, 0.85] },
 };
 
 // Surface type of the natural ground of each landscape (ids from data/surfaces.json).
-export const GROUND_SURFACE = { green: 'grass', desert: 'sand', volcano: 'grass', snow: 'snow', atoll: 'sand', rocks: 'grass', floating: 'grass' };
+export const GROUND_SURFACE = {
+  green: 'grass',
+  desert: 'sand',
+  volcano: 'grass',
+  snow: 'snow',
+  atoll: 'sand',
+  rocks: 'grass',
+  floating: 'grass',
+  moon: 'sand',
+};
 
 // Generates one island. Returns
 //   { id, type, size, grid, heights, under, colors, normals, trees, maxHeight }
@@ -286,7 +333,9 @@ export function generateIsland(island) {
   const g1 = grid + 1;
   const half = size / 2;
   const rects = islandRects(island);
-  const recipe = RECIPES[type] || RECIPES.green;
+  // `look` lets an island of one kind (floating) take the landscape of another recipe (the Moon)
+  const look = island.look || type;
+  const recipe = RECIPES[look] || RECIPES.green;
   const floating = type === 'floating';
   const field = { distance: Infinity, elevation: 0 };
   // small islands get a tighter levelled zone around the airfield
@@ -311,12 +360,12 @@ export function generateIsland(island) {
         if (h > maxHeight) maxHeight = h;
       }
       heights[j * g1 + i] = h;
-      if (under) under[j * g1 + i] = h === NO_GROUND ? 0 : floatingThickness(north, east, size, seed);
+      if (under) under[j * g1 + i] = h === NO_GROUND ? 0 : floatingThickness(north, east, size, seed, look);
     }
   }
 
-  const palette = PALETTES[type] || PALETTES.green;
-  const vegetation = VEGETATION[type] || VEGETATION.green;
+  const palette = PALETTES[look] || PALETTES.green;
+  const vegetation = VEGETATION[look] || VEGETATION.green;
   const colors = new Uint8Array(g1 * g1 * 4);
   const normals = new Uint8Array(g1 * g1 * 4);
   const at = (i, j, fallback) => {

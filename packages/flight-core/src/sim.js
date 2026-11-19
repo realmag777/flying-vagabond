@@ -278,6 +278,8 @@ export class FlightSim {
     this.agl = 0;
     // cargo on board, kg: added to the mass at the centre of gravity (the moments of inertia stay)
     if (this.payload === undefined) this.payload = 0;
+    this.gravity = 1;
+    this.g = G0;
     this.groundHeight = 0;
     this.CL = 0;
     this.CD = 0;
@@ -447,6 +449,8 @@ export class FlightSim {
     this.world.surface(this.pn, this.pe, surf, altitude);
     this.groundHeight = surf.height;
     this.agl = altitude - surf.height;
+    // gravity as a share of the normal one: the world may have small bodies with a weaker pull
+    this.gravity = this.world.gravity ? this.world.gravity(this.pn, this.pe, altitude) : 1;
 
     // ----- air-relative velocity -----
     const ua = u - (r00 * this.windN + r10 * this.windE + r20 * this.windD) - this.gustU;
@@ -831,6 +835,7 @@ export class FlightSim {
     this.my = my;
     this.mz = mz;
     this.nz = -fz / ((ac.mass + this.payload) * G0);
+    this.g = G0 * this.gravity;
   }
 
   // Forces and moments of a helicopter (body axes), written to `out`.
@@ -846,9 +851,11 @@ export class FlightSim {
     const ac = this.ac;
     const rot = ac.rotor;
     const cfg = this.config;
+    // the thrust is sized by the normal weight, so that weak gravity leaves thrust to spare
     const weight = (ac.mass + this.payload) * G0;
     const sigma = rho / RHO0;
-    const vHover = Math.sqrt(weight / (2 * rho * rot.area)); // induced velocity in the hover
+    // a rocket engine (`vacuum`) does not need the air: its reference values are those of sea level
+    const vHover = Math.sqrt(weight / (2 * (rot.vacuum ? RHO0 : rho) * rot.area)); // induced velocity in the hover
     const vPlane2 = ua * ua + va * va;
     // collective -> thrust
     let thrust =
@@ -873,6 +880,15 @@ export class FlightSim {
     const h = rot.hubHeight;
     const mx = h * fy + rot.hubStiffness * b1 - rot.rollDamping * this.p;
     let my = -h * fx + rot.hubStiffness * a1 - rot.pitchDamping * this.q;
+    // manoeuvring thrusters of a rocket craft: they push sideways the way the craft leans, so that it
+    // can still be flown where gravity (and with it the hover thrust) is weak
+    if (rot.sideThrust) {
+      const fn = -this.r02 * rot.sideThrust * weight;
+      const fe = -this.r12 * rot.sideThrust * weight;
+      fx += this.r00 * fn + this.r10 * fe;
+      fy += this.r01 * fn + this.r11 * fe;
+      fz += this.r02 * fn + this.r12 * fe;
+    }
     // torque of the main rotor and the tail rotor that balances it in the hover
     const torqueHover = (weight * vHover * 1.3) / rot.omega;
     const share = thrust / weight;
@@ -907,9 +923,10 @@ export class FlightSim {
     const ac = this.ac;
     const { u, v, w, p, q, r } = this;
     const m = ac.mass + this.payload;
-    this.uDot = this.fx / m + G0 * this.r20 - (q * w - r * v);
-    this.vDot = this.fy / m + G0 * this.r21 - (r * u - p * w);
-    this.wDot = this.fz / m + G0 * this.r22 - (p * v - q * u);
+    const g = this.g;
+    this.uDot = this.fx / m + g * this.r20 - (q * w - r * v);
+    this.vDot = this.fy / m + g * this.r21 - (r * u - p * w);
+    this.wDot = this.fz / m + g * this.r22 - (p * v - q * u);
     const hx = ac.Ixx * p - ac.Ixz * r;
     const hy = ac.Iyy * q;
     const hz = ac.Izz * r - ac.Ixz * p;
@@ -936,9 +953,10 @@ export class FlightSim {
     // attitude. Integrating it in the rotating body frame would feed energy in through the
     // omega x v term whenever the aircraft tumbles.
     const m = this.ac.mass + this.payload;
-    const abx = this.fx / m + G0 * this.r20;
-    const aby = this.fy / m + G0 * this.r21;
-    const abz = this.fz / m + G0 * this.r22;
+    const g = this.g;
+    const abx = this.fx / m + g * this.r20;
+    const aby = this.fy / m + g * this.r21;
+    const abz = this.fz / m + g * this.r22;
     const vn = this.r00 * this.u + this.r01 * this.v + this.r02 * this.w + (this.r00 * abx + this.r01 * aby + this.r02 * abz) * dt;
     const ve = this.r10 * this.u + this.r11 * this.v + this.r12 * this.w + (this.r10 * abx + this.r11 * aby + this.r12 * abz) * dt;
     const vd = this.r20 * this.u + this.r21 * this.v + this.r22 * this.w + (this.r20 * abx + this.r21 * aby + this.r22 * abz) * dt;
@@ -1078,6 +1096,10 @@ export class FlightSim {
   restore(data) {
     for (const key of SERIAL_FIELDS) this[key] = data[key];
     if (!(this.payload >= 0)) this.payload = 0; // states saved before cargo existed
+    if (!(this.gravity > 0)) {
+      this.gravity = 1; // states saved before gravity could vary
+      this.g = G0;
+    }
     this.rng.state = data.rng >>> 0;
     this.gearZl.set(data.gearZl);
     this.gearZs.set(data.gearZs);
@@ -1145,6 +1167,8 @@ const SERIAL_FIELDS = [
   'qbar',
   'rho',
   'groundHeight',
+  'gravity',
+  'g',
   'CL',
   'CD',
   'thrust',

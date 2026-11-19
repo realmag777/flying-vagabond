@@ -8,7 +8,7 @@ import { Recorder } from './recorder.js';
 import { ArchipelagoWorld } from './world/archipelago-world.js';
 import { ShoreMap, islandThumbnail } from './render/shore-map.js';
 import { TerrainRenderer } from './render/terrain.js';
-import { createSky, createOcean, createClouds } from './render/environment.js';
+import { createSky, createOcean, createClouds, createStars, createFarBody } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createSettlement } from './render/settlements.js';
 import { generateSettlements } from './world/settlement-gen.js';
@@ -124,6 +124,8 @@ export class Game {
     this.sky = createSky();
     this.ocean = createOcean(this.shoreMap);
     this.clouds = createClouds();
+    this.stars = createStars();
+    this.farBodies = []; // round bodies shown as a plain ball from far away (the Moon)
     this.shadow = createShadow();
     this.marker = createMissionMarker();
     this.gates = createGateRings();
@@ -133,6 +135,7 @@ export class Game {
     this.land = new THREE.Group();
     this.scene.add(
       this.sky,
+      this.stars,
       this.land,
       this.ocean,
       this.shadow,
@@ -195,6 +198,12 @@ export class Game {
       altitude: def.altitude || 0,
       thumbnail: islandThumbnail(terrain),
     });
+    if (def.look === 'moon') {
+      const ball = createFarBody(def.size * 0.46);
+      ball.position.set(def.east, def.altitude || 0, -def.north);
+      this.scene.add(ball);
+      this.farBodies.push(ball);
+    }
     this.stats.islands = this.islands.length;
     this.stats.trees = (this.stats.trees || 0) + trees.userData.count;
     if (compile) this.renderer.compile(this.scene, this.camera);
@@ -1010,6 +1019,10 @@ export class Game {
       this.shadow.material.uniforms.uStrength.value = 0.45 * Math.max(0, 1 - above / 120);
     }
 
+    // the air thins out with height: the sky darkens, the haze goes, the stars come out
+    globals.uAir.value = Math.exp(-Math.max(0, this.camera.position.y) / 7000);
+    this.stars.userData.update(this.camera, globals.uAir.value);
+    for (let i = 0; i < this.farBodies.length; i++) this.farBodies[i].visible = this.farBodies[i].position.distanceTo(this.camera.position) > 9000;
     this.sky.position.copy(this.camera.position);
     this.ocean.userData.follow(this.camera);
     this.clouds.userData.follow(this.camera);
@@ -1042,7 +1055,7 @@ export class Game {
       mouseYoke: input.mouseYoke,
       map: this.map,
       mission,
-      rotor: !!sim.ac.rotor,
+      lever: sim.ac.rotor ? (sim.ac.rotor.vacuum ? 'ТЯГА' : 'ШАГ') : 'ГАЗ',
       rpmMax: sim.ac.json.engine.rpmMax,
     });
     this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);

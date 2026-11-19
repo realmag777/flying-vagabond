@@ -57,7 +57,8 @@ export class ArchipelagoWorld {
       under: terrain.under,
       floating: def.type === 'floating',
       base: def.altitude || 0,
-      ground: SURFACE_ID[GROUND_SURFACE[def.type] || 'grass'],
+      ground: SURFACE_ID[GROUND_SURFACE[def.look || def.type] || 'grass'],
+      gravity: def.gravity ?? 1, // weaker pull on and around a small body (the Moon)
       rects: islandRects(def).map((r) => ({ ...r, surfaceId: SURFACE_ID[r.surface] ?? 0 })),
       maxHeight: terrain.maxHeight,
     };
@@ -127,6 +128,21 @@ export class ArchipelagoWorld {
     }
     out.height = waveHeight(north, east, this.time);
     out.type = SURFACE_WATER;
+  }
+
+  // Pull of gravity at a point as a share of the normal one: 1 everywhere except near a body that
+  // has its own (`gravity` of an island). The change is gradual, so nothing jolts on the way.
+  gravity(north, east, altitude) {
+    const islands = this.islands;
+    for (let k = 0; k < islands.length; k++) {
+      const island = islands[k];
+      if (island.gravity === 1) continue;
+      const below = (altitude - (island.base - 6000)) / 5000; // 0 far below the body, 1 a kilometre under it
+      const aside = (island.half * 2.5 - Math.hypot(north - island.north, east - island.east)) / island.half;
+      const t = Math.min(below < 0 ? 0 : below > 1 ? 1 : below, aside < 0 ? 0 : aside > 1 ? 1 : aside);
+      if (t > 0) return 1 + (island.gravity - 1) * t * t * (3 - 2 * t);
+    }
+    return 1;
   }
 
   // Convenience for cameras and placing things: height of the surface under a point.

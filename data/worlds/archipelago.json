@@ -349,6 +349,47 @@
           "search": 220
         }
       ]
+    },
+    {
+      "id": "moon",
+      "name": "Луна",
+      "type": "floating",
+      "look": "moon",
+      "north": -3500,
+      "east": 4500,
+      "altitude": 30000,
+      "size": 6144,
+      "seed": 77,
+      "gravity": 0.17,
+      "trees": 0,
+      "airfields": [
+        {
+          "id": "moon",
+          "name": "Лунная база",
+          "elevation": 30,
+          "runway": {
+            "north": 0,
+            "east": 0,
+            "headingDeg": 90,
+            "length": 420,
+            "width": 40,
+            "surface": "sand"
+          }
+        }
+      ],
+      "settlements": [
+        {
+          "id": "moonbase",
+          "name": "Лунная база",
+          "style": "outpost",
+          "north": 200,
+          "east": 80,
+          "radius": 120,
+          "houses": 6,
+          "seed": 21,
+          "search": 260
+        }
+      ]
     }
   ]
 }
