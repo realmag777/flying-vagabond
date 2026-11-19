@@ -11,6 +11,7 @@ import surfaces from '../../../data/surfaces.json';
 import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
 import shop from '../../../data/shop.json';
+import economy from '../../../data/economy.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -32,6 +33,7 @@ const data = {
   world,
   missions,
   shop,
+  economy,
   presets: [arcade, easy, realistic, hardcore],
 };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
@@ -54,10 +56,18 @@ ui.onContinue = () => {
 // The game menu: map, missions, hangar, weapons. While it is open the game stands still.
 let pausedBefore = false;
 // an action may restart the flight (a new craft), which lifts the pause: put it back while the menu is open
-const held = (action) => (id) => {
-  const problem = action(id);
-  game.paused = true;
-  return problem;
+const held =
+  (action) =>
+  (...args) => {
+    const problem = action(...args);
+    game.paused = true;
+    return problem;
+  };
+// the name of the place of a market: its airfield
+const placeOf = (airfieldId) => game.world.airfields.find((a) => a.id === airfieldId)?.name || airfieldId;
+const marketNow = () => {
+  const m = game.marketHere();
+  return m ? { id: m.id, name: m.name, quote: game.economy.quote(m.id) } : null;
 };
 ui.menu = createMenu(
   document.getElementById('ui'),
@@ -74,6 +84,13 @@ ui.menu = createMenu(
       craft: game.hangar.list(),
       locked: game.hangarLocked(),
       weapons: game.hangar.weaponList(),
+      // the economy
+      market: marketNow(),
+      hold: { list: game.economy.holdList(), mass: game.economy.holdMass(), capacity: game.holdCapacity(), capacityAll: game.kit.capacity },
+      prices: { markets: game.economy.markets.map((m) => ({ id: m.id, place: placeOf(m.airfield) })), rows: game.economy.priceTable() },
+      routes: game.economy.routes(3),
+      ledger: game.economy.ledger,
+      quarries: game.economy.quarryList().map((q) => ({ ...q, place: placeOf(q.market), ...game.quarryInfo(q.id) })),
     };
   },
   {
@@ -83,6 +100,11 @@ ui.menu = createMenu(
     buyUpgrade: held((id) => game.buyUpgrade(id)),
     buyWeapon: held((id) => game.buyWeapon(id)),
     mountWeapon: held((id) => game.mountWeapon(id)),
+    buyGoods: held((good, kg) => game.buyGoods(good, kg)),
+    sellGoods: held((good, kg) => game.sellGoods(good, kg)),
+    loadOre: held((id) => game.loadOre(id)),
+    buyQuarry: held((id) => game.economy.buyQuarry(id)),
+    buyLayer: held((id) => game.buyLayer(id)),
     onOpen: () => {
       pausedBefore = game.paused;
       game.paused = true;

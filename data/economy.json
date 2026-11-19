@@ -1,0 +1,202 @@
+{
+  "id": "economy",
+  "notes": "Goods, markets and quarries. Prices are coins per kilogram. A market level below 1 means the good is made there (cheap), above 1 - wanted there (dear). Design: docs/economy.md.",
+  "config": {
+    "priceFactor": 1,
+    "spread": 0.12,
+    "depth": 400,
+    "floor": 0.5,
+    "ceiling": 1.6,
+    "recoverSeconds": 600,
+    "truckCapacity": 400,
+    "digRate": 30,
+    "oreFactor": 1,
+    "layerBonus": 300,
+    "layerRichness": 1.35,
+    "layerPriceFactor": 0.6
+  },
+  "goods": [
+    { "id": "fish", "name": "Рыба", "price": 1 },
+    { "id": "fruit", "name": "Фрукты", "price": 1.4 },
+    { "id": "timber", "name": "Доски", "price": 0.8 },
+    { "id": "ice", "name": "Лёд", "price": 0.6 },
+    { "id": "fuel", "name": "Топливо", "price": 2 },
+    { "id": "tools", "name": "Инструменты", "price": 3 },
+    { "id": "spice", "name": "Пряности", "price": 5 },
+    { "id": "medicine", "name": "Лекарства", "price": 6 },
+    { "id": "pearls", "name": "Жемчуг", "price": 14 },
+    { "id": "iron", "name": "Железная руда", "price": 1.6, "ore": true },
+    { "id": "sulfur", "name": "Сера", "price": 2, "ore": true },
+    { "id": "copper", "name": "Медная руда", "price": 2.4, "ore": true },
+    { "id": "crystal", "name": "Кристаллы", "price": 9, "ore": true },
+    { "id": "moonstone", "name": "Лунный камень", "price": 16, "ore": true }
+  ],
+  "markets": [
+    {
+      "id": "home",
+      "airfield": "home",
+      "name": "Рынок Тихой Гавани",
+      "levels": {
+        "fish": 0.6,
+        "timber": 0.6,
+        "fruit": 1,
+        "fuel": 1,
+        "tools": 1.2,
+        "medicine": 1,
+        "spice": 1.3,
+        "pearls": 1.2,
+        "ice": 1.2,
+        "iron": 0.8,
+        "sulfur": 1.1,
+        "copper": 1.2,
+        "crystal": 1.2,
+        "moonstone": 1.3
+      }
+    },
+    {
+      "id": "dunes",
+      "airfield": "dunes",
+      "name": "Базар Аль-Кантары",
+      "levels": {
+        "spice": 0.6,
+        "fruit": 0.7,
+        "fuel": 0.8,
+        "fish": 1.5,
+        "ice": 1.8,
+        "timber": 1.5,
+        "tools": 1.2,
+        "medicine": 1.2,
+        "pearls": 1.4,
+        "copper": 0.8,
+        "iron": 1.3,
+        "crystal": 1.3
+      }
+    },
+    {
+      "id": "ember",
+      "airfield": "ember",
+      "name": "Лавка в Шлаке",
+      "levels": { "sulfur": 0.7, "iron": 0.7, "tools": 1.5, "fish": 1.4, "fruit": 1.5, "medicine": 1.4, "fuel": 1.3, "timber": 1.4, "ice": 1.5 }
+    },
+    {
+      "id": "frost",
+      "airfield": "frost",
+      "name": "Торг Нордвика",
+      "levels": {
+        "ice": 0.5,
+        "fish": 0.8,
+        "fruit": 1.7,
+        "spice": 1.6,
+        "fuel": 1.5,
+        "medicine": 1.3,
+        "timber": 1.3,
+        "tools": 1.2,
+        "sulfur": 1.5,
+        "iron": 1.4
+      }
+    },
+    {
+      "id": "lagoon",
+      "airfield": "lagoon",
+      "name": "Причал Мотыльков",
+      "levels": { "pearls": 0.6, "fish": 0.6, "fruit": 0.9, "tools": 1.5, "timber": 1.5, "medicine": 1.4, "iron": 1.5, "copper": 1.4, "spice": 1.2 }
+    },
+    {
+      "id": "skyhaven",
+      "airfield": "skyhaven",
+      "name": "Верхний рынок",
+      "levels": {
+        "tools": 0.7,
+        "medicine": 0.7,
+        "fuel": 1.4,
+        "fish": 1.5,
+        "fruit": 1.4,
+        "iron": 1.6,
+        "copper": 1.6,
+        "sulfur": 1.5,
+        "crystal": 1.4,
+        "pearls": 1.5,
+        "spice": 1.3,
+        "moonstone": 1.5
+      }
+    },
+    {
+      "id": "crown",
+      "airfield": "crown",
+      "name": "Контора Копей Короны",
+      "levels": { "crystal": 0.7, "copper": 0.9, "tools": 1.4, "fruit": 1.5, "fish": 1.5, "fuel": 1.4, "medicine": 1.3 }
+    },
+    {
+      "id": "aerie",
+      "airfield": "aerie",
+      "name": "Склад Поста Гнездо",
+      "depth": 150,
+      "levels": { "fish": 1.7, "fruit": 1.7, "fuel": 1.6, "tools": 1.5, "medicine": 1.5, "ice": 1.3, "spice": 1.5 }
+    },
+    {
+      "id": "moon",
+      "airfield": "moon",
+      "far": true,
+      "name": "Обмен Лунной базы",
+      "depth": 200,
+      "levels": { "moonstone": 0.6, "fuel": 2.2, "fruit": 2.5, "fish": 2.5, "medicine": 2, "tools": 2, "ice": 2 }
+    }
+  ],
+  "quarries": [
+    {
+      "id": "home-iron",
+      "name": "Железный карьер",
+      "island": "home",
+      "market": "home",
+      "good": "iron",
+      "price": 1200,
+      "rows": 5,
+      "cols": 5,
+      "orePerCell": 140
+    },
+    {
+      "id": "ember-sulfur",
+      "name": "Серный карьер",
+      "island": "ember",
+      "market": "ember",
+      "good": "sulfur",
+      "price": 1800,
+      "rows": 6,
+      "cols": 6,
+      "orePerCell": 120
+    },
+    {
+      "id": "dunes-copper",
+      "name": "Медный разрез",
+      "island": "dunes",
+      "market": "dunes",
+      "good": "copper",
+      "price": 2500,
+      "rows": 6,
+      "cols": 6,
+      "orePerCell": 100
+    },
+    {
+      "id": "crown-crystal",
+      "name": "Кристальная копь",
+      "island": "crown",
+      "market": "crown",
+      "good": "crystal",
+      "price": 6000,
+      "rows": 5,
+      "cols": 5,
+      "orePerCell": 60
+    },
+    {
+      "id": "moon-stone",
+      "name": "Лунный прииск",
+      "island": "moon",
+      "market": "moon",
+      "good": "moonstone",
+      "price": 12000,
+      "rows": 6,
+      "cols": 6,
+      "orePerCell": 40
+    }
+  ]
+}

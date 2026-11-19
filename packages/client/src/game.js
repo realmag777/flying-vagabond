@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
-import { Combat, MissionSystem, Hangar, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
+import { Combat, MissionSystem, Economy, Hangar, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
 import { Recorder } from './recorder.js';
 import { ArchipelagoWorld } from './world/archipelago-world.js';
 import { ShoreMap, islandThumbnail } from './render/shore-map.js';
@@ -104,6 +104,7 @@ export class Game {
     this.missions = new MissionSystem(data.missions, this.world.airfields);
     this.hangar = new Hangar(data.shop, data.aircraftList, this.missions);
     this.combat = new Combat({}, data.shop.weapons || []);
+    this.economy = new Economy(data.economy, this.missions);
     this._devUnlock();
     this.aircraftJson = this.hangar.aircraftJson();
     this.aircraftId = this.aircraftJson.id;
@@ -416,7 +417,7 @@ export class Game {
     if (where === 'water' && !sim.ac.hasFloats && !sim.ac.hull) where = 'runway'; // only an amphibian can start afloat
     if (dropCargo) this.missions.abandon();
     this.combat.pirates.length = 0;
-    sim.payload = this.missions.payload();
+    sim.payload = this._payload();
     sim.reset();
     this.assists.reset();
     if (this.recorder.mode === 'playing') this.recorder.stop();
@@ -468,7 +469,7 @@ export class Game {
     const sim = this.sim;
     if (point.water ? !sim.ac.hasFloats && !sim.ac.hull : !!sim.ac.hull) return false;
     const stand = sim.ac.json.geometry.standHeight ?? 1.27;
-    sim.payload = this.missions.payload();
+    sim.payload = this._payload();
     sim.reset();
     this.assists.reset();
     if (this.recorder.mode === 'playing') this.recorder.stop();
@@ -534,6 +535,7 @@ export class Game {
       missions: this.missions,
       hangar: this.hangar,
       combat: this.combat,
+      economy: this.economy,
       aircraftId: this.aircraftId,
       realism: this.realism,
       levers: { throttle: input.throttle, flaps: input.flaps, parkingBrake: input.parkingBrake, trim: input.trim },
@@ -572,6 +574,7 @@ export class Game {
     this.hangar.restore(save.hangar);
     this._devUnlock();
     this.combat.restore(save.combat);
+    this.economy.restore(save.economy);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -583,6 +586,7 @@ export class Game {
     }
     this._devUnlock();
     this._kitChanged();
+    this.sim.payload = this._payload();
     this.world.time = this.sim.t;
     this.input.centre();
     this.input.setLevers(save.levers || {});
@@ -591,10 +595,76 @@ export class Game {
     return '';
   }
 
+  // ----- the economy -----
+
+  // Everything on board that weighs: the cargo of a mission and the goods in the hold.
+  _payload() {
+    return this.missions.payload() + this.economy.holdMass();
+  }
+
+  // Room for goods, kg: what the craft carries minus the cargo of a mission on board.
+  holdCapacity() {
+    return Math.max(0, this.kit.capacity - this.missions.payload());
+  }
+
+  // The market the player can trade at now (standing still at its airfield), or null.
+  marketHere() {
+    if (!this.started || this.hangarLocked()) return null;
+    const s = this.sim.getState();
+    if (s.crashed) return null;
+    for (const market of this.economy.markets) {
+      const airfield = this.world.airfields.find((a) => a.id === market.airfield);
+      if (airfield && Math.hypot(s.position.north - airfield.runway.north, s.position.east - airfield.runway.east) < 1800) return market;
+    }
+    return null;
+  }
+
+  // Buying and selling: '' or the reason of the refusal. kg may be Infinity ("as much as possible").
+  buyGoods(good, kg) {
+    const market = this.marketHere();
+    if (!market) return 'сядь и остановись на аэродроме острова';
+    const capacity = this.holdCapacity();
+    if (!Number.isFinite(kg)) kg = this.economy.affordable(market.id, good, capacity);
+    if (kg <= 0) return this.economy.holdMass() >= capacity - 0.5 ? 'трюм полон' : 'не хватает монет';
+    const problem = this.economy.buy(market.id, good, kg, capacity);
+    this.sim.payload = this._payload();
+    return problem;
+  }
+
+  sellGoods(good, kg) {
+    const market = this.marketHere();
+    if (!market) return 'сядь и остановись на аэродроме острова';
+    const problem = this.economy.sell(market.id, good, kg);
+    this.sim.payload = this._payload();
+    return problem;
+  }
+
+  // Ore from the store of the player's quarry on this island goes into the hold.
+  loadOre(quarryId) {
+    const market = this.marketHere();
+    const quarry = this.economy.quarryById.get(quarryId);
+    if (!market || !quarry || quarry.market !== market.id) return 'склад этого карьера на другом острове';
+    const problem = this.economy.loadFromStore(quarryId, Infinity, this.holdCapacity());
+    this.sim.payload = this._payload();
+    return problem;
+  }
+
+  // A deeper layer of a quarry.
+  buyLayer(quarryId) {
+    return this.economy.buyLayer(quarryId);
+  }
+
+  // What the menu says about a quarry besides the numbers of the economy.
+  quarryInfo(quarryId) {
+    const quarry = this.economy.quarryById.get(quarryId);
+    const here = this.marketHere()?.id === quarry.market;
+    return { canDrive: here, inTruck: false, hint: here ? 'Ты на острове карьера.' : 'Копать можно, прилетев на остров карьера.' };
+  }
+
   // The player picks a mission in the journal.
   selectMission(id) {
     if (!this.missions.select(id)) return false;
-    this.sim.payload = this.missions.payload();
+    this.sim.payload = this._payload();
     return true;
   }
 
@@ -608,7 +678,7 @@ export class Game {
       const m = e.mission;
       switch (e.type) {
         case 'pickedUp':
-          this.sim.payload = ms.payload();
+          this.sim.payload = this._payload();
           this.audio.chime(false);
           this.ui.toast(
             m.kind === 'drop'
@@ -634,7 +704,7 @@ export class Game {
           this.audio.chime(false);
           break;
         case 'failed':
-          this.sim.payload = 0;
+          this.sim.payload = this._payload();
           if (e.reason === 'timeout') this.ui.toast('Слишком медленно: трасса прервана. Начни с первого кольца.', 'warn');
           else this.crashNote = e.cargoLost ? `Груз потерян: ${m.cargo}.` : '';
           break;
@@ -850,7 +920,8 @@ export class Game {
         ms.coins = Math.max(0, ms.coins - e.coins);
         if (e.cargo) {
           ms.abandon();
-          this.sim.payload = 0;
+          this.economy.rob();
+          this.sim.payload = this._payload();
         }
         this.audio.thump(0.8);
         this.ui.toast(`Ограбили: ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Пулемёт продаётся в ангаре — G.`, 'warn');
@@ -875,6 +946,7 @@ export class Game {
       this.audio.gun();
       if (shot.down) {
         ms.coins += shot.bounty;
+        this.economy.earned('hunting', shot.bounty);
         this.audio.thump(0.6);
         const done = ms.huntKill();
         if (done) this._onDelivered(done);
@@ -920,7 +992,8 @@ export class Game {
   _onDelivered(e) {
     const m = e.mission;
     const MEDAL = { gold: 'золото', silver: 'серебро', bronze: 'бронза', none: 'без медали' };
-    this.sim.payload = 0;
+    this.sim.payload = this._payload();
+    this.economy.earned('missions', e.reward);
     this.audio.chime(true);
     if (e.medal)
       this.ui.toast(`${m.title}: ${e.time.toFixed(1)} с — ${MEDAL[e.medal]}${e.improved ? ', лучший результат' : ''}. +${e.reward} монет.`, 'good');
@@ -940,7 +1013,7 @@ export class Game {
     const view = missionView(s, this.kit, this._missionView || (this._missionView = {}));
     const e = this.missions.release(view);
     if (!e) return false;
-    this.sim.payload = this.missions.payload();
+    this.sim.payload = this._payload();
     const from = new THREE.Vector3(s.position.east, s.position.altitude - 1, -s.position.north);
     const to = new THREE.Vector3(e.impact.east, s.position.altitude - e.height, -e.impact.north);
     this.dropEffect.start(from, to, e.fall, !!m.scoop, this.sim.t);
@@ -999,7 +1072,7 @@ export class Game {
     for (const code of this.input.takePressed()) {
       this.audio.start();
       // while the game menu is open only its own keys work
-      if (menuOpen && code !== 'KeyJ' && code !== 'KeyG') continue;
+      if (menuOpen && code !== 'KeyJ' && code !== 'KeyG' && code !== 'KeyO' && code !== 'KeyI') continue;
       switch (code) {
         case 'KeyF':
           this.input.flaps = Math.min(sim.ac.flapsDeg.length - 1, this.input.flaps + 1);
@@ -1049,6 +1122,12 @@ export class Game {
           break;
         case 'KeyG':
           this.ui.toggleHangar?.();
+          break;
+        case 'KeyO':
+          this.ui.menu?.toggle('market');
+          break;
+        case 'KeyI':
+          this.ui.menu?.toggle('business');
           break;
         case 'KeyE':
         case 'Enter':
@@ -1125,6 +1204,7 @@ export class Game {
     if (this.recorder.mode !== 'playing' && !this.paused) {
       this._updateMissions(s, steps * DT);
       this._updateCombat(s, steps * DT);
+      this.economy.tick(steps * DT);
       if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
       if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
         this.setAircraft(Object.keys(this.hangar.owned)[0]);

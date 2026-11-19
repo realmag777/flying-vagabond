@@ -123,7 +123,7 @@ export class Hud {
     c.textAlign = 'left';
     c.fillStyle = 'rgba(255,255,255,0.8)';
     this._shadow(c, true);
-    c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка · J — рейсы`, 14, 18);
+    c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка · J — карта и задания`, 14, 18);
     this._shadow(c, false);
     c.restore();
   }

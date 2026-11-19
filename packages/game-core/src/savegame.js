@@ -7,7 +7,19 @@
 export const SAVE_VERSION = 1;
 
 // sim, assists, missions: the live objects; extra: { aircraftId, realism, levers, label, savedAt }.
-export function makeSave({ sim, assists, missions, hangar = null, combat = null, aircraftId, realism, levers, label = '', savedAt = 0 }) {
+export function makeSave({
+  sim,
+  assists,
+  missions,
+  hangar = null,
+  combat = null,
+  economy = null,
+  aircraftId,
+  realism,
+  levers,
+  label = '',
+  savedAt = 0,
+}) {
   return {
     version: SAVE_VERSION,
     savedAt,
@@ -20,6 +32,7 @@ export function makeSave({ sim, assists, missions, hangar = null, combat = null,
     missions: missions.serialize(),
     hangar: hangar ? hangar.serialize() : null,
     combat: combat ? combat.serialize() : null,
+    economy: economy ? economy.serialize() : null,
   };
 }
 

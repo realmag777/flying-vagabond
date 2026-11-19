@@ -1,0 +1,435 @@
+// The economy: goods, markets with moving prices, the hold of the craft, quarries the player owns.
+// Pure rules: no rendering, no browser, no clock of its own. Design: docs/economy.md.
+//
+// Prices are coins per kilogram. The price of a good at a market is
+//   base price x level of the market x priceFactor x glut(g)
+// where g is how much the player has sold there lately (kilograms; negative after buying). Selling
+// pushes the price down, buying pushes it up, and g fades back to zero with time. A purchase costs
+// the same price plus the spread of the market, so buying and selling at one place always loses.
+
+export const DEFAULT_ECONOMY_CONFIG = {
+  priceFactor: 1, // multiplier of every price
+  spread: 0.12, // buying costs this much more than selling brings
+  depth: 400, // kilograms sold at once that push the price most of the way down
+  floor: 0.5, // the price never falls below this share of the normal one
+  ceiling: 1.6, // ... and never rises above this one
+  recoverSeconds: 600, // time for a pushed price to come most of the way back
+  truckCapacity: 400, // kg of ore in the quarry truck
+  digRate: 30, // kg of ore per second while the truck stands on a heap
+  oreFactor: 1, // multiplier of the ore in every heap
+  layerBonus: 300, // coins for a worked-out layer (times the number of the layer)
+  layerRichness: 1.35, // each deeper layer holds this much more ore
+  layerPriceFactor: 0.6, // a deeper layer costs this share of the quarry price (times the number of the layer)
+};
+
+export const MAX_LAYERS = 3;
+const SWEEP = 3; // kg: what is left of a heap below this is taken at once (no hunting for the last crumb)
+
+export class Economy {
+  // def: data/economy.json; wallet: an object with `coins` (the mission system).
+  constructor(def, wallet) {
+    this.config = { ...DEFAULT_ECONOMY_CONFIG, ...(def.config || {}) };
+    this.goods = def.goods;
+    this.goodById = new Map(def.goods.map((g) => [g.id, g]));
+    this.markets = def.markets;
+    this.marketById = new Map(def.markets.map((m) => [m.id, m]));
+    this.quarries = def.quarries || [];
+    this.quarryById = new Map(this.quarries.map((q) => [q.id, q]));
+    for (const m of this.markets)
+      for (const g of Object.keys(m.levels)) if (!this.goodById.has(g)) throw new Error(`market "${m.id}": unknown good "${g}"`);
+    for (const q of this.quarries) {
+      if (!this.goodById.has(q.good)) throw new Error(`quarry "${q.id}": unknown good "${q.good}"`);
+      if (!this.marketById.has(q.market)) throw new Error(`quarry "${q.id}": unknown market "${q.market}"`);
+    }
+    this.wallet = wallet;
+    this.events = []; // { type: 'heap' | 'layer' | 'truckFull', quarry, ... } for the screen and the sound
+    this.reset();
+  }
+
+  reset() {
+    this.glut = {}; // "market:good" -> kg
+    this.hold = {}; // good -> { kg, paid, own }: paid - coins spent on it, own - kg that came from the player's quarries
+    this.ledger = { missions: 0, trade: 0, mining: 0, hunting: 0 }; // coins each way of earning has brought
+    this.owned = {}; // quarry id -> { layer, heaps: [kg left], total, store }
+    this.truck = { quarry: null, kg: 0 };
+    this.events.length = 0;
+  }
+
+  // ----- prices -----
+
+  _depth(market) {
+    return market.depth || this.config.depth;
+  }
+
+  // The glut factor and its integral (so that selling in one go or in pieces brings the same).
+  _factor(g, depth) {
+    const a = g >= 0 ? 1 - this.config.floor : this.config.ceiling - 1;
+    return 1 - a * Math.tanh(g / depth);
+  }
+
+  _integral(g, depth) {
+    const a = g >= 0 ? 1 - this.config.floor : this.config.ceiling - 1;
+    const x = Math.abs(g / depth);
+    // ln cosh x, safe for large x
+    const lncosh = x + Math.log1p(Math.exp(-2 * x)) - Math.LN2;
+    return g - a * depth * lncosh;
+  }
+
+  _nominal(market, goodId) {
+    const level = market.levels[goodId];
+    return level === undefined ? null : this.goodById.get(goodId).price * level * this.config.priceFactor;
+  }
+
+  // What a kilogram sells for at the market now; null if the market does not trade the good.
+  price(marketId, goodId) {
+    const market = this.marketById.get(marketId);
+    const nominal = market ? this._nominal(market, goodId) : null;
+    if (nominal === null) return null;
+    return nominal * this._factor(this.glut[`${marketId}:${goodId}`] || 0, this._depth(market));
+  }
+
+  buyPrice(marketId, goodId) {
+    const p = this.price(marketId, goodId);
+    return p === null ? null : p * (1 + this.config.spread);
+  }
+
+  // Coins for selling `kg` at once (not rounded).
+  _revenue(market, goodId, kg) {
+    const g = this.glut[`${market.id}:${goodId}`] || 0;
+    const d = this._depth(market);
+    return this._nominal(market, goodId) * (this._integral(g + kg, d) - this._integral(g, d));
+  }
+
+  _cost(market, goodId, kg) {
+    const g = this.glut[`${market.id}:${goodId}`] || 0;
+    const d = this._depth(market);
+    return this._nominal(market, goodId) * (1 + this.config.spread) * (this._integral(g, d) - this._integral(g - kg, d));
+  }
+
+  // Prices come back with time.
+  tick(dt) {
+    const k = Math.exp(-dt / this.config.recoverSeconds);
+    for (const key of Object.keys(this.glut)) {
+      this.glut[key] *= k;
+      if (Math.abs(this.glut[key]) < 0.5) delete this.glut[key];
+    }
+  }
+
+  // ----- the hold -----
+
+  holdMass() {
+    let kg = 0;
+    for (const item of Object.values(this.hold)) kg += item.kg;
+    return kg;
+  }
+
+  holdList() {
+    return Object.entries(this.hold).map(([good, item]) => ({
+      good,
+      name: this.goodById.get(good).name,
+      kg: item.kg,
+      paid: item.paid,
+      own: item.own,
+    }));
+  }
+
+  _put(goodId, kg, paid, own) {
+    const item = this.hold[goodId] || (this.hold[goodId] = { kg: 0, paid: 0, own: 0 });
+    item.kg += kg;
+    item.paid += paid;
+    item.own += own;
+  }
+
+  // ----- trading: each command returns '' or the reason of the refusal -----
+
+  // capacity: kg the craft can still take (its hold minus the cargo of a mission).
+  buy(marketId, goodId, kg, capacity) {
+    const market = this.marketById.get(marketId);
+    if (!market || this._nominal(market, goodId) === null) return 'здесь этим не торгуют';
+    if (!(kg > 0)) return 'нечего покупать';
+    if (this.holdMass() + kg > capacity + 1e-6) return `в трюм влезет ещё ${Math.max(0, Math.floor(capacity - this.holdMass()))} кг`;
+    const cost = Math.ceil(this._cost(market, goodId, kg));
+    if (cost > this.wallet.coins) return `не хватает ${cost - this.wallet.coins} монет`;
+    this.wallet.coins -= cost;
+    this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) - kg;
+    this._put(goodId, kg, cost, 0);
+    return '';
+  }
+
+  // How many whole kilograms the coins and the free room allow to buy.
+  affordable(marketId, goodId, capacity) {
+    const market = this.marketById.get(marketId);
+    if (!market || this._nominal(market, goodId) === null) return 0;
+    let lo = 0;
+    let hi = Math.max(0, Math.floor(capacity - this.holdMass()));
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (Math.ceil(this._cost(market, goodId, mid)) <= this.wallet.coins) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  sell(marketId, goodId, kg) {
+    const market = this.marketById.get(marketId);
+    if (!market || this._nominal(market, goodId) === null) return 'здесь это не покупают';
+    const item = this.hold[goodId];
+    if (!item || !(kg > 0)) return 'нечего продавать';
+    kg = Math.min(kg, item.kg);
+    const revenue = Math.floor(this._revenue(market, goodId, kg));
+    const share = kg / item.kg;
+    const paid = item.paid * share;
+    const own = item.own * share;
+    this.wallet.coins += revenue;
+    this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) + kg;
+    // the books: ore of the player's own quarries is "mining", the rest is "trade" (profit, not turnover)
+    const mined = revenue * (own / kg);
+    this.ledger.mining += mined;
+    this.ledger.trade += revenue - mined - paid;
+    item.kg -= kg;
+    item.paid -= paid;
+    item.own -= own;
+    if (item.kg < 0.01) delete this.hold[goodId];
+    this.lastSale = { good: goodId, kg, revenue, profit: Math.round(revenue - paid) };
+    return '';
+  }
+
+  // Pirates took everything. Returns what was lost: { kg, paid }.
+  rob() {
+    const lost = { kg: this.holdMass(), paid: 0 };
+    for (const item of Object.values(this.hold)) lost.paid += item.paid;
+    this.hold = {};
+    this.ledger.trade -= lost.paid;
+    return lost;
+  }
+
+  // Coins that came from somewhere else (missions, pirates shot down): only the books.
+  earned(way, coins) {
+    this.ledger[way] = (this.ledger[way] || 0) + coins;
+  }
+
+  // What the market screen shows: every good the market trades, with prices and a hint where to take it.
+  quote(marketId) {
+    const market = this.marketById.get(marketId);
+    if (!market) return [];
+    return this.goods
+      .filter((g) => market.levels[g.id] !== undefined)
+      .map((g) => {
+        const level = market.levels[g.id];
+        const item = this.hold[g.id];
+        // where the good is dearest and cheapest (by the normal prices, not counting the glut)
+        let best = null;
+        let cheapest = null;
+        for (const other of this.markets) {
+          const l = other.levels[g.id];
+          if (l === undefined || other.id === marketId) continue;
+          // a far market (the Moon) is not offered as the place to sell: few can get there
+          if (!other.far && (!best || l > best.level)) best = { market: other.id, name: other.name, level: l };
+          if (!cheapest || l < cheapest.level) cheapest = { market: other.id, name: other.name, level: l };
+        }
+        return {
+          good: g.id,
+          name: g.name,
+          ore: !!g.ore,
+          sell: this.price(marketId, g.id),
+          buy: this.buyPrice(marketId, g.id),
+          kind: level <= 0.85 ? 'cheap' : level >= 1.3 ? 'dear' : 'normal',
+          moved: (this.glut[`${marketId}:${g.id}`] || 0) / this._depth(market), // > 0: the player has pushed the price down
+          inHold: item ? item.kg : 0,
+          paidPerKg: item && item.kg > 0 ? item.paid / item.kg : 0,
+          best: best && best.level > level ? { name: best.name, price: g.price * best.level * this.config.priceFactor } : null,
+          cheapest: cheapest && cheapest.level < level ? { name: cheapest.name, price: g.price * cheapest.level * this.config.priceFactor } : null,
+        };
+      });
+  }
+
+  // The table "prices on every island": rows are goods, columns are markets (null - not traded).
+  priceTable() {
+    return this.goods.map((g) => ({
+      good: g.id,
+      name: g.name,
+      ore: !!g.ore,
+      prices: this.markets.map((m) => {
+        const p = this.price(m.id, g.id);
+        const level = m.levels[g.id];
+        return p === null ? null : { price: p, kind: level <= 0.85 ? 'cheap' : level >= 1.3 ? 'dear' : 'normal' };
+      }),
+    }));
+  }
+
+  // The most profitable routes now: buy at "from", sell at "to". One (the best) per good.
+  routes(limit = 3) {
+    const out = [];
+    for (const g of this.goods) {
+      if (g.ore) continue; // ore is dug, not bought
+      let best = null;
+      for (const from of this.markets) {
+        const buy = this.buyPrice(from.id, g.id);
+        if (buy === null) continue;
+        for (const to of this.markets) {
+          const sell = to.id === from.id ? null : this.price(to.id, g.id);
+          if (sell === null) continue;
+          if (!best || sell - buy > best.margin) best = { good: g.id, name: g.name, from: from.name, to: to.name, buy, sell, margin: sell - buy };
+        }
+      }
+      if (best && best.margin > 0) out.push(best);
+    }
+    return out.sort((a, b) => b.margin - a.margin).slice(0, limit);
+  }
+
+  // ----- quarries -----
+
+  _heapOre(q, layer) {
+    return q.orePerCell * this.config.oreFactor * Math.pow(this.config.layerRichness, layer - 1);
+  }
+
+  _openLayer(q, layer) {
+    const ore = this._heapOre(q, layer);
+    const heaps = new Array(q.rows * q.cols).fill(ore);
+    return { layer, heaps, total: ore * heaps.length, store: this.owned[q.id]?.store || 0, paidBonus: false };
+  }
+
+  quarryState(id) {
+    return this.owned[id] || null;
+  }
+
+  // Ore still in the ground of the open layer, kg.
+  quarryLeft(id) {
+    const state = this.owned[id];
+    if (!state) return 0;
+    let left = 0;
+    for (const kg of state.heaps) left += kg;
+    return left;
+  }
+
+  layerPrice(id) {
+    const q = this.quarryById.get(id);
+    const state = this.owned[id];
+    if (!q || !state || state.layer >= MAX_LAYERS) return null;
+    return Math.round(q.price * this.config.layerPriceFactor * state.layer);
+  }
+
+  quarryList() {
+    return this.quarries.map((q) => {
+      const state = this.owned[q.id];
+      const left = this.quarryLeft(q.id);
+      const good = this.goodById.get(q.good);
+      return {
+        id: q.id,
+        name: q.name,
+        island: q.island,
+        market: q.market,
+        good: q.good,
+        goodName: good.name,
+        price: q.price,
+        affordable: this.wallet.coins >= q.price,
+        owned: !!state,
+        layer: state ? state.layer : 0,
+        layers: MAX_LAYERS,
+        total: state ? state.total : this._heapOre(q, 1) * q.rows * q.cols,
+        left,
+        progress: state ? 1 - left / state.total : 0,
+        store: state ? state.store : 0,
+        done: !!state && left <= 0,
+        nextLayerPrice: this.layerPrice(q.id),
+        // what the whole first layer is worth at the normal price of the best market
+        worth: Math.round(
+          this._heapOre(q, 1) * q.rows * q.cols * good.price * Math.max(...this.markets.map((m) => m.levels[q.good] || 0)) * this.config.priceFactor,
+        ),
+      };
+    });
+  }
+
+  buyQuarry(id) {
+    const q = this.quarryById.get(id);
+    if (!q) return 'такого карьера нет';
+    if (this.owned[id]) return 'карьер уже твой';
+    if (this.wallet.coins < q.price) return `не хватает ${q.price - this.wallet.coins} монет`;
+    this.wallet.coins -= q.price;
+    this.owned[id] = this._openLayer(q, 1);
+    return '';
+  }
+
+  buyLayer(id) {
+    const q = this.quarryById.get(id);
+    const state = this.owned[id];
+    if (!q || !state) return 'карьер не куплен';
+    if (this.quarryLeft(id) > 0) return 'сначала выработай этот пласт';
+    const price = this.layerPrice(id);
+    if (price === null) return 'глубже копать некуда: карьер выработан полностью';
+    if (this.wallet.coins < price) return `не хватает ${price - this.wallet.coins} монет`;
+    this.wallet.coins -= price;
+    this.owned[id] = this._openLayer(q, state.layer + 1);
+    return '';
+  }
+
+  // The truck stands on heap `index` for `dt` seconds. Returns the kg that went into the truck.
+  dig(id, index, dt) {
+    const state = this.owned[id];
+    if (!state || !(state.heaps[index] > 0)) return 0;
+    if (this.truck.quarry !== id) this.truck = { quarry: id, kg: 0 };
+    const room = this.config.truckCapacity - this.truck.kg;
+    if (room <= 0) return 0;
+    let kg = Math.min(this.config.digRate * dt, state.heaps[index], room);
+    if (state.heaps[index] - kg < SWEEP && state.heaps[index] <= room) kg = state.heaps[index];
+    state.heaps[index] -= kg;
+    this.truck.kg += kg;
+    if (state.heaps[index] <= 0) {
+      state.heaps[index] = 0;
+      this.events.push({ type: 'heap', quarry: id, index, left: state.heaps.filter((h) => h > 0).length });
+    }
+    if (this.config.truckCapacity - this.truck.kg < 0.5) this.events.push({ type: 'truckFull', quarry: id });
+    if (!state.paidBonus && this.quarryLeft(id) <= 0) {
+      state.paidBonus = true;
+      const bonus = this.config.layerBonus * state.layer;
+      this.wallet.coins += bonus;
+      this.ledger.mining += bonus;
+      this.events.push({ type: 'layer', quarry: id, layer: state.layer, bonus, last: state.layer >= MAX_LAYERS });
+    }
+    return kg;
+  }
+
+  // The truck tips its load at the store of the quarry. Returns the kg unloaded.
+  unloadTruck(id) {
+    const state = this.owned[id];
+    if (!state || this.truck.quarry !== id || this.truck.kg <= 0) return 0;
+    const kg = this.truck.kg;
+    state.store += kg;
+    this.truck.kg = 0;
+    return kg;
+  }
+
+  // Ore from the store of a quarry goes into the hold (at the market of its island). Free of charge.
+  loadFromStore(id, kg, capacity) {
+    const q = this.quarryById.get(id);
+    const state = this.owned[id];
+    if (!q || !state) return 'карьер не куплен';
+    if (state.store < 0.5) return 'склад карьера пуст';
+    const room = capacity - this.holdMass();
+    if (room < 1) return 'трюм полон';
+    kg = Math.min(kg, state.store, room);
+    state.store -= kg;
+    this._put(q.good, kg, 0, kg);
+    return '';
+  }
+
+  // ----- saved games -----
+
+  serialize() {
+    return JSON.parse(JSON.stringify({ glut: this.glut, hold: this.hold, ledger: this.ledger, owned: this.owned, truck: this.truck }));
+  }
+
+  restore(data) {
+    this.reset();
+    if (!data) return;
+    const copy = JSON.parse(JSON.stringify(data));
+    this.glut = copy.glut || {};
+    this.hold = copy.hold || {};
+    this.ledger = { ...this.ledger, ...(copy.ledger || {}) };
+    this.owned = copy.owned || {};
+    this.truck = copy.truck || { quarry: null, kg: 0 };
+    // goods and quarries that are no longer in the game are dropped
+    for (const good of Object.keys(this.hold)) if (!this.goodById.has(good)) delete this.hold[good];
+    for (const id of Object.keys(this.owned)) if (!this.quarryById.has(id)) delete this.owned[id];
+  }
+}

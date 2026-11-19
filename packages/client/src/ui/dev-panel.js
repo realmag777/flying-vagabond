@@ -627,6 +627,63 @@ export function createDevPanel(game, root) {
     };
   });
 
+  // ---------- economy: prices, the hold, quarries ----------
+  addPage('economy', 'Экономика', (page) => {
+    const eco = game.economy;
+    const cfg = eco.config;
+    const status = el('p', { class: 'fv-dev-hint' });
+    const lever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => cfg[key],
+        (v) => (cfg[key] = v),
+      );
+    const prices = [
+      lever('Множитель всех цен', 0.2, 5, 0.1, 'priceFactor'),
+      lever('Наценка рынка при покупке (доля)', 0, 0.5, 0.01, 'spread'),
+      lever('Глубина рынка, кг (сколько сбивает цену)', 50, 2000, 50, 'depth'),
+      lever('Дно цены при затоваривании (доля)', 0.1, 1, 0.05, 'floor'),
+      lever('Потолок цены при скупке (доля)', 1, 3, 0.05, 'ceiling'),
+      lever('Возврат цен, с', 30, 3600, 30, 'recoverSeconds'),
+    ];
+    const mining = [
+      lever('Кузов грузовика, кг', 50, 2000, 50, 'truckCapacity'),
+      lever('Скорость копания, кг/с', 5, 200, 5, 'digRate'),
+      lever('Множитель руды в куче (для новых пластов)', 0.2, 5, 0.1, 'oreFactor'),
+      lever('Премия за пласт, монет', 0, 3000, 50, 'layerBonus'),
+      lever('Богатство следующего пласта (множитель)', 1, 3, 0.05, 'layerRichness'),
+      lever('Цена следующего пласта (доля цены карьера)', 0.1, 2, 0.05, 'layerPriceFactor'),
+    ];
+    const bar = el('div', { class: 'fv-bar' });
+    bar.append(
+      button('Рынок (O)', () => game.ui.menu?.toggle('market')),
+      button('Дело (I)', () => game.ui.menu?.toggle('business')),
+      button('+5000 монет', () => (game.missions.coins += 5000)),
+      button('Выдать все карьеры', () => {
+        for (const q of eco.quarries) if (!eco.owned[q.id]) eco.owned[q.id] = eco._openLayer(q, 1);
+      }),
+      button('Вернуть цены к обычным', () => (eco.glut = {})),
+      button('Сбросить экономику', () => {
+        eco.reset();
+        game.sim.payload = game._payload();
+      }),
+    );
+    page.append(section('Цены'), ...prices, section('Добыча'), ...mining, section('Быстро'), bar, status);
+    return () => {
+      for (const row of prices) row.sync();
+      for (const row of mining) row.sync();
+      const market = game.marketHere();
+      const l = eco.ledger;
+      status.textContent =
+        (market ? `Рынок: ${market.name}` : 'Не на рынке') +
+        ` · трюм ${Math.round(eco.holdMass())} из ${game.holdCapacity()} кг · кузов ${Math.round(eco.truck.kg)} кг` +
+        ` · принесли: задания ${Math.round(l.missions)}, торговля ${Math.round(l.trade)}, добыча ${Math.round(l.mining)}, охота ${Math.round(l.hunting)}`;
+    };
+  });
+
   // ---------- flight: time, repositioning, recorder ----------
   let recStatus;
   addPage('flight', 'Полёт', (page) => {

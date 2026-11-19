@@ -52,7 +52,7 @@ if (scenario === 'views') {
 }
 if (scenario === 'panel') {
   await page.keyboard.press('F2');
-  for (const tab of ['realism', 'aircraft', 'missions', 'flight', 'telemetry', 'controls', 'weather']) {
+  for (const tab of ['realism', 'aircraft', 'missions', 'economy', 'flight', 'telemetry', 'controls', 'weather']) {
     await page.click('#fv-tab-' + tab);
     await page.waitForTimeout(tab === 'telemetry' ? 2500 : 400);
     await shot('panel-' + tab);
@@ -235,6 +235,95 @@ if (scenario === 'menu') {
   await page.waitForTimeout(200);
   await shot('window-help');
   await page.keyboard.press('KeyH');
+  console.log(JSON.stringify(result));
+}
+if (scenario === 'trade') {
+  // the market: buy at home, the hold weighs, sell on Dunes, the books
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
+  const result = {};
+  const coins = () => page.evaluate(() => window.__fv.game.missions.coins);
+  result.coinsStart = await coins();
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  result.marketName = await page.evaluate(() => document.querySelector('.gm-market-top .gm-card-title')?.textContent);
+  await shot('market-home');
+  // "Макс" on the first row (fish), then "+10" on the second one
+  await page.click('.gm-goods-row:nth-child(2) .gm-btn:nth-child(2)');
+  await page.waitForTimeout(150);
+  result.afterBuy = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return {
+      coins: g.missions.coins,
+      hold: g.economy.holdMass(),
+      payload: g.sim.payload,
+      capacity: g.kit.capacity,
+      note: document.querySelector('.gm-note')?.textContent,
+    };
+  });
+  await shot('market-bought');
+  await page.keyboard.press('Escape');
+  // in the air nothing is traded
+  await page.evaluate(() => window.__fv.game.reset('cruise'));
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  result.inTheAir = await page.evaluate(() => document.querySelector('.gm-market-top .gm-card-title')?.textContent);
+  result.holdKept = await page.evaluate(() => window.__fv.game.economy.holdMass());
+  await shot('market-away');
+  await page.keyboard.press('Escape');
+  // on Dunes the fish is dear
+  await page.evaluate(() => window.__fv.game.reset('runway', 'dunes'));
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  result.marketDunes = await page.evaluate(() => document.querySelector('.gm-market-top .gm-card-title')?.textContent);
+  const rows = await page.$$('.gm-goods-row');
+  for (const row of rows) {
+    const name = await row.$eval('span', (n) => n.textContent).catch(() => '');
+    if (!name.startsWith('Рыба')) continue;
+    const buttons = await row.$$('.gm-btn');
+    await buttons[buttons.length - 1].click();
+    break;
+  }
+  await page.waitForTimeout(150);
+  result.afterSell = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return {
+      coins: g.missions.coins,
+      hold: g.economy.holdMass(),
+      payload: g.sim.payload,
+      ledger: g.economy.ledger,
+      note: document.querySelector('.gm-note')?.textContent,
+    };
+  });
+  await shot('market-sold');
+  await page.keyboard.press('KeyI');
+  await page.waitForTimeout(300);
+  await shot('business');
+  // buy the first quarry
+  await page.click('.gm-grid:last-child .gm-card:first-child .gm-btn');
+  await page.waitForTimeout(200);
+  result.quarry = await page.evaluate(() =>
+    window.__fv.game.economy
+      .quarryList()
+      .filter((q) => q.owned)
+      .map((q) => q.id),
+  );
+  await page.evaluate(() => document.querySelector('.gm-body').scrollTo(0, 99999));
+  await page.waitForTimeout(150);
+  await shot('business-quarry');
+  await page.keyboard.press('Escape');
+  // the saved game keeps the economy
+  result.saved = await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.economy.buy('dunes', 'spice', 20, 999);
+    const before = JSON.stringify(g.economy.serialize());
+    const problem = g.saveGame('quick');
+    g.economy.reset();
+    const load = g.loadGame();
+    return { problem, load, same: JSON.stringify(g.economy.serialize()) === before, payload: g.sim.payload };
+  });
   console.log(JSON.stringify(result));
 }
 if (scenario === 'hangar') {
