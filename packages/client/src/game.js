@@ -47,6 +47,7 @@ import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.j
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
 import { globals, setSun } from './render/common.js';
+import { createPost, DEFAULT_GLOW } from './render/post.js';
 import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
 import { Hud } from './ui/hud.js';
 import { GameAudio } from './audio/audio.js';
@@ -92,6 +93,9 @@ export class Game {
     this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.pixelRatio = this.maxPixelRatio;
     this.dynamicResolution = true;
+    this.glow = { ...DEFAULT_GLOW }; // the glow of bright things; levers in the developer panel
+    this.post = null; // made at the first frame that needs it
+    this.renderer.info.autoReset = false; // the frame counts its draw calls itself (the glow adds passes)
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.scene = new THREE.Scene();
@@ -446,7 +450,7 @@ export class Game {
     this.ocean.userData.follow(this.camera);
     this.clouds.userData.follow(this.camera);
     this._updateLand();
-    this.renderer.render(this.scene, this.camera);
+    this._render();
   }
 
   // Places the aircraft: 'runway' (standing on the threshold), 'final' / 'short_final' (on the
@@ -1274,6 +1278,15 @@ export class Game {
     this.quaternion.slerpQuaternions(this.prevQuaternion, this.currQuaternion, alpha);
   }
 
+  // Draws the picture, then lays the glow of bright things over it.
+  _render() {
+    this.renderer.info.reset();
+    this.renderer.render(this.scene, this.camera);
+    if (!this.glow.enabled) return;
+    if (!this.post) this.post = createPost(this.renderer, this.scene, this.camera);
+    this.post.render(this.glow);
+  }
+
   resize() {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -1530,7 +1543,7 @@ export class Game {
     const mission = this._drawMissions(s);
     const renderStart = performance.now();
     this._gpuTimerBegin();
-    this.renderer.render(this.scene, this.camera);
+    this._render();
     this._gpuTimerEnd();
     const renderMs = performance.now() - renderStart;
 

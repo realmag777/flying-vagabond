@@ -40,6 +40,8 @@ const data = {
 };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
 window.__fv = { game, timings: {} };
+// `?noglow` in the address switches the glow of bright things off (for measuring what it costs)
+if (new URLSearchParams(location.search).has('noglow')) game.glow.enabled = false;
 
 ui.onStart = () => {
   ui.hideStart();

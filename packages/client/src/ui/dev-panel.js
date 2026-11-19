@@ -733,6 +733,35 @@ export function createDevPanel(game, root) {
         () => game.dynamicResolution,
         (v) => (game.dynamicResolution = v),
       ),
+      checkbox(
+        'Свечение ярких мест (солнце, блики на воде)',
+        () => game.glow.enabled,
+        (v) => (game.glow.enabled = v),
+      ),
+      slider(
+        'Свечение: сила',
+        0,
+        2,
+        0.05,
+        () => game.glow.strength,
+        (v) => (game.glow.strength = v),
+      ),
+      slider(
+        'Свечение: ширина',
+        0,
+        1,
+        0.05,
+        () => game.glow.radius,
+        (v) => (game.glow.radius = v),
+      ),
+      slider(
+        'Свечение: с какой яркости (1 — чисто белое)',
+        0.5,
+        1.5,
+        0.01,
+        () => game.glow.threshold,
+        (v) => (game.glow.threshold = v),
+      ),
     );
   });
 
