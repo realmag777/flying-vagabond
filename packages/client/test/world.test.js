@@ -298,7 +298,7 @@ test('every mission point is a real place: runway points lie on their runway, wa
       ['from', m.from],
       ['to', m.to],
     ]) {
-      if (!p || p.air) continue; // a load scooped from the sea, a gate in the air
+      if (!p || p.air || p.zone) continue; // a load scooped from the sea, a gate in the air, a hunting area
       const what = `${m.id} (${role})`;
       if (p.pad) {
         // a pad: dry land, level enough for a helicopter (or just a place to drop a load on)
@@ -335,7 +335,7 @@ test('the amphibian standing in every mission circle is "parked" for the mission
   const seen = new Set();
   for (const m of ms.missions)
     for (const p of [m.from, m.to]) {
-      if (!p || p.air || (p.pad && m.kind === 'drop')) continue;
+      if (!p || p.air || p.zone || (p.pad && m.kind === 'drop')) continue;
       if (p.pad) p.elevation = query(p.north, p.east, 5000).height;
       const key = `${p.north}:${p.east}`;
       if (seen.has(key)) continue;
