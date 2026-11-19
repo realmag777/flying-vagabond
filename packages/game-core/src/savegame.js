@@ -7,7 +7,7 @@
 export const SAVE_VERSION = 1;
 
 // sim, assists, missions: the live objects; extra: { aircraftId, realism, levers, label, savedAt }.
-export function makeSave({ sim, assists, missions, aircraftId, realism, levers, label = '', savedAt = 0 }) {
+export function makeSave({ sim, assists, missions, hangar = null, aircraftId, realism, levers, label = '', savedAt = 0 }) {
   return {
     version: SAVE_VERSION,
     savedAt,
@@ -18,6 +18,7 @@ export function makeSave({ sim, assists, missions, aircraftId, realism, levers, 
     sim: sim.serialize(),
     assists: assists.serialize(),
     missions: missions.serialize(),
+    hangar: hangar ? hangar.serialize() : null,
   };
 }
 
@@ -32,6 +33,7 @@ export function saveProblem(save, aircraftIds) {
 
 // Puts a save back into the live objects. The aircraft must already be the one of the save.
 // The assist settings are not touched: the caller applies the realism of the save first.
+// The hangar (if any) must be restored by the caller BEFORE the aircraft is set: it decides the upgrades.
 export function applySave(save, { sim, assists, missions }) {
   sim.restore(save.sim);
   const settings = { ...assists.settings };

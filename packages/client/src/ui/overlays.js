@@ -68,12 +68,89 @@ export function createOverlays(root) {
   journal.append(journalCard);
   let journalSource = null;
 
+  // hangar: the shop of craft and upgrades
+  const hangar = el('div', 'fv-overlay fv-journal fv-hidden');
+  const hangarCard = el('div', 'fv-card fv-journal-card');
+  const hangarCoins = el('p', 'fv-sub', '');
+  const hangarList = el('div', 'fv-journal-list');
+  hangarCard.append(
+    el('h2', '', 'Ангар'),
+    hangarCoins,
+    hangarList,
+    el('p', 'fv-tip', 'G — закрыть. Аппарат меняют на земле или на воде, остановившись.'),
+  );
+  hangar.append(hangarCard);
+  let hangarSource = null;
+  const KIT_TEXT = (kit) =>
+    [
+      `груз до ${kit.capacity} кг`,
+      kit.vtol ? 'без полосы' : '',
+      kit.floats ? 'садится на воду' : '',
+      kit.dive ? 'ныряет' : '',
+      kit.space ? 'летает в космос' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const renderHangar = () => {
+    if (!hangarSource) return;
+    const { coins, list, locked } = hangarSource();
+    hangarCoins.textContent = `Монет: ${coins}` + (locked ? ` · сменить аппарат сейчас нельзя: ${locked}` : '');
+    hangarList.replaceChildren();
+    for (const a of list) {
+      const row = el('div', 'fv-mission' + (a.current ? ' fv-mission-active' : ''));
+      const head = el('div', 'fv-mission-head');
+      const lent = a.cardLeft > 0 && !a.owned;
+      head.append(
+        el('b', '', a.name),
+        el('span', 'fv-mission-reward', a.owned ? 'куплен' : lent ? `по карточке ещё ${Math.ceil(a.cardLeft / 60)} мин` : `${a.price} монет`),
+      );
+      row.append(head, el('div', 'fv-mission-route', [...a.tags, KIT_TEXT(a.kit)].join(' · ')), el('div', 'fv-mission-text', a.text));
+      const foot = el('div', 'fv-mission-foot');
+      foot.append(el('span', 'fv-mission-state', a.current ? 'сейчас летаешь на нём' : ''));
+      const act = (text, handler, disabled) => {
+        const b = el('button', 'fv-pick', text);
+        b.disabled = !!disabled;
+        b.addEventListener('click', () => {
+          handler();
+          b.blur();
+        });
+        foot.append(b);
+      };
+      if (!a.owned && !lent) act(a.affordable ? 'Купить' : 'Не хватает монет', () => api.onBuyAircraft?.(a.id), !a.affordable);
+      if ((a.owned || lent) && !a.current) act('Выбрать', () => api.onChooseAircraft?.(a.id), !!locked);
+      row.append(foot);
+      if (a.current && a.owned) {
+        for (const u of a.upgrades) {
+          const line = el('div', 'fv-upgrade');
+          const pips = '●'.repeat(u.level) + '○'.repeat(u.max - u.level);
+          line.append(el('span', 'fv-upgrade-name', `${u.name} ${pips}`), el('span', 'fv-mission-text', u.text));
+          const b = el('button', 'fv-pick', u.price === null ? 'максимум' : `${u.price} монет`);
+          b.disabled = u.price === null || coins < u.price;
+          b.addEventListener('click', () => {
+            api.onBuyUpgrade?.(u.id);
+            b.blur();
+          });
+          line.append(b);
+          row.append(line);
+        }
+      }
+      hangarList.append(row);
+    }
+  };
+
   // short messages at the top of the screen
   const toasts = el('div', 'fv-toasts');
 
-  root.append(start, help, crash, journal, toasts);
+  root.append(start, help, crash, journal, hangar, toasts);
 
-  const STATUS_TEXT = { active: 'выполняется', open: 'доступен', done: 'выполнен', locked: 'закрыт', unavailable: 'нужны поплавки' };
+  const STATUS_TEXT = { active: 'выполняется', open: 'доступен', done: 'выполнен', locked: 'закрыт', unavailable: 'нужен другой аппарат' };
+  const MISSING_TEXT = {
+    floats: 'нужен аппарат, который садится на воду',
+    vtol: 'нужен вертолёт',
+    capacity: 'груз слишком тяжёл для этого аппарата',
+    dive: 'нужен аппарат, который ныряет',
+    space: 'нужен аппарат, который летает в космос',
+  };
   const renderJournal = () => {
     if (!journalSource) return;
     const { coins, list } = journalSource();
@@ -84,7 +161,11 @@ export function createOverlays(root) {
       const head = el('div', 'fv-mission-head');
       head.append(el('b', '', m.title), el('span', 'fv-mission-reward', `${m.reward} монет`));
       const route = el('div', 'fv-mission-route', `${m.from} → ${m.to} · ${m.cargo}, ${m.cargoMass} кг`);
-      const state = el('span', 'fv-mission-state', STATUS_TEXT[m.status] + (m.done > 1 ? ` ×${m.done}` : ''));
+      const state = el(
+        'span',
+        'fv-mission-state',
+        (m.status === 'unavailable' ? MISSING_TEXT[m.missing] || STATUS_TEXT.unavailable : STATUS_TEXT[m.status]) + (m.done > 1 ? ` ×${m.done}` : ''),
+      );
       row.append(head, route);
       if (m.status === 'locked') {
         row.append(el('div', 'fv-mission-text', 'Сначала: ' + m.requires.join(', ')));
@@ -114,6 +195,9 @@ export function createOverlays(root) {
     onContinue: null,
     onLoad: null,
     onSelectMission: null,
+    onBuyAircraft: null,
+    onChooseAircraft: null,
+    onBuyUpgrade: null,
     // Shows the aircraft buttons and the take-off hint for the selected one.
     setAircraftChoice(list, selectedId) {
       const kt = (v) => Math.round(v / 0.514444 / 5) * 5;
@@ -156,6 +240,17 @@ export function createOverlays(root) {
     toggleJournal() {
       journal.classList.toggle('fv-hidden');
       if (!journal.classList.contains('fv-hidden')) renderJournal();
+    },
+    setHangarSource(source) {
+      hangarSource = source;
+    },
+    toggleHangar() {
+      hangar.classList.toggle('fv-hidden');
+      journal.classList.add('fv-hidden');
+      if (!hangar.classList.contains('fv-hidden')) renderHangar();
+    },
+    refreshHangar() {
+      if (!hangar.classList.contains('fv-hidden')) renderHangar();
     },
     journalOpen() {
       return !journal.classList.contains('fv-hidden');

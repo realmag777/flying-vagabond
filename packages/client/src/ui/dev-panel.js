@@ -285,7 +285,7 @@ export function createDevPanel(game, root) {
     const renderPicker = () => {
       picker.replaceChildren(el('span', { class: 'fv-label', text: 'Самолёт:' }));
       for (const a of game.data.aircraftList) {
-        const b = button(a.name, () => game.setAircraft(a.id));
+        const b = button(a.name, () => game.setAircraft(a.id, { grant: true }));
         if (a.id === game.aircraftId) b.classList.add('fv-active');
         b.title = a.description || '';
         picker.append(b);
@@ -485,8 +485,8 @@ export function createDevPanel(game, root) {
       slider(
         'Монеты',
         0,
-        5000,
-        10,
+        30000,
+        50,
         () => ms.coins,
         (v) => (ms.coins = v),
       ),
@@ -498,8 +498,13 @@ export function createDevPanel(game, root) {
         if (point) game.placeAt(point);
       }),
       button('Журнал (J)', () => game.ui.toggleJournal()),
+      button('Ангар (G)', () => game.ui.toggleHangar()),
+      button('Выдать все аппараты', () => {
+        for (const a of game.data.aircraftList) if (!game.hangar.owns(a.id)) game.hangar.owned[a.id] = { levels: {} };
+      }),
       button('Сбросить весь прогресс', () => {
         ms.reset();
+        game.hangar.reset();
         game.sim.payload = 0;
       }),
     );

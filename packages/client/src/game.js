@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
-import { MissionSystem, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
+import { MissionSystem, Hangar, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
 import { Recorder } from './recorder.js';
 import { ArchipelagoWorld } from './world/archipelago-world.js';
 import { ShoreMap, islandThumbnail } from './render/shore-map.js';
@@ -46,9 +46,9 @@ export class Game {
     this.frameId = 0;
     this.listeners = { frame: [], step: [], reset: [], aircraft: [], save: [] };
     this.realism = Number(localStorage.getItem('fv.realism') ?? 35);
-    const savedAircraft = localStorage.getItem('fv.aircraft');
-    // the aircraft file currently flown (the dev panel edits a copy of it)
-    this.aircraftJson = data.aircraftList.find((a) => a.id === savedAircraft) || data.aircraftList[0];
+    // the aircraft file currently flown, with the bought upgrades (the dev panel edits a copy of it);
+    // which one it is, is decided by the hangar once the world is built
+    this.aircraftJson = data.aircraftList[0];
     this.aircraftId = this.aircraftJson.id;
     this.settings = null; // resolved assist, core and input settings
     this.stats = { fps: 0, frameMs: 0, physicsMs: 0, renderMs: 0, drawCalls: 0, triangles: 0, steps: 0, pixelRatio: 1, memoryMB: 0, chunks: 0 };
@@ -96,6 +96,11 @@ export class Game {
     const { data } = this;
     this.world = new ArchipelagoWorld(data.world);
     this.airfieldId = this.world.airfields[0].id;
+    this.missions = new MissionSystem(data.missions, this.world.airfields);
+    this.hangar = new Hangar(data.shop, data.aircraftList, this.missions);
+    this.aircraftJson = this.hangar.aircraftJson();
+    this.aircraftId = this.aircraftJson.id;
+    this.kit = this.hangar.kit();
     this.sim = new FlightSim({
       aircraft: this.aircraftJson,
       surfaces: makeSurfaceTable(data.surfaces),
@@ -105,7 +110,6 @@ export class Game {
     this.assists = new Assists(this.sim);
     this.assists.setRunways(this.world.airfields.map((a) => a.runway));
     this.recorder = new Recorder();
-    this.missions = new MissionSystem(data.missions, this.world.airfields);
     this.worldReady = false; // set once every island is built: only then a saved game can be loaded
     this.setRealism(this.realism);
 
@@ -116,13 +120,12 @@ export class Game {
     this.sky = createSky();
     this.ocean = createOcean(this.shoreMap);
     this.clouds = createClouds();
-    this.model = createAircraftModel();
-    this.model.setFloats(this.sim.ac.hasFloats);
     this.shadow = createShadow();
     this.marker = createMissionMarker();
     this.carriers = createCarriers();
     this.land = new THREE.Group();
-    this.scene.add(this.sky, this.land, this.ocean, this.model.root, this.shadow, this.carriers.group, this.clouds, this.marker.group);
+    this.scene.add(this.sky, this.land, this.ocean, this.shadow, this.carriers.group, this.clouds, this.marker.group);
+    this._setModel(this.aircraftJson);
     this._frustum = new THREE.Frustum();
     this._viewProjection = new THREE.Matrix4();
     this.addIsland(island, terrain, false);
@@ -183,21 +186,85 @@ export class Game {
   }
 
   // Switches to another aircraft file and puts it on the runway.
-  setAircraft(id) {
-    const json = this.data.aircraftList.find((a) => a.id === id);
-    if (!json) return;
-    this.aircraftJson = json;
-    this.aircraftId = id;
-    try {
-      localStorage.setItem('fv.aircraft', id);
-    } catch {
-      // not remembered without storage
-    }
-    this.sim.setAircraft(json);
-    this.model.setFloats(this.sim.ac.hasFloats);
+  // `grant` (developer panel) gives the craft for free.
+  setAircraft(id, { grant = false } = {}) {
+    if (!this.data.aircraftList.some((a) => a.id === id)) return 'такого аппарата нет';
+    if (grant && !this.hangar.owns(id)) this.hangar.owned[id] = { levels: {} };
+    const problem = this.hangar.select(id);
+    if (problem) return problem;
+    this._useAircraft(this.hangar.aircraftJson(id));
+    // the hangar is at the nearest airfield
+    const s = this.sim.getState();
+    if (this.started) this.airfieldId = this.world.nearestAirfield(s.position.north, s.position.east).id;
     this.reset('runway');
-    this._emit('aircraft', json);
     if (!this.started) this.preview();
+    return '';
+  }
+
+  // Makes the simulation, the picture and the mission rules use this aircraft file.
+  _useAircraft(json) {
+    this.aircraftJson = json;
+    this.aircraftId = json.id;
+    this.kit = this.hangar.kit(json.id);
+    this.sim.setAircraft(json);
+    this._setModel(json);
+    this._emit('aircraft', json);
+  }
+
+  // The picture of the craft: built by code from the `visual` section of its file.
+  _setModel(json) {
+    const kind = json.visual?.kind || 'classic';
+    if (this.modelKind !== kind + ':' + json.id) {
+      const next = this._buildModel(json);
+      if (this.model) {
+        this.scene.remove(this.model.root);
+        next.root.position.copy(this.model.root.position);
+        next.root.quaternion.copy(this.model.root.quaternion);
+      }
+      this.model = next;
+      this.modelKind = kind + ':' + json.id;
+      this.scene.add(this.model.root);
+      if (this.rig) this.rig.eye = this.model.eye;
+      this.renderer.compile(this.scene, this.camera);
+    }
+    this.model.setFloats(this.sim.ac.hasFloats);
+  }
+
+  _buildModel() {
+    return createAircraftModel();
+  }
+
+  // ----- the hangar: buying and changing craft, upgrades -----
+
+  // Whether the craft may be changed now: '' or the reason why not.
+  hangarLocked() {
+    if (!this.started) return '';
+    const s = this.sim.getState();
+    if (s.crashed) return '';
+    const parked = ((s.floatsInWater || 0) >= 6 || s.wheelsOnGround >= 3) && s.groundSpeed < 2;
+    return parked ? '' : 'сначала сядь и остановись';
+  }
+
+  buyAircraft(id) {
+    return this.hangar.buy(id);
+  }
+
+  buyUpgrade(upgradeId) {
+    const problem = this.hangar.buyUpgrade(this.aircraftId, upgradeId);
+    if (problem) return problem;
+    // the same aircraft with new numbers: nothing moves
+    this.aircraftJson = this.hangar.aircraftJson();
+    this.kit = this.hangar.kit();
+    this.sim.setAircraft(this.aircraftJson);
+    this._emit('aircraft', this.aircraftJson);
+    return '';
+  }
+
+  chooseAircraft(id) {
+    const locked = this.hangarLocked();
+    if (locked) return locked;
+    if (this.missions.payload() > 0) this.missions.abandon();
+    return this.setAircraft(id);
   }
 
   // Sets every assist from the master realism value (0 = arcade, 100 = no help at all).
@@ -243,7 +310,7 @@ export class Game {
     const start = this.recorder.play();
     if (!start) return false;
     this.sim.setAircraft(start.aircraft);
-    this.model.setFloats(this.sim.ac.hasFloats);
+    this._setModel(start.aircraft);
     this.applySettings(start.settings);
     this.sim.restore(start.sim);
     this.assists.restore(start.assists);
@@ -381,6 +448,7 @@ export class Game {
       sim: this.sim,
       assists: this.assists,
       missions: this.missions,
+      hangar: this.hangar,
       aircraftId: this.aircraftId,
       realism: this.realism,
       levers: { throttle: input.throttle, flaps: input.flaps, parkingBrake: input.parkingBrake, trim: input.trim },
@@ -398,7 +466,7 @@ export class Game {
   // Loads a saved game (the newest one if the slot is not given). Returns '' or the reason of the failure.
   loadGame(slot) {
     if (!this.worldReady) return 'острова ещё строятся, подожди пару секунд';
-    let save = null;
+    let save;
     if (slot) {
       try {
         save = JSON.parse(localStorage.getItem(SAVE_KEY(slot)) || 'null');
@@ -415,14 +483,11 @@ export class Game {
     );
     if (problem) return problem;
     if (this.recorder.mode !== 'idle') this.recorder.stop();
-    if (save.aircraftId !== this.aircraftId) {
-      const json = this.data.aircraftList.find((a) => a.id === save.aircraftId);
-      this.aircraftJson = json;
-      this.aircraftId = json.id;
-      this.sim.setAircraft(json);
-      this.model.setFloats(this.sim.ac.hasFloats);
-      this._emit('aircraft', json);
-    }
+    // what is owned and how it is upgraded comes first: it decides the numbers of the aircraft
+    this.hangar.restore(save.hangar);
+    if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
+    this.hangar.select(save.aircraftId);
+    this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
     try {
       applySave(save, { sim: this.sim, assists: this.assists, missions: this.missions });
     } catch {
@@ -447,7 +512,7 @@ export class Game {
   // Feeds the missions with what the aircraft is doing and reacts to what happened.
   _updateMissions(s, dt) {
     const ms = this.missions;
-    const view = missionView(s, this.sim.ac.hasFloats, this._missionView || (this._missionView = {}));
+    const view = missionView(s, this.kit, this._missionView || (this._missionView = {}));
     const events = ms.update(view, dt);
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
@@ -495,7 +560,7 @@ export class Game {
       this.marker.update(null, this.camera);
       this.carriers.update(null);
       info.title = '';
-      info.line = this.sim.ac.hasFloats ? 'Рейсов пока нет' : 'Для этого самолёта рейсов нет';
+      info.line = 'Для этого аппарата рейсов сейчас нет';
       info.progress = -1;
       return info;
     }
@@ -632,6 +697,9 @@ export class Game {
         }
         case 'KeyJ':
           this.ui.toggleJournal?.();
+          break;
+        case 'KeyG':
+          this.ui.toggleHangar?.();
           break;
         case 'KeyU':
           this.hud.metric = !this.hud.metric;

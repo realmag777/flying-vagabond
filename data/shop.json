@@ -1,0 +1,74 @@
+{
+  "id": "shop",
+  "notes": "Prices in coins. An aircraft with price 0 is owned from the start. `upgradeCost` multiplies the upgrade prices for that craft. Upgrade levels: `factor` multiplies the stock value (engine thrust or power, brake force, gear strength, cargo capacity).",
+  "aircraft": [
+    { "id": "vagabond", "price": 0, "tags": ["колёса и поплавки"], "text": "Лёгкая амфибия. Садится на полосу и на воду. С неё всё начинается." },
+    { "id": "trainer", "price": 350, "tags": ["колёса"], "text": "Учебный самолёт, как настоящая Cessna 172. Медленный, честный, прощает мало." },
+    {
+      "id": "mule",
+      "price": 1200,
+      "tags": ["колёса", "большой груз"],
+      "text": "Грузовой «Мул». Берёт втрое больше груза, взлетает с коротких полос. Небыстрый."
+    },
+    {
+      "id": "swift",
+      "price": 1800,
+      "upgradeCost": 1.5,
+      "tags": ["колёса", "пилотаж"],
+      "text": "Пилотажный «Стриж». Лёгкий, вёрткий, быстрый. Груза почти не берёт."
+    },
+    {
+      "id": "dragonfly",
+      "price": 2600,
+      "upgradeCost": 1.5,
+      "tags": ["вертолёт", "садится где угодно"],
+      "text": "Вертолёт «Стрекоза». Взлетает и садится без полосы: на площадку, на скалу, на воду."
+    },
+    {
+      "id": "falcon",
+      "price": 7500,
+      "upgradeCost": 3,
+      "tags": ["колёса", "реактивный"],
+      "text": "Истребитель «Сокол». Очень быстрый. Нужна длинная полоса и твёрдая рука."
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "engine",
+      "name": "Мотор",
+      "text": "Больше тяги: короче разбег, быстрее набор и полёт.",
+      "levels": [
+        { "price": 250, "factor": 1.12 },
+        { "price": 600, "factor": 1.25 },
+        { "price": 1400, "factor": 1.4 }
+      ]
+    },
+    {
+      "id": "brakes",
+      "name": "Тормоза",
+      "text": "Короче пробег после посадки.",
+      "levels": [
+        { "price": 150, "factor": 1.35 },
+        { "price": 400, "factor": 1.7 }
+      ]
+    },
+    {
+      "id": "gear",
+      "name": "Усиленное шасси",
+      "text": "Прощает более жёсткую посадку.",
+      "levels": [
+        { "price": 200, "factor": 1.3 },
+        { "price": 500, "factor": 1.6 }
+      ]
+    },
+    {
+      "id": "cargo",
+      "name": "Грузовой отсек",
+      "text": "Берёт более тяжёлый груз: открывает дорогие рейсы.",
+      "levels": [
+        { "price": 300, "factor": 1.5 },
+        { "price": 800, "factor": 2 }
+      ]
+    }
+  ]
+}

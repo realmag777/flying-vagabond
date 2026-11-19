@@ -154,6 +154,29 @@ if (scenario === 'missions') {
   await shot('mission-journal');
   await page.keyboard.press('KeyJ');
 }
+if (scenario === 'hangar') {
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.evaluate(() => (window.__fv.game.missions.coins = 3000));
+  await page.keyboard.press('KeyG');
+  await page.waitForTimeout(300);
+  await shot('hangar');
+  // buy the first craft that is for sale, choose it, buy an upgrade
+  const steps = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const item = g.hangar.list().find((a) => !a.owned);
+    const out = { item: item.id, buy: g.buyAircraft(item.id), choose: g.chooseAircraft(item.id), upgrade: g.buyUpgrade('engine') };
+    out.aircraft = g.aircraftId;
+    out.coins = g.missions.coins;
+    out.crashed = g.sim.getState().crashed;
+    return out;
+  });
+  console.log(JSON.stringify(steps));
+  await page.keyboard.press('KeyG');
+  await page.keyboard.press('KeyG');
+  await page.waitForTimeout(600);
+  await shot('hangar-after');
+  await page.keyboard.press('KeyG');
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

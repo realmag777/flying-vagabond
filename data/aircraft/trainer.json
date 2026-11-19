@@ -348,5 +348,8 @@
     "climb": 38.6,
     "approach": 33.4,
     "cruise": 51.4
+  },
+  "game": {
+    "capacity": 180
   }
 }

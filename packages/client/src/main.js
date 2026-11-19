@@ -4,6 +4,7 @@ import trainer from '../../../data/aircraft/trainer.json';
 import surfaces from '../../../data/surfaces.json';
 import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
+import shop from '../../../data/shop.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -14,7 +15,7 @@ import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
-const data = { aircraftList: [vagabond, trainer], surfaces, world, missions, presets: [arcade, easy, realistic, hardcore] };
+const data = { aircraftList: [vagabond, trainer], surfaces, world, missions, shop, presets: [arcade, easy, realistic, hardcore] };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
 window.__fv = { game, timings: {} };
 
@@ -44,6 +45,15 @@ const worldBuilt = () => {
   if (latest && !game.started) ui.offerContinue(game.describeSave(latest.save));
 };
 ui.onAircraft = (id) => game.setAircraft(id);
+// the hangar: every action answers with '' or the reason of the refusal
+const hangarDo = (problem, ok) => {
+  ui.toast(problem ? 'Не вышло: ' + problem : ok, problem ? 'warn' : 'good');
+  ui.refreshHangar();
+};
+ui.onBuyAircraft = (id) => hangarDo(game.buyAircraft(id), 'Куплено. Теперь можно выбрать этот аппарат.');
+ui.onChooseAircraft = (id) => hangarDo(game.chooseAircraft(id), 'Аппарат выбран. Ты на ближайшем аэродроме.');
+ui.onBuyUpgrade = (id) => hangarDo(game.buyUpgrade(id), 'Улучшение установлено.');
+ui.setHangarSource(() => ({ coins: game.missions.coins, list: game.hangar.list(), locked: game.hangarLocked() }));
 
 // The islands are generated in a worker so the page stays responsive. The home island comes first:
 // as soon as it is there the game is ready, the rest of the archipelago appears as it is built.
@@ -82,7 +92,9 @@ worker.onmessage = (event) => {
     game.build(island, terrain);
     window.__fv.timings.buildMs = performance.now() - b0;
     window.__fv.timings.readyMs = performance.now() - t0;
-    ui.setAircraftChoice(data.aircraftList, game.aircraftId);
+    const usable = () => data.aircraftList.filter((a) => game.hangar.usable(a.id));
+    ui.setAircraftChoice(usable(), game.aircraftId);
+    game.on('aircraft', () => !game.started && ui.setAircraftChoice(usable(), game.aircraftId));
     game.preview();
     const devPanel = createDevPanel(game, document.getElementById('ui'));
     ui.toggleDevPanel = () => devPanel.toggle();

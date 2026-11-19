@@ -448,5 +448,8 @@
     "verticalDamping": 1500,
     "rudder": 0.3,
     "impactSpeedMax": 40
+  },
+  "game": {
+    "capacity": 120
   }
 }

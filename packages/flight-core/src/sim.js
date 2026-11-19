@@ -164,6 +164,7 @@ export function compileAircraft(json) {
     tireK: json.tire.stiffness,
     tireC: json.tire.damping,
     tireRelax: json.tire.relaxationLength,
+    brakeFactor: json.tire.brakeFactor ?? 1, // brake upgrades
     limits: { ...json.limits },
   };
   return ac;
@@ -731,7 +732,7 @@ export class FlightSim {
         const vLong = vn * hx + ve * hy;
         const vLat = -vn * hy + ve * hx;
         const brakeCmd = Math.max(this.cParking, gp.brake === 1 ? this.cBrakeL : gp.brake === 2 ? this.cBrakeR : 0);
-        const capLong = (sf.rolling + (gp.brake ? brakeCmd * sf.brake : 0)) * N;
+        const capLong = (sf.rolling + (gp.brake ? brakeCmd * sf.brake * ac.brakeFactor : 0)) * N;
         const capLat = sf.lateral * N;
         // Brush tyre: a bristle deflection per direction, clamped by the available friction.
         let zl = this.gearZl[i];

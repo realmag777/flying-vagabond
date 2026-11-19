@@ -35,6 +35,19 @@ export function resolvePoint(point, airfields) {
       airfield: null,
     };
   }
+  if (point.pad) {
+    // the height of the ground is not known here: the client asks the world for it
+    return {
+      north: point.pad.north,
+      east: point.pad.east,
+      water: false,
+      pad: true,
+      heading: point.heading || 0,
+      elevation: null,
+      name: point.name || 'площадка',
+      airfield: null,
+    };
+  }
   const airfield = airfields.find((a) => a.id === point.airfield);
   if (!airfield) throw new Error(`mission point: unknown airfield "${point.airfield}"`);
   const rw = airfield.runway;
@@ -54,7 +67,12 @@ export function resolvePoint(point, airfields) {
 
 // What the missions need to know about the aircraft, taken from a state snapshot of the flight core.
 // "Settled" means resting on its wheels (three or more) or on its floats (six or more sections).
-export function missionView(state, hasFloats, out = {}) {
+// What a craft can do. A mission lists what it needs; a craft without it cannot fly that mission.
+export const FULL_KIT = { floats: true, vtol: true, capacity: Infinity, dive: true, space: true };
+const kitKey = (kit) => `${kit.floats ? 1 : 0}${kit.vtol ? 1 : 0}${kit.dive ? 1 : 0}${kit.space ? 1 : 0}:${kit.capacity}`;
+
+// kit: what the craft can do (see shop.js kitOf); true / false is accepted for "has floats".
+export function missionView(state, kit, out = {}) {
   const floats = state.floatsInWater || 0;
   out.north = state.position.north;
   out.east = state.position.east;
@@ -62,7 +80,7 @@ export function missionView(state, hasFloats, out = {}) {
   out.onWater = floats >= 6;
   out.settled = floats >= 6 || (floats === 0 && state.wheelsOnGround >= 3);
   out.crashed = state.crashed;
-  out.hasFloats = hasFloats;
+  out.kit = typeof kit === 'object' ? kit : kit === false ? { ...FULL_KIT, floats: false, vtol: false } : { ...FULL_KIT, vtol: false };
   return out;
 }
 
@@ -91,7 +109,7 @@ export class MissionSystem {
     this.manual = false; // the player chose the tracked mission in the journal
     this.phase = PHASE_NONE;
     this.progress = 0; // 0..1 while loading or unloading
-    this.hasFloats = true;
+    this.kit = { ...FULL_KIT, vtol: false };
     this._choose();
   }
 
@@ -99,6 +117,26 @@ export class MissionSystem {
 
   mission() {
     return this.tracked ? this.byId.get(this.tracked) : null;
+  }
+
+  // What the craft must be able to do for this mission: { floats, vtol, capacity } plus whatever the file adds.
+  needs(m) {
+    return (
+      m._needs ||
+      (m._needs = { floats: !!(m.from.water || m.to.water), vtol: !!(m.from.pad || m.to.pad), capacity: m.cargoMass || 0, ...(m.needs || {}) })
+    );
+  }
+
+  // What the current craft lacks for the mission: '' | 'floats' | 'vtol' | 'capacity' | 'dive' | 'space'.
+  missing(m) {
+    const needs = this.needs(m);
+    const kit = this.kit;
+    if (needs.vtol && !kit.vtol) return 'vtol';
+    if (needs.floats && !kit.floats) return 'floats';
+    if (needs.dive && !kit.dive) return 'dive';
+    if (needs.space && !kit.space) return 'space';
+    if (needs.capacity > kit.capacity) return 'capacity';
+    return '';
   }
 
   needsFloats(m) {
@@ -111,7 +149,7 @@ export class MissionSystem {
   }
 
   available(m) {
-    return this.unlocked(m) && (this.hasFloats || !this.needsFloats(m));
+    return this.unlocked(m) && !this.missing(m);
   }
 
   // What the mission pays now (less for a repeated one).
@@ -145,6 +183,8 @@ export class MissionSystem {
       reward: this.reward(m),
       done: this.done[m.id] || 0,
       needsFloats: this.needsFloats(m),
+      missing: this.missing(m),
+      kind: m.kind || 'delivery',
       status:
         m.id === this.tracked ? 'active' : !this.unlocked(m) ? 'locked' : !this.available(m) ? 'unavailable' : this.done[m.id] ? 'done' : 'open',
       requires: m.requires.filter((r) => !this.done[r]).map((r) => this.byId.get(r).title),
@@ -191,7 +231,7 @@ export class MissionSystem {
     }
   }
 
-  // view: { north, east, speed, onWater, settled, crashed, hasFloats }
+  // view: { north, east, speed, onWater, settled, crashed, kit } (see missionView)
   //   settled - resting on its wheels (land) or on its floats (water), not airborne
   // dt: simulated seconds since the last call. Returns the events of this call (the same array
   // every time): { type, mission, ... } with type 'loadingStarted', 'loadingStopped', 'pickedUp',
@@ -199,9 +239,10 @@ export class MissionSystem {
   update(view, dt) {
     const events = this.events;
     events.length = 0;
-    if (view.hasFloats !== this.hasFloats) {
+    const kit = view.kit || (view.hasFloats === false ? { ...FULL_KIT, floats: false, vtol: false } : { ...FULL_KIT, vtol: false });
+    if (kitKey(kit) !== kitKey(this.kit)) {
       // another aircraft: missions on the water may have become possible or impossible
-      this.hasFloats = view.hasFloats;
+      this.kit = { ...kit };
       const m = this.mission();
       if (!m || !this.available(m)) {
         this.manual = false;
@@ -296,7 +337,7 @@ export class MissionSystem {
       manual: this.manual,
       phase: this.phase,
       progress: this.progress,
-      hasFloats: this.hasFloats,
+      kit: { ...this.kit, capacity: Number.isFinite(this.kit.capacity) ? this.kit.capacity : 1e9 },
     };
   }
 
@@ -307,7 +348,7 @@ export class MissionSystem {
     this.done = {};
     // missions removed from the file since the save was made are forgotten
     for (const id of Object.keys(data.done || {})) if (this.byId.has(id)) this.done[id] = data.done[id];
-    this.hasFloats = data.hasFloats !== false;
+    this.kit = data.kit ? { ...data.kit } : { ...FULL_KIT, vtol: false, floats: data.hasFloats !== false };
     this.tracked = this.byId.has(data.tracked) ? data.tracked : null;
     this.manual = !!data.manual && !!this.tracked;
     this.phase = this.tracked ? data.phase : PHASE_NONE;

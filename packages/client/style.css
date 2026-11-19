@@ -404,3 +404,25 @@ body {
 .fv-toast-out {
   opacity: 0;
 }
+
+/* ---------- hangar ---------- */
+.fv-upgrade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.fv-upgrade-name {
+  white-space: nowrap;
+  min-width: 170px;
+  color: #f0b23c;
+}
+.fv-upgrade .fv-mission-text {
+  flex: 1;
+  margin-top: 0;
+}
+.fv-pick:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
