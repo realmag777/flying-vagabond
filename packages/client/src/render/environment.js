@@ -125,9 +125,11 @@ export function createOcean(shoreMap) {
         // sun glitter
         float glint = pow(max(dot(normalize(r), uSunDir), 0.0), 260.0);
         col += uSunColor * glint * 1.6 * (0.3 + 0.7 * rippleFade);
+        if (uUnderwater > 0.5) col = mix(vec3(0.5, 0.86, 0.92), vec3(0.14, 0.5, 0.62), fresnel) * (0.8 + 0.4 * rippleFade);
         gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
       }`,
   });
+  material.side = THREE.DoubleSide;
   const mesh = new THREE.Mesh(oceanGeometry(), material);
   mesh.frustumCulled = false;
   mesh.matrixAutoUpdate = false;

@@ -82,7 +82,7 @@ export class Hud {
     c.fillText(`перегрузка ${s.loadFactor.toFixed(1)}`, 26 * scale, h / 2 + 188 * scale);
     c.textAlign = 'right';
     const agl = this.metric ? `${s.agl.toFixed(0)} м` : `${(s.agl / FT).toFixed(0)} фт`;
-    c.fillText(`над землёй ${agl}`, w - 16 * scale, h / 2 + 172 * scale);
+    c.fillText(info.depth >= 0 ? `глубина ${info.depth.toFixed(0)} м` : `над землёй ${agl}`, w - 16 * scale, h / 2 + 172 * scale);
     c.fillText(this.metric ? `${vs.toFixed(1)} м/с` : `${(Math.round(vs / 10) * 10).toFixed(0)} фт/мин`, w - 16 * scale, h / 2 + 188 * scale);
 
     this._shadow(c, false);
@@ -92,6 +92,15 @@ export class Hud {
     if (s.stallWarning) warn = 'СВАЛИВАНИЕ';
     else if (s.overspeed) warn = 'ПРЕВЫШЕНА СКОРОСТЬ';
     else if (info.parkingBrake && s.controls.throttle > 0.3 && s.onGround) warn = 'СТОЯНОЧНЫЙ ТОРМОЗ — B';
+    if (!warn && info.hint) {
+      c.font = `${15 * scale}px system-ui, sans-serif`;
+      c.textAlign = 'center';
+      const tw = c.measureText(info.hint).width + 24;
+      c.fillStyle = 'rgba(14,22,34,0.7)';
+      c.fillRect(w / 2 - tw / 2, 78 * scale, tw, 28 * scale);
+      c.fillStyle = '#ffd23c';
+      c.fillText(info.hint, w / 2, 97 * scale);
+    }
     if (warn) {
       c.font = `bold ${22 * scale}px system-ui, sans-serif`;
       c.textAlign = 'center';

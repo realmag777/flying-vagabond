@@ -543,11 +543,54 @@ function createRocketModel(json) {
   };
 }
 
+// ---------------------------------------------------------------- diving boat
+function createSubModel(json) {
+  const v = json.visual;
+  const root = new THREE.Group();
+  const material = createLitMaterial({ specular: 0.4 });
+  const body = new MeshBuilder();
+  const r = json.hull.radius;
+  body.loft(
+    [
+      section(-4.2, 0.2, -0.1, 0.1),
+      section(-3.3, r * 1.5, -r * 0.75, r * 0.75),
+      section(-1, r * 2, -r, r),
+      section(2, r * 2, -r, r),
+      section(3.6, r * 1.1, -r * 0.5, r * 0.6),
+      section(4.4, 0.15, -0.05, 0.1),
+    ],
+    (s) => (s === 0 || s === 4 ? v.accent : v.body),
+  );
+  // the tower, a glass nose and the fins
+  body.loft([section(-1.4, 0.9, r - 0.1, r + 1.1), section(0.6, 0.9, r - 0.1, r + 1.0)], () => v.accent);
+  body.box(0, 0.25, -3.6, r * 1.3, r * 0.9, 0.6, GLASS);
+  body.box(0, 0, 3.5, 3.4, 0.08, 0.9, v.accent);
+  body.box(0, 0.2, 3.5, 0.08, 2.2, 0.9, v.accent);
+  body.box(0, -r - 0.12, -0.5, 0.5, 0.25, 3.2, DARK);
+  const fuselage = mesh(body, material);
+  root.add(fuselage);
+  const screw = buildProp(1.4, 4, material, 0.25);
+  screw.group.position.set(0, 0, 4.5);
+  root.add(screw.group);
+  return {
+    root,
+    eye: new THREE.Vector3(...(v.eye || [0, 0.9, -1.2])),
+    setFloats() {},
+    setCockpitView(inside) {
+      fuselage.visible = !inside;
+    },
+    update(state, dt) {
+      screw.spin(state.rpm, dt, 500);
+    },
+  };
+}
+
 // The model for an aircraft file; null if the file has no `visual` section (the classic model is used).
 export function createShapeModel(json) {
   const kind = json.visual?.kind;
   if (kind === 'plane') return createPlaneModel(json);
   if (kind === 'heli') return createHelicopterModel(json);
   if (kind === 'rocket') return createRocketModel(json);
+  if (kind === 'sub') return createSubModel(json);
   return null;
 }

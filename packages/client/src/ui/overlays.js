@@ -251,6 +251,10 @@ export function createOverlays(root) {
         const a = list.find((x) => x.id === id) || list[0];
         const about = a.id === 'vagabond' ? 'лёгкий и быстрый' : a.id === 'trainer' ? 'как настоящая Cessna 172' : '';
         choice.append(el('span', 'fv-pick-note', about));
+        if (a.hull) {
+          tip.textContent = 'Лодка: W — ход, стрелки ← → — руль, ↑ — нырять (нос вниз), ↓ — всплывать. Отпустил — держит глубину. У дна сбавляй ход.';
+          return;
+        }
         if (a.rotor) {
           tip.textContent = a.rotor.vacuum
             ? 'Ракета: W — вверх, S — вниз и торможение, X — висеть. Стрелки — наклон. Луна в 30 км над морем: облетай её сбоку и садись сверху, под ней сплошной камень.'

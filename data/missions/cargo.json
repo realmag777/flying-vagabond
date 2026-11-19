@@ -158,6 +158,128 @@
       "requires": ["fish-home"]
     },
     {
+      "id": "dive-wreck",
+      "kind": "course",
+      "title": "Затонувший сухогруз",
+      "text": "К югу от Домашнего на дне лежит сухогруз. Обойди его под водой через шесть колец. Нужна ныряющая лодка.",
+      "cargo": "подводная трасса",
+      "reward": 400,
+      "medals": {
+        "gold": 70,
+        "silver": 95,
+        "bronze": 150
+      },
+      "gates": [
+        {
+          "north": -6338,
+          "east": 1400,
+          "altitude": -22,
+          "radius": 13
+        },
+        {
+          "north": -6369,
+          "east": 1454,
+          "altitude": -22,
+          "radius": 13
+        },
+        {
+          "north": -6431,
+          "east": 1454,
+          "altitude": -22,
+          "radius": 13
+        },
+        {
+          "north": -6462,
+          "east": 1400,
+          "altitude": -22,
+          "radius": 13
+        },
+        {
+          "north": -6431,
+          "east": 1346,
+          "altitude": -22,
+          "radius": 13
+        },
+        {
+          "north": -6369,
+          "east": 1346,
+          "altitude": -22,
+          "radius": 13
+        }
+      ],
+      "needs": {
+        "dive": true
+      },
+      "requires": ["fish-home"]
+    },
+    {
+      "id": "dive-reef",
+      "kind": "course",
+      "title": "Коралловый сад",
+      "text": "Риф к юго-западу от Домашнего: кораллы, морские веера и стаи рыб. Восемь колец над самым рифом.",
+      "cargo": "подводная трасса",
+      "reward": 450,
+      "medals": {
+        "gold": 90,
+        "silver": 120,
+        "bronze": 190
+      },
+      "gates": [
+        {
+          "north": -5522,
+          "east": -2600,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5545,
+          "east": -2545,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5600,
+          "east": -2522,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5655,
+          "east": -2545,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5678,
+          "east": -2600,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5655,
+          "east": -2655,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5600,
+          "east": -2678,
+          "altitude": -20,
+          "radius": 13
+        },
+        {
+          "north": -5545,
+          "east": -2655,
+          "altitude": -20,
+          "radius": 13
+        }
+      ],
+      "needs": {
+        "dive": true
+      },
+      "requires": ["dive-wreck"]
+    },
+    {
       "id": "rings-lagoon",
       "kind": "course",
       "title": "Бреющий над лагуной",
@@ -366,7 +488,7 @@
     {
       "id": "pearls-lagoon",
       "title": "Жемчуг из Лагуны",
-      "text": "Ныряльщики ждут посреди лагуны атолла. Вода там тихая. Жемчуг ждут на Дюнах.",
+      "text": "Ныряльщики ждут посреди лагуны атолла. Вода там тихая. Жемчуг ждут на Дюнах. Ныряльщики дадут на время свою лодку «Наутилус».",
       "cargo": "шкатулки с жемчугом",
       "cargoMass": 30,
       "reward": 240,
@@ -381,7 +503,11 @@
         "airfield": "dunes",
         "along": 0
       },
-      "requires": ["fish-home"]
+      "requires": ["fish-home"],
+      "card": {
+        "aircraft": "nautilus",
+        "minutes": 12
+      }
     },
     {
       "id": "tools-ember",

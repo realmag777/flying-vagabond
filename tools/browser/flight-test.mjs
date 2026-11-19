@@ -474,8 +474,13 @@ try {
   });
   await late.goto(url.replace('?autostart', ''));
   await late.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
-  report.lateStart = { islands: await late.evaluate(() => window.__fv.game.islands.length), errors: lateErrors };
-  if (report.lateStart.islands !== 9 || lateErrors.length) problems.push('late scene build lost islands: ' + JSON.stringify(report.lateStart));
+  report.lateStart = {
+    islands: await late.evaluate(() => window.__fv.game.islands.length),
+    expected: await late.evaluate(() => window.__fv.game.data.world.islands.length),
+    errors: lateErrors,
+  };
+  if (report.lateStart.islands !== report.lateStart.expected || lateErrors.length)
+    problems.push('late scene build lost islands: ' + JSON.stringify(report.lateStart));
   await late.close();
 } catch (error) {
   problems.push(String(error.message || error));

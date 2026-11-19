@@ -7,6 +7,7 @@
 
 import { CELL, NO_GROUND, GROUND_SURFACE, islandRects, sampleHeight } from './terrain-gen.js';
 import { waveHeight } from './waves.js';
+import { openSeabed } from './seabed.js';
 
 const SURFACE_ID = { asphalt: 0, grass: 1, water: 2, sand: 3, snow: 4 };
 const SURFACE_WATER = 2;
@@ -128,6 +129,23 @@ export class ArchipelagoWorld {
     }
     out.height = waveHeight(north, east, this.time);
     out.type = SURFACE_WATER;
+  }
+
+  // Height of the sea floor under a point (negative). Near an island its own ground, sloping down
+  // into the sea, takes over from the floor of the open sea.
+  seabed(north, east) {
+    const open = openSeabed(north, east);
+    const islands = this.islands;
+    for (let k = 0; k < islands.length; k++) {
+      const island = islands[k];
+      if (island.floating) continue;
+      const ln = north - island.north;
+      const le = east - island.east;
+      if (ln <= -island.half || ln >= island.half || le <= -island.half || le >= island.half) continue;
+      const h = sampleHeight(island.heights, island.size, island.grid, ln, le);
+      if (h !== NO_GROUND && h > open) return h;
+    }
+    return open;
   }
 
   // Pull of gravity at a point as a share of the normal one: 1 everywhere except near a body that

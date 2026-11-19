@@ -36,6 +36,14 @@
       "noUpgrades": ["brakes"]
     },
     {
+      "id": "nautilus",
+      "price": 3200,
+      "upgradeCost": 1.5,
+      "noUpgrades": ["brakes", "gear"],
+      "tags": ["лодка", "ныряет"],
+      "text": "Ныряющая лодка «Наутилус». Не летает, зато ходит под водой: рифы, затонувшие корабли, рыбы."
+    },
+    {
       "id": "falcon",
       "price": 7500,
       "upgradeCost": 3,

@@ -390,6 +390,17 @@ test('every gate of a ring course hangs in free air: well above the ground and t
         const r = k === 8 ? 0 : radius;
         const n = g.north + Math.cos(a) * r;
         const e = g.east + Math.sin(a) * r;
+        if (g.elevation < 0) {
+          // a gate under water: open sea above it, and the whole ring between the surface and the floor
+          assert.equal(query(n, e, 50).type, SURFACE_WATER, `${m.id}, gate ${i + 1}: under open water`);
+          assert.ok(g.elevation + radius < -3, `${m.id}, gate ${i + 1}: the ring breaks the surface`);
+          const floor = world.seabed(n, e);
+          assert.ok(
+            g.elevation - radius - floor > 2,
+            `${m.id}, gate ${i + 1}: ${(g.elevation - radius - floor).toFixed(1)} m between the ring and the sea floor`,
+          );
+          continue;
+        }
         const below = query(n, e, g.elevation).height;
         assert.ok(
           g.elevation - radius - below > 12,
@@ -537,4 +548,31 @@ test('the rocket flies from the home runway to the Moon, lands on the lunar base
   assert.ok(Math.hypot(s.position.north - moon.runway.north, s.position.east - moon.runway.east) < 250, 'on the pad');
   assert.ok(s.groundSpeed < 0.3, `stays put: ${s.groundSpeed.toFixed(2)} m/s`);
   assert.ok(Math.abs(sim.gravity - 0.17) < 1e-6);
+});
+
+// ---------- under the sea ----------
+test('the sea floor: deep in the open sea, rising with the ground near an island; dive sites lie on open deep water', () => {
+  const { openSeabed } = { openSeabed: (n, e) => world.seabed(n + 40000, e + 40000) };
+  // far from everything: the open floor, always well under the surface
+  for (let i = 0; i < 40; i++) {
+    const d = openSeabed(i * 137, i * 211);
+    assert.ok(d < -30 && d > -60, `open sea floor at ${d.toFixed(1)} m`);
+  }
+  // close to the shore of the home island the floor comes up
+  const home = worldDef.islands.find((x) => x.id === 'home');
+  let shallow = false;
+  for (let r = 0; r < home.size / 2 && !shallow; r += 40) {
+    const d = world.seabed(home.north, home.east - r);
+    if (d > -8 && d < 0 && query(home.north, home.east - r, 50).type === SURFACE_WATER) shallow = true;
+  }
+  assert.ok(shallow, 'there is shallow water at the shore');
+  for (const site of worldDef.diveSites) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const n = site.north + Math.cos(a) * 120;
+      const e = site.east + Math.sin(a) * 120;
+      assert.equal(query(n, e, 50).type, SURFACE_WATER, `${site.name}: open water`);
+      assert.ok(world.seabed(n, e) < -30, `${site.name}: deep enough to dive`);
+    }
+  }
 });

@@ -120,7 +120,9 @@ test('the mission file is consistent, and every mission can be completed in turn
           m.gates[i].altitude - m.gates[i - 1].altitude,
         );
       const speed = length / m.medals.gold;
-      assert.ok(speed > 50 && speed < 110, `${m.id}: gold needs ${speed.toFixed(0)} m/s on average`);
+      // (a course under water is sailed by a boat, an order of magnitude slower)
+      if (m.needs?.dive) assert.ok(speed > 3 && speed < 11, `${m.id}: gold needs ${speed.toFixed(1)} m/s on average`);
+      else assert.ok(speed > 50 && speed < 110, `${m.id}: gold needs ${speed.toFixed(0)} m/s on average`);
     } else {
       assert.ok(m.cargoMass > 0 && m.cargoMass <= 400, `${m.id}: cargo mass`);
       const to = resolvePoint(m.to, airfields);

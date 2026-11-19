@@ -1,7 +1,7 @@
 {
   "id": "archipelago",
   "name": "Архипелаг",
-  "notes": "World frame: metres north / east of the home runway. Airfield positions are given relative to the centre of their island. For floating islands `altitude` is the height of the island base above the sea and airfield elevations are measured from that base. Settlements: `settlements` of an island - a wished centre (island coordinates), a style, a radius and a number of houses; the generator (packages/client/src/world/settlement-gen.js) finds the flattest dry place near the centre and lays out streets and houses.",
+  "notes": "World frame: metres north / east of the home runway. Airfield positions are given relative to the centre of their island. For floating islands `altitude` is the height of the island base above the sea and airfield elevations are measured from that base. Settlements: `settlements` of an island - a wished centre (island coordinates), a style, a radius and a number of houses; the generator (packages/client/src/world/settlement-gen.js) finds the flattest dry place near the centre and lays out streets and houses. Dive sites: `diveSites` - places on the floor of the open sea (world coordinates) with a coral reef or a wreck; seen only from under water.",
   "islands": [
     {
       "id": "home",
@@ -390,6 +390,40 @@
           "search": 260
         }
       ]
+    }
+  ],
+  "diveSites": [
+    {
+      "id": "wreck-home",
+      "kind": "wreck",
+      "name": "Затонувший сухогруз",
+      "north": -6400,
+      "east": 1400,
+      "seed": 31
+    },
+    {
+      "id": "reef-home",
+      "kind": "reef",
+      "name": "Коралловый сад",
+      "north": -5600,
+      "east": -2600,
+      "seed": 32
+    },
+    {
+      "id": "wreck-stacks",
+      "kind": "wreck",
+      "name": "Шхуна у Зубьев",
+      "north": 4300,
+      "east": -9600,
+      "seed": 33
+    },
+    {
+      "id": "reef-dunes",
+      "kind": "reef",
+      "name": "Риф у Дюн",
+      "north": 10100,
+      "east": 15200,
+      "seed": 34
     }
   ]
 }

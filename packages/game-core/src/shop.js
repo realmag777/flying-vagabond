@@ -8,7 +8,7 @@
 export function kitOf(json) {
   const game = json.game || {};
   return {
-    floats: (json.gear || []).some((p) => p.type === 'float'),
+    floats: !!game.floats || (json.gear || []).some((p) => p.type === 'float'),
     vtol: !!json.rotor,
     capacity: game.capacity ?? 100,
     dive: !!game.dive,
@@ -27,7 +27,8 @@ export function applyUpgrades(json, levels, catalog) {
     const factor = upgrade.levels[level - 1].factor;
     switch (upgrade.id) {
       case 'engine':
-        if (out.rotor) out.rotor.thrustFactor = (out.rotor.thrustFactor || 1) * factor;
+        if (out.hull) out.hull.thrustMax *= factor;
+        else if (out.rotor) out.rotor.thrustFactor = (out.rotor.thrustFactor || 1) * factor;
         else if (out.engine.type === 'turbine') out.engine.thrustMaxN *= factor;
         else out.engine.powerMaxW *= factor;
         break;

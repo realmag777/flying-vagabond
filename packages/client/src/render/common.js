@@ -14,7 +14,8 @@ export const globals = {
   uAmbient: { value: new THREE.Color(0.42, 0.47, 0.55) },
   uFogDensity: { value: 0.000055 },
   uTime: { value: 0 },
-  uAir: { value: 1 }, // how much air is around the camera: 1 at sea level, 0 in space
+  uAir: { value: 1 },
+  uUnderwater: { value: 0 }, // 1 while the camera is below the surface of the sea // how much air is around the camera: 1 at sea level, 0 in space
 };
 
 // Places the sun and derives the sky colours from its elevation. Angles in degrees;
@@ -40,9 +41,12 @@ uniform vec3 uAmbient;
 uniform float uFogDensity;
 uniform float uTime;
 uniform float uAir;
+uniform float uUnderwater;
 
 // Colour of the sky in a view direction (without the sun disc).
 vec3 skyColor(vec3 d) {
+  // from below, the "sky" is the water: dark in the depth, bright towards the surface
+  if (uUnderwater > 0.5) return mix(vec3(0.02, 0.17, 0.26), vec3(0.2, 0.62, 0.72), pow(max(d.y, 0.0), 0.7));
   float up = max(d.y, 0.0);
   vec3 col = mix(uSkyHorizon, uSkyZenith, 1.0 - pow(1.0 - up, 2.6));
   float sun = max(dot(d, uSunDir), 0.0);
@@ -56,6 +60,11 @@ vec3 skyColor(vec3 d) {
 vec3 applyFog(vec3 color, vec3 worldPos) {
   vec3 toPoint = worldPos - cameraPosition;
   float dist = length(toPoint);
+  if (uUnderwater > 0.5) {
+    // water swallows the light within a couple of hundred metres, the red first
+    float f = 1.0 - exp(-dist * 0.013);
+    return mix(color * vec3(0.6, 0.9, 1.0), vec3(0.03, 0.22, 0.32), f);
+  }
   float fogDensity = uFogDensity * uAir;
   float f = 1.0 - exp(-fogDensity * fogDensity * dist * dist);
   vec3 dir = toPoint / max(dist, 1.0);

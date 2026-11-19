@@ -85,8 +85,9 @@ function derive(spec) {
   Object.assign(a.limits, spec.limits);
   a.speeds = spec.speeds;
   delete a.water;
-  a.game = { capacity: spec.capacity, ...(spec.id === 'comet' ? { space: true } : {}) };
+  a.game = { capacity: spec.capacity, ...(spec.id === 'comet' ? { space: true } : {}), ...(spec.hull ? { dive: true, floats: true } : {}) };
   if (spec.rotor) a.rotor = spec.rotor;
+  if (spec.hull) a.hull = spec.hull;
   if (spec.water) a.water = spec.water;
   if (spec.stallWarningAlpha) {
     // no wing: the stall warning and the angle-of-attack limiter must stay silent
@@ -366,4 +367,43 @@ derive({
   speeds: { rotate: 0, climb: 100, approach: 20, cruise: 200 },
   capacity: 200,
   visual: { kind: 'rocket', body: [0.92, 0.92, 0.95], accent: [0.85, 0.2, 0.16], eye: [0, 0.4, -0.6] },
+});
+
+// ---------------------------------------------------------------- Nautilus: the diving boat
+derive({
+  id: 'nautilus',
+  name: 'Наутилус',
+  description:
+    'A small diving boat: sails on the surface and under it, down to the sea bed. It cannot fly. Uses its own force model (a hull in the water). Not a model of a real craft.',
+  mass: 2600,
+  inertia: [1800, 9000, 9000],
+  wingArea: 0.001,
+  span: 1,
+  chord: 1,
+  aeroRef: [0, 0, 0],
+  standHeight: 0,
+  CD0: 0.03,
+  oswald: 0.8,
+  slipstream: 0,
+  stallWarningAlpha: 9,
+  controls: { throttleRatePerSec: 1.2, noseSteerMaxDeg: 0, trimAuthority: 0 },
+  loadLimit: { elevatorQ: 1e9, lateralQ: 1e9 },
+  engine: { thrustMaxN: 0, idleThrustFraction: 0, spoolTime: 1, idleDragArea: 0, rpmMax: 600, rpmIdle: 0, inertia: 0.01 },
+  propeller: { diameter: 0.1, position: [0, 0, 0], pFactor: 0, spiralSlipstream: 0 },
+  hull: {
+    radius: 1.1,
+    reserve: 1.25,
+    thrustMax: 80000,
+    dragArea: [0.9, 9, 9],
+    steer: 9000,
+    steerPitch: 2800,
+    rollStiffness: 26000,
+    pitchStiffness: 4500,
+    damping: [9000, 22000, 22000],
+  },
+  gear: [structure('belly', [0, 0, 1.15]), structure('bow', [3.4, 0, 0.2]), structure('stern', [-3.4, 0, 0.2])],
+  limits: { touchdownVsMax: 4, structureImpactMax: 2, gearLoadMax: 200000, gPositive: 6, gNegative: -6, vne: 60 },
+  speeds: { rotate: 0, climb: 4, approach: 3, cruise: 7 },
+  capacity: 300,
+  visual: { kind: 'sub', body: [0.92, 0.72, 0.12], accent: [0.14, 0.2, 0.3], eye: [0, 0.9, -1.2] },
 });

@@ -154,6 +154,19 @@ export class Assists {
     const a = this.settings;
     const out = this.out;
     if (sim.ac.rotor) return this._applyRotor(input, dt);
+    if (sim.ac.hull) {
+      // a boat: the controls go straight through (it is stable by itself)
+      out.pitch = input.pitch;
+      out.roll = input.roll;
+      out.yaw = input.yaw;
+      out.throttle = input.throttle;
+      out.flaps = 0;
+      out.brakeLeft = 0;
+      out.brakeRight = 0;
+      out.parkingBrake = input.parkingBrake;
+      out.trim = 0;
+      return out;
+    }
     let pitch = input.pitch;
     let roll = input.roll;
     let yaw = input.yaw;

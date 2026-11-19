@@ -12,6 +12,7 @@ import { createSky, createOcean, createClouds, createStars, createFarBody } from
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createSettlement } from './render/settlements.js';
 import { createPirates } from './render/pirates.js';
+import { createSeabed, createDiveSite } from './render/underwater.js';
 import { generateSettlements } from './world/settlement-gen.js';
 import { createAircraftModel } from './render/aircraft-model.js';
 import { createShapeModel } from './render/aircraft-shapes.js';
@@ -127,6 +128,11 @@ export class Game {
     this.ocean = createOcean(this.shoreMap);
     this.clouds = createClouds();
     this.stars = createStars();
+    // under the sea: the floor, and the places worth diving to (drawn only from below the surface)
+    this.seabed = createSeabed();
+    this.diveSites = (data.world.diveSites || []).map((site) => createDiveSite(site, (north, east) => this.world.seabed(north, east)));
+    this.scene.add(this.seabed);
+    for (const site of this.diveSites) this.scene.add(site.group);
     this.farBodies = []; // round bodies shown as a plain ball from far away (the Moon)
     this.shadow = createShadow();
     this.marker = createMissionMarker();
@@ -394,7 +400,8 @@ export class Game {
     const stand = sim.ac.json.geometry.standHeight ?? 1.27;
     const speeds = sim.ac.json.speeds || { approach: 65 * KT, cruise: 100 * KT };
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
-    if (where === 'water' && !sim.ac.hasFloats) where = 'runway'; // only an amphibian can start afloat
+    if (sim.ac.hull) where = 'water'; // a boat starts afloat, wherever it was sent
+    if (where === 'water' && !sim.ac.hasFloats && !sim.ac.hull) where = 'runway'; // only an amphibian can start afloat
     if (dropCargo) this.missions.abandon();
     this.combat.pirates.length = 0;
     sim.payload = this.missions.payload();
@@ -405,7 +412,7 @@ export class Game {
     if (where === 'runway' || where === 'water') {
       const afloat = where === 'water';
       const p = afloat ? { north: -4600, east: -300 } : along(-rw.length / 2 + 30);
-      this._stand(p.north, p.east, afloat ? Math.PI / 2 : course, afloat ? stand - 0.25 : elevation + stand + 0.05);
+      this._stand(p.north, p.east, afloat ? Math.PI / 2 : course, sim.ac.hull ? -0.6 : afloat ? stand - 0.25 : elevation + stand + 0.05);
     } else {
       const final = where === 'final' || where === 'short_final';
       const distance = where === 'final' ? 3000 : where === 'short_final' ? 1000 : 0;
@@ -447,14 +454,14 @@ export class Game {
   // Puts the aircraft down at a mission point (a place on a runway or on the water), standing still.
   placeAt(point) {
     const sim = this.sim;
-    if (point.water && !sim.ac.hasFloats) return false;
+    if (point.water ? !sim.ac.hasFloats && !sim.ac.hull : !!sim.ac.hull) return false;
     const stand = sim.ac.json.geometry.standHeight ?? 1.27;
     sim.payload = this.missions.payload();
     sim.reset();
     this.assists.reset();
     if (this.recorder.mode === 'playing') this.recorder.stop();
     this.input.centre();
-    this._stand(point.north, point.east, point.heading, point.water ? stand - 0.25 : this._pointHeight(point) + stand + 0.05);
+    this._stand(point.north, point.east, point.heading, sim.ac.hull ? -0.6 : point.water ? stand - 0.25 : this._pointHeight(point) + stand + 0.05);
     this._placed('point');
     return true;
   }
@@ -1141,6 +1148,16 @@ export class Game {
       this.shadow.material.uniforms.uStrength.value = 0.45 * Math.max(0, 1 - above / 120);
     }
 
+    // below the surface the light changes, and the sea floor and its sights appear
+    const under = this.camera.position.y < waveHeight(-this.camera.position.z, this.camera.position.x, sim.t) + 0.15;
+    globals.uUnderwater.value = under ? 1 : 0;
+    this.seabed.visible = under;
+    if (under) this.seabed.userData.follow(this.camera);
+    for (let i = 0; i < this.diveSites.length; i++) {
+      const site = this.diveSites[i];
+      site.group.visible = under && site.centre.distanceTo(this.camera.position) < 700;
+      if (site.group.visible) site.update(sim.t);
+    }
     // the air thins out with height: the sky darkens, the haze goes, the stars come out
     globals.uAir.value = Math.exp(-Math.max(0, this.camera.position.y) / 7000);
     this.stars.userData.update(this.camera, globals.uAir.value);
@@ -1178,7 +1195,20 @@ export class Game {
       map: this.map,
       mission,
       combat: this._combatInfo(),
-      lever: sim.ac.rotor ? (sim.ac.rotor.vacuum ? 'ТЯГА' : 'ШАГ') : 'ГАЗ',
+      // a beginner does not know about the flaps: say it when it would help (low, slow-down wanted, flaps up)
+      hint:
+        !sim.ac.rotor &&
+        !sim.ac.hull &&
+        !s.onGround &&
+        !s.crashed &&
+        s.controls.throttle < 0.12 &&
+        s.controls.flapsDeg < 1 &&
+        s.agl < 250 &&
+        s.ias > (sim.ac.json.speeds?.approach || 30) * 1.5
+          ? 'Закрылки — F (три раза): сядешь медленнее'
+          : '',
+      lever: sim.ac.hull ? 'ХОД' : sim.ac.rotor ? (sim.ac.rotor.vacuum ? 'ТЯГА' : 'ШАГ') : 'ГАЗ',
+      depth: sim.ac.hull ? Math.max(0, waveHeight(s.position.north, s.position.east, sim.t) - s.position.altitude) : -1,
       rpmMax: sim.ac.json.engine.rpmMax,
     });
     this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);

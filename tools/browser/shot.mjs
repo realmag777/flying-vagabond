@@ -519,6 +519,79 @@ if (scenario === 'pirates') {
   await page.keyboard.press('KeyG');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'dive') {
+  // the diving boat: on the surface, at the wreck and at the reef
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const problem = await page.evaluate(() => window.__fv.game.setAircraft('nautilus', { grant: true }));
+  const look = (d, p, y) =>
+    page.evaluate(
+      ([dd, pp, yy]) => {
+        const rig = window.__fv.game.rig;
+        rig.setMode('orbit');
+        rig.orbitDistance = dd;
+        rig.orbitPitch = pp;
+        rig.orbitYaw = yy;
+        rig.chaseInitialised = false;
+      },
+      [d, p, y],
+    );
+  await look(14, 0.2, 2.3);
+  await page.waitForTimeout(1200);
+  await shot('dive-surface');
+  const result = { problem };
+  for (const [i, name, away, depth] of [
+    [0, 'wreck', 46, 26],
+    [1, 'reef', 40, 30],
+  ]) {
+    await page.evaluate(
+      ([index, off, deep]) => {
+        const g = window.__fv.game;
+        const site = g.data.world.diveSites[index];
+        g.sim.setState({
+          north: site.north - off,
+          east: site.east - off * 0.4,
+          altitude: -deep,
+          heading: 0.38,
+          pitch: 0,
+          roll: 0,
+          u: 0,
+          v: 0,
+          w: 0,
+          rpm: 0,
+        });
+        g.sim.setControls({ throttle: 0 });
+        g.input.setLevers({ throttle: 0 });
+      },
+      [i, away, depth],
+    );
+    await look(13, 0.12, -0.5);
+    await page.waitForTimeout(1500);
+    await shot('dive-' + name);
+  }
+  // sail and dive with the keyboard from the surface
+  await page.evaluate(() => window.__fv.game.reset('water'));
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(2500);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(5000);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('KeyW');
+  Object.assign(
+    result,
+    await page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      return {
+        depthAfterKeys: +(-s.position.altitude).toFixed(1),
+        speed: +s.groundSpeed.toFixed(1),
+        crashed: s.crashed,
+        underwater: window.__fv.game.seabed.visible,
+        sites: g.diveSites.length,
+      };
+    }),
+  );
+  console.log(JSON.stringify(result));
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

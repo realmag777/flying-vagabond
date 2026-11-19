@@ -97,6 +97,8 @@ export function compileAircraft(json) {
     // engine
     // engine: "piston" drives the propeller tables below; "turbine" is a simple thrust engine
     turbine: json.engine.type === 'turbine',
+    // A boat that dives: it lives in the water, not in the air (see _hullForces).
+    hull: json.hull ? { ...json.hull } : null,
     // A helicopter: the lift comes from a rotor instead of a wing (see _rotorForces).
     rotor: json.rotor
       ? {
@@ -494,7 +496,14 @@ export class FlightSim {
     let thrust;
     let propTorque;
     let engineTorque;
-    if (ac.rotor) {
+    if (ac.hull) {
+      // Diving boat: the screw follows the throttle; its thrust is part of the hull forces.
+      const target = ac.omegaIdle + (ac.omegaMax - ac.omegaIdle) * this.throttleAct;
+      this.omegaDot = (target - omega) / 0.8;
+      thrust = 0;
+      propTorque = 0;
+      engineTorque = 0;
+    } else if (ac.rotor) {
       // Rotorcraft: a governor keeps the rotor speed; the "throttle" lever is the collective pitch.
       this.omegaDot = (ac.rotor.omega - omega) / 1.5;
       thrust = 0;
@@ -544,6 +553,17 @@ export class FlightSim {
     let mx = 0;
     let my = ac.propZ * thrust;
     let mz = -ac.propY * thrust;
+    if (ac.hull) {
+      const out = this._rotor || (this._rotor = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, thrust: 0 });
+      this._hullForces(out, surf, altitude, advance);
+      fx += out.fx;
+      fy += out.fy;
+      fz += out.fz;
+      mx += out.mx;
+      my += out.my;
+      mz += out.mz;
+      this.thrust = out.thrust;
+    }
     if (ac.rotor) {
       const out = this._rotor || (this._rotor = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, thrust: 0 });
       this._rotorForces(out, ua, va, wa, rho);
@@ -670,6 +690,7 @@ export class FlightSim {
       let fe;
       if (!sf.solid) {
         // ----- water -----
+        if (ac.hull) continue; // a boat belongs in the water
         if (!ac.hasFloats) {
           // a wheeled aircraft touching water: ditching
           if (advance && this.crash === CRASH_NONE) this._setCrash(CRASH_WATER, i);
@@ -826,7 +847,8 @@ export class FlightSim {
     }
     this.onGround = anyContact;
     this.wheelsOnGround = wheels;
-    this.floatsInWater = floats;
+    // a boat lying at the surface counts as afloat (missions on the water)
+    this.floatsInWater = ac.hull ? (this.hullAfloat ? 8 : 0) : floats;
 
     this.fx = fx;
     this.fy = fy;
@@ -836,6 +858,73 @@ export class FlightSim {
     this.mz = mz;
     this.nz = -fz / ((ac.mass + this.payload) * G0);
     this.g = G0 * this.gravity;
+  }
+
+  // Forces and moments of a diving boat (body axes), written to `out`.
+  //
+  // Buoyancy: the boat floats with most of its hull under water and is neutral once it is fully
+  // under, so it keeps the depth it is left at. Thrust of the screw along the hull. Water drag: small
+  // along the hull, large across it - the boat goes where its nose points. Fins steer in pitch and
+  // yaw (better with speed), the boat rights itself in roll and, slowly, in pitch. The sea bed is
+  // solid. Out of the water nothing holds it up.
+  // Not modelled: currents, waves pushing the hull, pressure limits, ballast tanks.
+  _hullForces(out, surf, altitude, advance) {
+    const ac = this.ac;
+    const hull = ac.hull;
+    const WATER = 1025;
+    const weight = (ac.mass + this.payload) * this.g;
+    const sea = surf.solid ? -1e9 : surf.height;
+    const depth = sea - altitude; // of the centre of the hull, positive under water
+    const sub = clamp((depth + hull.radius) / (2 * hull.radius), 0, 1); // share of the hull under water
+    this.hullAfloat = sub > 0.3 && depth < hull.radius * 1.5;
+    // buoyancy acts straight up (world), expressed in body axes
+    // (breaking the surface it is pushed up to its float line; fully under it is neutral)
+    const lift = sub >= 1 ? weight : weight * hull.reserve * sub;
+    let fx = -lift * this.r20;
+    let fy = -lift * this.r21;
+    let fz = -lift * this.r22;
+    const { u, v, w, p, q, r } = this;
+    // the screw
+    const thrust = sub > 0.3 ? hull.thrustMax * this.throttleAct : 0;
+    fx += thrust;
+    // water drag per axis
+    const k = 0.5 * WATER * sub;
+    fx -= k * hull.dragArea[0] * u * Math.abs(u);
+    fy -= k * hull.dragArea[1] * v * Math.abs(v);
+    fz -= k * hull.dragArea[2] * w * Math.abs(w);
+    // slow motion dies out too (the square law alone would let the boat bob for ever)
+    fx -= 250 * sub * u;
+    fy -= 2500 * sub * v;
+    fz -= 2500 * sub * w;
+    // fins and righting moments
+    const flow = Math.min(1, Math.abs(u) / 6);
+    const bank = Math.atan2(this.r21, this.r22);
+    const pitch = -Math.asin(clamp(this.r20, -1, 1));
+    const steer = hull.steer * sub * (0.35 + 0.65 * flow);
+    let mx = (-hull.rollStiffness * bank - hull.damping[0] * p) * sub;
+    const my = hull.steerPitch * sub * (0.35 + 0.65 * flow) * this.cPitch - (hull.pitchStiffness * pitch + hull.damping[1] * q) * sub;
+    const mz = steer * clamp(this.cYaw + 0.7 * this.cRoll, -1, 1) - hull.damping[2] * r * sub;
+    // a turning boat leans into the turn a little
+    mx += steer * 0.15 * clamp(this.cYaw + 0.7 * this.cRoll, -1, 1);
+    // the sea bed
+    const bed = this.world.seabed ? this.world.seabed(this.pn, this.pe) : -60;
+    const pen = bed - (altitude - hull.radius);
+    if (pen > 0) {
+      const vd = this.r20 * u + this.r21 * v + this.r22 * w; // sinking speed
+      if (advance && this.crash === CRASH_NONE && Math.hypot(u, v, w) > 4.5) this._setCrash(CRASH_STRUCTURE, 0);
+      const push = 60000 * pen + 9000 * (vd > 0 ? vd : 0);
+      fx -= push * this.r20;
+      fy -= push * this.r21;
+      fz -= push * this.r22;
+      fx -= 2500 * u * (pen > 0.05 ? 1 : 0);
+    }
+    out.fx = fx;
+    out.fy = fy;
+    out.fz = fz;
+    out.mx = mx;
+    out.my = my;
+    out.mz = mz;
+    out.thrust = thrust;
   }
 
   // Forces and moments of a helicopter (body axes), written to `out`.
