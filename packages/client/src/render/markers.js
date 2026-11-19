@@ -91,3 +91,142 @@ export function createMissionMarker() {
   };
   return { group, update };
 }
+
+// Gates of a ring course: the next one bright, the ones after it dim, each facing the line of flight.
+// update(gates, camera) with gates = [{ x, y, z, radius, yaw }] (render space; the first is the next one).
+export function createGateRings(count = 3) {
+  const group = new THREE.Group();
+  const geometry = new THREE.TorusGeometry(1, 0.045, 8, 48);
+  const rings = [];
+  for (let i = 0; i < count; i++) {
+    const material = new THREE.MeshBasicMaterial({
+      color: i === 0 ? 0xffd23c : 0x66d9ff,
+      transparent: true,
+      opacity: i === 0 ? 0.95 : 0.4,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const ring = new THREE.Mesh(geometry, material);
+    ring.frustumCulled = false;
+    ring.renderOrder = 3;
+    ring.visible = false;
+    group.add(ring);
+    rings.push(ring);
+  }
+  const tmp = new THREE.Vector3();
+  const update = (gates, camera) => {
+    for (let i = 0; i < rings.length; i++) {
+      const ring = rings[i];
+      const g = gates && gates[i];
+      ring.visible = !!g;
+      if (!g) continue;
+      ring.position.set(g.x, g.y, g.z);
+      ring.rotation.y = g.yaw;
+      // the tube keeps a visible thickness from far away
+      const distance = tmp.set(g.x, g.y, g.z).distanceTo(camera.position);
+      const thick = Math.max(1, distance / 900);
+      ring.scale.set(g.radius, g.radius, g.radius * thick);
+    }
+  };
+  return { group, update };
+}
+
+// A fire on the ground: flickering flames and a column of smoke. update(place, time) with
+// place = null or { x, y, z, strength 0..1 }.
+export function createFire() {
+  const group = new THREE.Group();
+  const flameMaterial = new THREE.MeshBasicMaterial({
+    color: 0xff7a1a,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const smokeMaterial = new THREE.MeshBasicMaterial({ color: 0x2b2b2e, transparent: true, opacity: 0.4, depthWrite: false });
+  const flames = [];
+  for (let i = 0; i < 7; i++) {
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(5, 16, 7), flameMaterial);
+    const a = (i / 7) * Math.PI * 2;
+    flame.userData = { x: Math.cos(a) * (i ? 14 : 0), z: Math.sin(a) * (i ? 14 : 0), phase: i * 1.7 };
+    group.add(flame);
+    flames.push(flame);
+  }
+  const puffs = [];
+  for (let i = 0; i < 9; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), smokeMaterial);
+    puff.userData = { offset: i / 9 };
+    group.add(puff);
+    puffs.push(puff);
+  }
+  group.visible = false;
+  const update = (place, time) => {
+    group.visible = !!place;
+    if (!place) return;
+    group.position.set(place.x, place.y, place.z);
+    const k = 0.35 + 0.65 * place.strength;
+    for (const flame of flames) {
+      const flicker = 0.75 + 0.25 * Math.sin(time * 9 + flame.userData.phase) + 0.12 * Math.sin(time * 23 + flame.userData.phase * 2);
+      flame.scale.set(k, k * flicker, k);
+      flame.position.set(flame.userData.x, 8 * k * flicker, flame.userData.z);
+    }
+    for (const puff of puffs) {
+      // each puff rises, grows and drifts with the wind, then starts again
+      const t = (time * 0.07 + puff.userData.offset) % 1;
+      const size = (8 + 34 * t) * k;
+      puff.scale.set(size, size, size);
+      puff.position.set(t * 90, 14 + t * 260, t * 40);
+    }
+  };
+  return { group, update };
+}
+
+// A load on its way down (a parcel or a blob of water) and the ring it leaves where it lands.
+export function createDropEffect() {
+  const group = new THREE.Group();
+  const load = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.85, depthWrite: false }),
+  );
+  const splash = new THREE.Mesh(
+    new THREE.TorusGeometry(1, 0.08, 6, 32).rotateX(Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
+  );
+  load.visible = false;
+  splash.visible = false;
+  group.add(load, splash);
+  let run = null;
+  return {
+    group,
+    // from, to: THREE.Vector3 in render space; seconds: time of the fall; water: a blob instead of a parcel
+    start(from, to, seconds, water, time) {
+      run = { from: from.clone(), to: to.clone(), seconds: Math.max(0.2, seconds), t0: time };
+      load.material.color.set(water ? 0x9fd8ff : 0xd9a441);
+      load.scale.setScalar(water ? 2.6 : 1.1);
+    },
+    update(time) {
+      if (!run) return;
+      const t = (time - run.t0) / run.seconds;
+      if (t < 0 || t > 1 + 1.2 / run.seconds) {
+        load.visible = false;
+        splash.visible = false;
+        if (t < 0 || t > 1 + 1.2 / run.seconds) run = null;
+        return;
+      }
+      if (t <= 1) {
+        load.visible = true;
+        splash.visible = false;
+        // forward at a steady pace, down faster and faster
+        load.position.lerpVectors(run.from, run.to, t);
+        load.position.y = run.from.y + (run.to.y - run.from.y) * t * t;
+      } else {
+        load.visible = false;
+        splash.visible = true;
+        const s = (t - 1) * run.seconds;
+        splash.position.copy(run.to);
+        splash.position.y += 0.6;
+        splash.scale.setScalar(4 + s * 45);
+        splash.material.opacity = Math.max(0, 0.8 - s * 0.7);
+      }
+    },
+  };
+}

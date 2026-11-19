@@ -289,6 +289,7 @@ test('a beginner comes down onto the real sea in any clumsy way and stays afloat
 
 // ---------- cargo missions in the real world ----------
 const cargo = readJson('data/missions/cargo.json');
+const dragonfly = readJson('data/aircraft/dragonfly.json');
 
 test('every mission point is a real place: runway points lie on their runway, water points on open sea', () => {
   const ms = new MissionSystem(cargo, world.airfields);
@@ -297,7 +298,16 @@ test('every mission point is a real place: runway points lie on their runway, wa
       ['from', m.from],
       ['to', m.to],
     ]) {
+      if (!p || p.air) continue; // a load scooped from the sea, a gate in the air
       const what = `${m.id} (${role})`;
+      if (p.pad) {
+        // a pad: dry land, level enough for a helicopter (or just a place to drop a load on)
+        const hs = [0, 1, 2, 3, 4].map((k) => query(p.north + (k ? Math.cos(k * 1.57) * 18 : 0), p.east + (k ? Math.sin(k * 1.57) * 18 : 0), 5000));
+        for (const q of hs) assert.notEqual(q.type, SURFACE_WATER, `${what}: land`);
+        const spread = Math.max(...hs.map((q) => q.height)) - Math.min(...hs.map((q) => q.height));
+        assert.ok(spread < 6, `${what}: height spread ${spread.toFixed(1)} m over 36 m`);
+        continue;
+      }
       // the whole circle, not only its centre
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * Math.PI * 2;
@@ -322,14 +332,18 @@ test('every mission point is a real place: runway points lie on their runway, wa
 
 test('the amphibian standing in every mission circle is "parked" for the mission rules, on wheels and afloat in the waves', () => {
   const ms = new MissionSystem(cargo, world.airfields);
-  const stand = vagabond.geometry.standHeight;
   const seen = new Set();
   for (const m of ms.missions)
     for (const p of [m.from, m.to]) {
+      if (!p || p.air || (p.pad && m.kind === 'drop')) continue;
+      if (p.pad) p.elevation = query(p.north, p.east, 5000).height;
       const key = `${p.north}:${p.east}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const sim = new FlightSim({ aircraft: vagabond, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
+      // a pad on a hill or a rock is a place for the helicopter
+      const craft = p.pad ? dragonfly : vagabond;
+      const stand = craft.geometry.standHeight;
+      const sim = new FlightSim({ aircraft: craft, surfaces: makeSurfaceTable(surfaces), world, seed: 1 });
       world.time = 0;
       sim.setState({
         north: p.north,
@@ -364,4 +378,28 @@ test('the amphibian standing in every mission circle is "parked" for the mission
       );
       assert.ok(Math.hypot(s.position.north - p.north, s.position.east - p.east) < ms.config.radius * 0.5, `${p.name}: stays in the circle`);
     }
+});
+
+test('every gate of a ring course hangs in free air: well above the ground and the sea, clear of the floating islands', () => {
+  const ms = new MissionSystem(cargo, world.airfields);
+  for (const m of ms.missions.filter((x) => x.kind === 'course'))
+    m.gates.forEach((g, i) => {
+      const radius = g.radius || ms.config.gateRadius;
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const r = k === 8 ? 0 : radius;
+        const n = g.north + Math.cos(a) * r;
+        const e = g.east + Math.sin(a) * r;
+        const below = query(n, e, g.elevation).height;
+        assert.ok(
+          g.elevation - radius - below > 12,
+          `${m.id}, gate ${i + 1}: ${(g.elevation - radius - below).toFixed(0)} m between the ring and the surface`,
+        );
+        // nothing solid above either: seen from high up, the surface under the gate is the same
+        assert.ok(
+          query(n, e, 5000).height < g.elevation - radius - 12 || query(n, e, 5000).height === below,
+          `${m.id}, gate ${i + 1}: a floating island hangs in the ring`,
+        );
+      }
+    });
 });

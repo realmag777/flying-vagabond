@@ -213,6 +213,128 @@ if (scenario === 'fleet') {
     console.log(id, JSON.stringify(state));
   }
 }
+if (scenario === 'kinds') {
+  // the mission kinds besides a delivery: ring course, firefighting, a helicopter pad
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = {};
+  // ----- ring course -----
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.selectMission('rings-home');
+    g.reset('final');
+  });
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(1500);
+  await shot('kind-rings-approach');
+  result.rings = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const m = g.missions.mission();
+    for (const gate of m.gates) {
+      g.sim.setState({
+        north: gate.north,
+        east: gate.east,
+        altitude: gate.elevation,
+        heading: 1.57,
+        pitch: 0.05,
+        roll: 0,
+        u: 70,
+        v: 0,
+        w: 0,
+        rpm: 2500,
+      });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return { coins: g.missions.coins, record: g.missions.records['rings-home'], swiftCard: Math.round(g.hangar.cardLeft('swift')) };
+  });
+  await page.waitForTimeout(400);
+  await shot('kind-rings-finished');
+  // ----- firefighting -----
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.missions.done['mail-dunes'] = 1;
+    g.missions.done['fish-home'] = 1;
+    g.selectMission('fire-home');
+    g.reset('water');
+  });
+  await page.keyboard.press('KeyB');
+  await page.keyboard.down('KeyW');
+  result.scooped = await page
+    .waitForFunction(() => window.__fv.game.missions.phase === 'carrying', null, { timeout: 40000 })
+    .then(() => true)
+    .catch(() => false);
+  await page.keyboard.up('KeyW');
+  const overFire = () =>
+    page.evaluate(() => {
+      const g = window.__fv.game;
+      const p = g.missions.mission().to;
+      g.sim.setState({
+        north: p.north - 350,
+        east: p.east,
+        altitude: g._pointHeight(p) + 90,
+        heading: 0,
+        pitch: 0.03,
+        roll: 0,
+        u: 45,
+        v: 0,
+        w: 0,
+        rpm: 1800,
+      });
+    });
+  await overFire();
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(1200);
+  await shot('kind-fire');
+  // release when the predicted impact is near the fire: about 4 s of flight ahead at this height
+  await page.waitForFunction(
+    () => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      const p = g.missions.mission().to;
+      const fall = Math.sqrt((2 * s.agl) / 9.8);
+      return (
+        Math.hypot(s.position.north + s.velocityWorld[0] * fall * 0.85 - p.north, s.position.east + s.velocityWorld[1] * fall * 0.85 - p.east) < 35
+      );
+    },
+    null,
+    { timeout: 20000 },
+  );
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(1500);
+  await shot('kind-fire-drop');
+  result.fire = await page.evaluate(() => ({
+    drops: window.__fv.game.missions.drops,
+    phase: window.__fv.game.missions.phase,
+    payload: window.__fv.game.sim.payload,
+  }));
+  // ----- a helicopter pad -----
+  result.heli = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    g.setAircraft('dragonfly', { grant: true });
+    g.selectMission('heli-forester');
+    g.placeAt(g.missions.target());
+    await new Promise((r) => setTimeout(r, 11000));
+    const loaded = g.missions.phase;
+    g.placeAt(g.missions.target());
+    await new Promise((r) => setTimeout(r, 2500));
+    const s = g.sim.getState();
+    return { loaded, phaseAtPad: g.missions.phase, wheels: s.wheelsOnGround, crashed: s.crashed, altitude: Math.round(s.position.altitude) };
+  });
+  await page.evaluate(() => {
+    const rig = window.__fv.game.rig;
+    rig.setMode('orbit');
+    rig.orbitDistance = 28;
+    rig.orbitPitch = 0.25;
+    rig.orbitYaw = 2.2;
+  });
+  await page.waitForTimeout(800);
+  await shot('kind-heli-pad');
+  await page.waitForTimeout(7000);
+  result.heliDone = await page.evaluate(() => ({
+    done: window.__fv.game.missions.done['heli-forester'] || 0,
+    coins: window.__fv.game.missions.coins,
+  }));
+  console.log(JSON.stringify(result));
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

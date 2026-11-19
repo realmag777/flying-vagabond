@@ -105,7 +105,7 @@ export class Hud {
     let line = m.line;
     let bearing = 0;
     let near = true;
-    if (m.active) {
+    if (m.active && m.target) {
       const dn = m.north - s.position.north;
       const de = m.east - s.position.east;
       const dist = Math.hypot(dn, de);
@@ -114,7 +114,12 @@ export class Hud {
       if (m.progress < 0) {
         let far = this.metric ? `${(dist / 1000).toFixed(1)} км` : `${(dist / 1852).toFixed(1)} мор. миль`;
         if (dist < 1500) far = `${Math.round(dist / 10) * 10} м`;
-        line += near ? ' · остановись в круге' : ` · ${far} · курс ${String(Math.round(bearing) % 360).padStart(3, '0')}°`;
+        line +=
+          m.line.includes('ольц') || m.line.includes('Сбрось')
+            ? ` · ${far}`
+            : near
+              ? ' · остановись в круге'
+              : ` · ${far} · курс ${String(Math.round(bearing) % 360).padStart(3, '0')}°`;
       }
     }
     c.font = `${12 * scale}px system-ui, sans-serif`;
@@ -126,6 +131,13 @@ export class Hud {
     c.font = `bold ${13 * scale}px system-ui, sans-serif`;
     c.fillStyle = '#ffd23c';
     c.fillText(`● ${m.coins} монет`, x + 10 * scale, y + 18 * scale);
+    if (m.card > 0 && !(m.payload > 0)) {
+      c.textAlign = 'right';
+      c.font = `${12 * scale}px system-ui, sans-serif`;
+      c.fillStyle = m.card < 60 ? '#ff8a6a' : 'rgba(255,255,255,0.8)';
+      c.fillText(`по карточке ${Math.floor(m.card / 60)}:${String(Math.floor(m.card % 60)).padStart(2, '0')}`, x + w - 10 * scale, y + 18 * scale);
+      c.textAlign = 'left';
+    }
     if (m.payload > 0) {
       c.textAlign = 'right';
       c.font = `${12 * scale}px system-ui, sans-serif`;
@@ -145,7 +157,7 @@ export class Hud {
       c.fillStyle = color;
       c.fillRect(x + 10 * scale, y + 63 * scale, (w - 20 * scale) * Math.min(1, m.progress), 6 * scale);
     }
-    if (!m.active || near) return;
+    if (!m.active || !m.target || near) return;
     // where to turn: a mark under the heading tape, or an arrow at its edge when the place is behind
     let rel = bearing - heading;
     while (rel > 180) rel -= 360;

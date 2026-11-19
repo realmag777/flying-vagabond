@@ -12,7 +12,7 @@ import { createSky, createOcean, createClouds } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createAircraftModel } from './render/aircraft-model.js';
 import { createShapeModel } from './render/aircraft-shapes.js';
-import { createMissionMarker } from './render/markers.js';
+import { createMissionMarker, createGateRings, createFire, createDropEffect } from './render/markers.js';
 import { createCarriers } from './render/carriers.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
@@ -123,9 +123,23 @@ export class Game {
     this.clouds = createClouds();
     this.shadow = createShadow();
     this.marker = createMissionMarker();
+    this.gates = createGateRings();
+    this.fire = createFire();
+    this.dropEffect = createDropEffect();
     this.carriers = createCarriers();
     this.land = new THREE.Group();
-    this.scene.add(this.sky, this.land, this.ocean, this.shadow, this.carriers.group, this.clouds, this.marker.group);
+    this.scene.add(
+      this.sky,
+      this.land,
+      this.ocean,
+      this.shadow,
+      this.carriers.group,
+      this.fire.group,
+      this.dropEffect.group,
+      this.clouds,
+      this.marker.group,
+      this.gates.group,
+    );
     this._setModel(this.aircraftJson);
     this._frustum = new THREE.Frustum();
     this._viewProjection = new THREE.Matrix4();
@@ -207,6 +221,7 @@ export class Game {
     this.aircraftJson = json;
     this.aircraftId = json.id;
     this.kit = this.hangar.kit(json.id);
+    this.missions.setKit(this.kit);
     this.sim.setAircraft(json);
     this._setModel(json);
     this._emit('aircraft', json);
@@ -256,6 +271,7 @@ export class Game {
     // the same aircraft with new numbers: nothing moves
     this.aircraftJson = this.hangar.aircraftJson();
     this.kit = this.hangar.kit();
+    this.missions.setKit(this.kit);
     this.sim.setAircraft(this.aircraftJson);
     this._emit('aircraft', this.aircraftJson);
     return '';
@@ -409,7 +425,7 @@ export class Game {
     this.assists.reset();
     if (this.recorder.mode === 'playing') this.recorder.stop();
     this.input.centre();
-    this._stand(point.north, point.east, point.heading, point.water ? stand - 0.25 : point.elevation + stand + 0.05);
+    this._stand(point.north, point.east, point.heading, point.water ? stand - 0.25 : this._pointHeight(point) + stand + 0.05);
     this._placed('point');
     return true;
   }
@@ -541,19 +557,28 @@ export class Game {
         case 'pickedUp':
           this.sim.payload = ms.payload();
           this.audio.chime(false);
-          this.ui.toast(`Груз на борту: ${m.cargo}, ${m.cargoMass} кг. Вези: ${m.to.name}.`, 'good');
+          this.ui.toast(
+            m.kind === 'drop'
+              ? `На борту: ${m.cargo}, ${m.cargoMass} кг. Цель: ${m.to.name}. Сброс — E.`
+              : `Груз на борту: ${m.cargo}, ${m.cargoMass} кг. Вези: ${m.to.name}.`,
+            'good',
+          );
           this.saveGame('auto');
           break;
         case 'delivered':
-          this.sim.payload = 0;
-          this.audio.chime(true);
-          this.ui.toast(`Доставлено: ${m.title}. +${e.reward} монет${e.repeat ? ' (повторный рейс)' : ''}.`, 'good');
-          if (e.unlocked.length) this.ui.toast('Открыты рейсы: ' + e.unlocked.join(', ') + '. Журнал — J.', 'info');
-          this.saveGame('auto');
+          this._onDelivered(e);
+          break;
+        case 'courseStarted':
+          this.audio.chime(false);
+          this.ui.toast(`${m.title}: время пошло.`, 'info');
+          break;
+        case 'gate':
+          this.audio.chime(false);
           break;
         case 'failed':
           this.sim.payload = 0;
-          this.crashNote = e.cargoLost ? `Груз потерян: ${m.cargo}.` : '';
+          if (e.reason === 'timeout') this.ui.toast('Слишком медленно: трасса прервана. Начни с первого кольца.', 'warn');
+          else this.crashNote = e.cargoLost ? `Груз потерян: ${m.cargo}.` : '';
           break;
         case 'loadingStopped':
           this.ui.toast('Погрузка прервана: остановись в круге и не двигайся.', 'warn');
@@ -567,65 +592,197 @@ export class Game {
   }
 
   // The mission circle, the boat or truck beside it, and what the instruments show about the mission.
+  // Height of the ground at a mission point (a pad or a drop target has none of its own).
+  _pointHeight(point) {
+    if (point.water) return waveHeight(point.north, point.east, this.sim.t);
+    if (point.elevation !== null && point.elevation !== undefined) return point.elevation;
+    const h = this.world.heightAt(point.north, point.east, 5000);
+    if (this.worldReady) point.elevation = h; // the island is there for good: remember it
+    return h;
+  }
+
+  // The mission on the screen: the circle, the gates, the fire, the boat or truck, and what the
+  // instruments say about it.
   _drawMissions(s) {
     const ms = this.missions;
     const m = ms.mission();
     const point = ms.target();
     const info =
-      this._missionInfo || (this._missionInfo = { coins: 0, title: '', line: '', progress: -1, north: 0, east: 0, active: false, payload: 0 });
+      this._missionInfo ||
+      (this._missionInfo = {
+        coins: 0,
+        title: '',
+        line: '',
+        progress: -1,
+        north: 0,
+        east: 0,
+        active: false,
+        payload: 0,
+        target: false,
+        delivery: false,
+        card: 0,
+      });
     info.coins = ms.coins;
     info.active = !!m;
     info.payload = this.sim.payload;
+    info.card = this.hangar.owns(this.aircraftId) ? 0 : this.hangar.cardLeft(this.aircraftId);
+    info.target = false;
+    info.progress = -1;
+    const time = this.sim.t;
+    this.dropEffect.update(time);
     if (!m) {
       this.marker.update(null, this.camera);
       this.carriers.update(null);
+      this.gates.update(null, this.camera);
+      this.fire.update(null, time);
       info.title = '';
-      info.line = 'Для этого аппарата рейсов сейчас нет';
-      info.progress = -1;
+      info.line = 'Для этого аппарата заданий сейчас нет. Ангар — G.';
       return info;
     }
-    const busy = ms.phase === 'loading' || ms.phase === 'unloading';
-    const delivery = ms.phase === 'carrying' || ms.phase === 'unloading';
-    const y = point.water ? waveHeight(point.north, point.east, this.sim.t) : point.elevation;
-    const marker = this._marker || (this._marker = { x: 0, y: 0, z: 0, radius: 1, kind: 'pickup', progress: -1 });
-    marker.x = point.east;
-    marker.y = y - 0.3;
-    marker.z = -point.north;
-    marker.radius = ms.config.radius;
-    marker.kind = delivery ? 'delivery' : 'pickup';
-    marker.progress = busy ? ms.progress : -1;
-    this.marker.update(marker, this.camera);
-    const scene =
-      this._carrierScene ||
-      (this._carrierScene = {
-        point: null,
-        phase: '',
-        progress: 0,
-        aircraft: { north: 0, east: 0, altitude: 0, heading: 0 },
-        time: 0,
-        world: this.world,
-      });
-    scene.point = point;
-    scene.phase = ms.phase;
-    scene.progress = ms.progress;
-    scene.aircraft.north = s.position.north;
-    scene.aircraft.east = s.position.east;
-    scene.aircraft.altitude = s.position.altitude;
-    scene.aircraft.heading = s.heading;
-    scene.time = this.sim.t;
-    this.carriers.update(scene);
-
     info.title = m.title;
-    info.north = point.north;
-    info.east = point.east;
-    info.progress = busy ? ms.progress : -1;
-    info.delivery = delivery;
+    const kind = m.kind || 'delivery';
+    const busy = ms.phase === 'loading' || ms.phase === 'unloading';
+    const carrying = ms.phase === 'carrying' || ms.phase === 'unloading';
+    info.delivery = carrying;
+    if (busy) info.progress = ms.progress;
+    if (point) {
+      info.target = true;
+      info.north = point.north;
+      info.east = point.east;
+    }
+
+    // a fire burns at the target of a firefighting mission until it is out
+    if (m.fire) {
+      const fire = this._firePlace || (this._firePlace = { x: 0, y: 0, z: 0, strength: 1 });
+      fire.x = m.to.east;
+      fire.y = this._pointHeight(m.to);
+      fire.z = -m.to.north;
+      fire.strength = 1 - ms.drops / (m.drops || 1);
+      this.fire.update(fire, time);
+    } else {
+      this.fire.update(null, time);
+    }
+
+    // ----- ring course: gates instead of a circle -----
+    if (kind === 'course') {
+      this.marker.update(null, this.camera);
+      this.carriers.update(null);
+      const list = this._gateList || (this._gateList = []);
+      list.length = 0;
+      for (let i = ms.gate; i < m.gates.length && list.length < 3; i++) {
+        const gate = m.gates[i];
+        // a gate faces the line from the previous gate to the next one
+        const a = m.gates[Math.max(0, i - 1)];
+        const b = m.gates[Math.min(m.gates.length - 1, i + 1)];
+        list.push({
+          x: gate.east,
+          y: gate.elevation,
+          z: -gate.north,
+          radius: gate.radius || ms.config.gateRadius,
+          yaw: Math.atan2(b.east - a.east, -(b.north - a.north)),
+        });
+      }
+      this.gates.update(list, this.camera);
+      const dh = Math.round(point.elevation - s.position.altitude);
+      const height = Math.abs(dh) < 25 ? 'высота в самый раз' : dh > 0 ? `выше на ${dh} м` : `ниже на ${-dh} м`;
+      if (ms.phase === 'course')
+        info.line = `Кольцо ${ms.gate + 1} из ${m.gates.length} · ${ms.timer.toFixed(1)} с · золото ${m.medals.gold} с · ${height}`;
+      else info.line = `Пролети через первое кольцо · ${height}`;
+      return info;
+    }
+    this.gates.update(null, this.camera);
+
+    // ----- the circle on the ground or on the water -----
+    if (point) {
+      const y = this._pointHeight(point);
+      const marker = this._marker || (this._marker = { x: 0, y: 0, z: 0, radius: 1, kind: 'pickup', progress: -1 });
+      marker.x = point.east;
+      marker.y = y - 0.3;
+      marker.z = -point.north;
+      const dropTarget = kind === 'drop' && carrying;
+      marker.radius = dropTarget ? m.dropRadius || ms.config.dropRadius : ms.config.radius;
+      marker.kind = carrying ? 'delivery' : 'pickup';
+      marker.progress = busy ? ms.progress : -1;
+      this.marker.update(marker, this.camera);
+    } else {
+      this.marker.update(null, this.camera);
+    }
+
+    // the boat or the truck: only where a load is handed over on the surface
+    if (point && !point.pad && !(kind === 'drop' && carrying)) {
+      const scene =
+        this._carrierScene ||
+        (this._carrierScene = {
+          point: null,
+          phase: '',
+          progress: 0,
+          aircraft: { north: 0, east: 0, altitude: 0, heading: 0 },
+          time: 0,
+          world: this.world,
+        });
+      scene.point = point;
+      scene.phase = ms.phase;
+      scene.progress = ms.progress;
+      scene.aircraft.north = s.position.north;
+      scene.aircraft.east = s.position.east;
+      scene.aircraft.altitude = s.position.altitude;
+      scene.aircraft.heading = s.heading;
+      scene.time = time;
+      this.carriers.update(scene);
+    } else {
+      this.carriers.update(null);
+    }
+
+    if (kind === 'drop') {
+      const left = (m.drops || 1) - ms.drops;
+      if (carrying)
+        info.line = `Сбрось над целью: E (ниже ${m.dropHeight || ms.config.dropHeight} м)${left > 1 ? ` · осталось заходов: ${left}` : ''}`;
+      else if (m.scoop) info.line = ms.phase === 'loading' ? 'Набираю воду: держи скорость на воде' : 'Набери воду: пройди по морю быстрее 20 узлов';
+      else info.line = ms.phase === 'loading' ? 'Погрузка: ' + m.cargo : 'Забери груз: ' + point.name;
+      return info;
+    }
     const where = point.water ? `${point.name} (на воде)` : point.name;
     if (ms.phase === 'loading') info.line = 'Погрузка: ' + m.cargo;
     else if (ms.phase === 'unloading') info.line = 'Разгрузка: ' + m.cargo;
-    else if (delivery) info.line = 'Вези груз: ' + where;
+    else if (carrying) info.line = 'Вези груз: ' + where;
     else info.line = 'Забери груз: ' + where;
     return info;
+  }
+
+  // A mission was completed, whatever its kind: coins are already counted by the rules.
+  _onDelivered(e) {
+    const m = e.mission;
+    const MEDAL = { gold: 'золото', silver: 'серебро', bronze: 'бронза', none: 'без медали' };
+    this.sim.payload = 0;
+    this.audio.chime(true);
+    if (e.medal)
+      this.ui.toast(`${m.title}: ${e.time.toFixed(1)} с — ${MEDAL[e.medal]}${e.improved ? ', лучший результат' : ''}. +${e.reward} монет.`, 'good');
+    else this.ui.toast(`Выполнено: ${m.title}. +${e.reward} монет${e.repeat ? ' (повторно)' : ''}.`, 'good');
+    if (e.card && this.hangar.lend(e.card.aircraft, e.card.minutes * 60)) {
+      const name = this.data.aircraftList.find((a) => a.id === e.card.aircraft)?.name || e.card.aircraft;
+      this.ui.toast(`Карточка: «${name}» твой на ${e.card.minutes} минут. Выбери его в ангаре — G.`, 'good');
+    }
+    if (e.unlocked.length) this.ui.toast('Открыты задания: ' + e.unlocked.join(', ') + '. Журнал — J.', 'info');
+    this.saveGame('auto');
+  }
+
+  // The player releases the load of a drop mission (key E).
+  releaseLoad() {
+    const s = this.sim.getState();
+    const m = this.missions.mission();
+    const view = missionView(s, this.kit, this._missionView || (this._missionView = {}));
+    const e = this.missions.release(view);
+    if (!e) return false;
+    this.sim.payload = this.missions.payload();
+    const from = new THREE.Vector3(s.position.east, s.position.altitude - 1, -s.position.north);
+    const to = new THREE.Vector3(e.impact.east, s.position.altitude - e.height, -e.impact.north);
+    this.dropEffect.start(from, to, e.fall, !!m.scoop, this.sim.t);
+    this.audio.thump(0.4);
+    if (e.done) this._onDelivered(e.done);
+    else if (e.hit) this.ui.toast(`Попал! Осталось заходов: ${e.left}.`, 'good');
+    else if (e.tooHigh) this.ui.toast(`Слишком высоко (${Math.round(e.height)} м): груз унесло. Возьми новый и зайди ниже.`, 'warn');
+    else this.ui.toast(`Мимо на ${Math.round(e.miss)} м. Возьми новый груз и попробуй ещё.`, 'warn');
+    return true;
   }
 
   // Simulation pose (north-east-down, body quaternion) to render space (x east, y up, z south).
@@ -723,6 +880,10 @@ export class Game {
         case 'KeyG':
           this.ui.toggleHangar?.();
           break;
+        case 'KeyE':
+        case 'Enter':
+          this.releaseLoad();
+          break;
         case 'KeyU':
           this.hud.metric = !this.hud.metric;
           break;
@@ -791,7 +952,14 @@ export class Game {
     this._syncPose(this.paused ? 1 : Math.min(1, this.accumulator / DT));
 
     const s = sim.getState();
-    if (this.recorder.mode !== 'playing' && !this.paused) this._updateMissions(s, steps * DT);
+    if (this.recorder.mode !== 'playing' && !this.paused) {
+      this._updateMissions(s, steps * DT);
+      if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
+      if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
+        this.setAircraft(Object.keys(this.hangar.owned)[0]);
+        this.ui.toast('Аппарат по карточке вернулся в ангар. Ты снова на своём.', 'info');
+      }
+    }
     if (s.crashed && !this.crashShown) {
       this.crashShown = true;
       this.audio.thump(1);

@@ -1,7 +1,7 @@
 {
   "id": "cargo",
-  "name": "Грузовые рейсы архипелага",
-  "notes": "Simple A-to-B deliveries. A point is either on a runway ({ airfield, along } - metres from the runway centre along its heading, optional `side` to the right) or on the water ({ water: { north, east } }). Missions unlock through `requires`. Every number here is a lever: it can be changed in the developer panel.",
+  "name": "Рейсы и задания архипелага",
+  "notes": "Simple A-to-B deliveries. A point is either on a runway ({ airfield, along } - metres from the runway centre along its heading, optional `side` to the right) or on the water ({ water: { north, east } }). Missions unlock through `requires`. Every number here is a lever: it can be changed in the developer panel. Kinds: a mission without `kind` is a delivery; `course` is a ring time trial (gates with world coordinates and altitude, medal times in seconds); `drop` is a load released over the target - taken in a circle (`from`) or scooped from the sea (`scoop`). A point may also be a landing pad anywhere on land ({ pad: { north, east } }): it needs a craft that lands without a runway. `card` lends a craft for some minutes as a reward.",
   "config": {
     "radius": 24,
     "stopSpeed": 2,
@@ -19,9 +19,93 @@
       "cargo": "мешки с почтой",
       "cargoMass": 60,
       "reward": 100,
-      "from": { "airfield": "home", "along": -400 },
-      "to": { "airfield": "dunes", "along": 0 },
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "airfield": "dunes",
+        "along": 0
+      },
       "requires": []
+    },
+    {
+      "id": "rings-home",
+      "kind": "course",
+      "title": "Кольца над Домашним",
+      "text": "Восемь колец вокруг острова. Часы пойдут с первого кольца. Чем быстрее, тем выше медаль и награда.",
+      "cargo": "трасса на время",
+      "reward": 220,
+      "medals": {
+        "gold": 215,
+        "silver": 280,
+        "bronze": 400
+      },
+      "gates": [
+        {
+          "north": 0,
+          "east": 1200,
+          "altitude": 120
+        },
+        {
+          "north": 1500,
+          "east": 2800,
+          "altitude": 430
+        },
+        {
+          "north": 3000,
+          "east": 600,
+          "altitude": 260
+        },
+        {
+          "north": 2200,
+          "east": -2200,
+          "altitude": 270
+        },
+        {
+          "north": 0,
+          "east": -3300,
+          "altitude": 130
+        },
+        {
+          "north": -2200,
+          "east": -1500,
+          "altitude": 110
+        },
+        {
+          "north": -2400,
+          "east": 1500,
+          "altitude": 100
+        },
+        {
+          "north": -600,
+          "east": 2600,
+          "altitude": 220
+        }
+      ],
+      "card": {
+        "aircraft": "swift",
+        "minutes": 10,
+        "medal": "gold"
+      },
+      "requires": []
+    },
+    {
+      "id": "express-frost",
+      "title": "Срочная депеша на Иней",
+      "text": "Лёгкий пакет, который ждут как можно скорее. Подойдёт любой аппарат, даже самый маленький.",
+      "cargo": "пакет с депешей",
+      "cargoMass": 15,
+      "reward": 160,
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "airfield": "frost",
+        "along": 0
+      },
+      "requires": ["mail-dunes"]
     },
     {
       "id": "fish-home",
@@ -30,9 +114,133 @@
       "cargo": "ящики с рыбой",
       "cargoMass": 80,
       "reward": 120,
-      "from": { "water": { "north": -5200, "east": 900 }, "name": "рыбаки у Домашнего" },
-      "to": { "airfield": "home", "along": -400 },
+      "from": {
+        "water": {
+          "north": -5200,
+          "east": 900
+        },
+        "name": "рыбаки у Домашнего"
+      },
+      "to": {
+        "airfield": "home",
+        "along": -400
+      },
       "requires": []
+    },
+    {
+      "id": "fire-home",
+      "kind": "drop",
+      "title": "Пожар в лесу",
+      "text": "На холме Домашнего горит лес. Пройди по морю на скорости, чтобы набрать воду, и сбрось её на огонь (клавиша E) с небольшой высоты. Нужно два захода.",
+      "cargo": "вода",
+      "cargoMass": 100,
+      "reward": 300,
+      "scoop": {
+        "seconds": 4,
+        "minSpeed": 10
+      },
+      "to": {
+        "pad": {
+          "north": 1348,
+          "east": -1520
+        },
+        "name": "пожар на холме"
+      },
+      "needs": {
+        "vtol": false
+      },
+      "fire": true,
+      "drops": 2,
+      "dropRadius": 70,
+      "requires": ["fish-home"]
+    },
+    {
+      "id": "rings-lagoon",
+      "kind": "course",
+      "title": "Бреющий над лагуной",
+      "text": "Два круга над самой водой внутри атолла. Кольца низко: 60 метров, нижний край в двадцати метрах от воды.",
+      "cargo": "трасса на время",
+      "reward": 260,
+      "medals": {
+        "gold": 110,
+        "silver": 150,
+        "bronze": 220
+      },
+      "gates": [
+        {
+          "north": -4800,
+          "east": -15000,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5150,
+          "east": -14394,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5850,
+          "east": -14394,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -6200,
+          "east": -15000,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5850,
+          "east": -15606,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5150,
+          "east": -15606,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -4800,
+          "east": -15000,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5150,
+          "east": -14394,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5850,
+          "east": -14394,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -6200,
+          "east": -15000,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5850,
+          "east": -15606,
+          "altitude": 60,
+          "radius": 40
+        },
+        {
+          "north": -5150,
+          "east": -15606,
+          "altitude": 60,
+          "radius": 40
+        }
+      ],
+      "requires": ["fish-home"]
     },
     {
       "id": "medicine-frost",
@@ -41,8 +249,39 @@
       "cargo": "ящик с лекарствами",
       "cargoMass": 40,
       "reward": 180,
-      "from": { "airfield": "home", "along": -400 },
-      "to": { "airfield": "frost", "along": 0 },
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "airfield": "frost",
+        "along": 0
+      },
+      "requires": ["mail-dunes"]
+    },
+    {
+      "id": "airdrop-stacks",
+      "kind": "drop",
+      "title": "Посылка на скалу",
+      "text": "На скалах Зубья сесть негде. Возьми посылку на Домашнем и сбрось её смотрителю (клавиша E), пролетев над скалой пониже.",
+      "cargo": "посылка с парашютом",
+      "cargoMass": 15,
+      "reward": 220,
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "pad": {
+          "north": 5996,
+          "east": -7312
+        },
+        "name": "скала Зубьев"
+      },
+      "needs": {
+        "vtol": false
+      },
+      "dropRadius": 70,
       "requires": ["mail-dunes"]
     },
     {
@@ -52,9 +291,58 @@
       "cargo": "запчасти для маяка",
       "cargoMass": 50,
       "reward": 220,
-      "from": { "airfield": "home", "along": -400 },
-      "to": { "water": { "north": 4300, "east": -7500 }, "name": "лодка у Зубьев" },
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "water": {
+          "north": 4300,
+          "east": -7500
+        },
+        "name": "лодка у Зубьев"
+      },
       "requires": ["fish-home"]
+    },
+    {
+      "id": "heli-lighthouse",
+      "title": "Смена смотрителя",
+      "text": "Новый смотритель маяка с вещами. На скале есть площадка, но только для вертолёта.",
+      "cargo": "смотритель с багажом",
+      "cargoMass": 110,
+      "reward": 320,
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "pad": {
+          "north": 5996,
+          "east": -7312
+        },
+        "name": "площадка на Зубьях"
+      },
+      "requires": ["fish-home"]
+    },
+    {
+      "id": "heli-forester",
+      "title": "Припасы леснику",
+      "text": "Домик лесника стоит на холме Домашнего, дороги туда нет.",
+      "cargo": "ящики с припасами",
+      "cargoMass": 90,
+      "reward": 200,
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "pad": {
+          "north": 1012,
+          "east": 916
+        },
+        "name": "домик лесника"
+      },
+      "requires": []
     },
     {
       "id": "pearls-lagoon",
@@ -63,8 +351,17 @@
       "cargo": "шкатулки с жемчугом",
       "cargoMass": 30,
       "reward": 240,
-      "from": { "water": { "north": -5500, "east": -15000 }, "name": "ныряльщики в Лагуне" },
-      "to": { "airfield": "dunes", "along": 0 },
+      "from": {
+        "water": {
+          "north": -5500,
+          "east": -15000
+        },
+        "name": "ныряльщики в Лагуне"
+      },
+      "to": {
+        "airfield": "dunes",
+        "along": 0
+      },
       "requires": ["fish-home"]
     },
     {
@@ -74,9 +371,52 @@
       "cargo": "ящики с инструментом",
       "cargoMass": 90,
       "reward": 260,
-      "from": { "airfield": "dunes", "along": 0 },
-      "to": { "airfield": "ember", "along": 0 },
+      "from": {
+        "airfield": "dunes",
+        "along": 0
+      },
+      "to": {
+        "airfield": "ember",
+        "along": 0
+      },
       "requires": ["medicine-frost"]
+    },
+    {
+      "id": "heli-rescue-frost",
+      "title": "Альпинисты на Инее",
+      "text": "Двое альпинистов ждут на плече горы, почти в четырёхстах метрах над морем. Сними их и отвези на аэродром Инея.",
+      "cargo": "двое альпинистов",
+      "cargoMass": 140,
+      "reward": 450,
+      "from": {
+        "pad": {
+          "north": 16408,
+          "east": -7356
+        },
+        "name": "плечо горы на Инее"
+      },
+      "to": {
+        "airfield": "frost",
+        "along": 0
+      },
+      "requires": ["medicine-frost"]
+    },
+    {
+      "id": "generator-ember",
+      "title": "Генератор для Уголька",
+      "text": "Тяжёлый генератор для шахтёрского посёлка. В обычный самолёт он не влезет.",
+      "cargo": "генератор",
+      "cargoMass": 350,
+      "reward": 600,
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "airfield": "ember",
+        "along": 0
+      },
+      "requires": ["tools-ember"]
     },
     {
       "id": "mail-skyhaven",
@@ -85,9 +425,93 @@
       "cargo": "сумка с письмами",
       "cargoMass": 25,
       "reward": 300,
-      "from": { "airfield": "home", "along": -400 },
-      "to": { "airfield": "skyhaven", "along": 0 },
+      "from": {
+        "airfield": "home",
+        "along": -400
+      },
+      "to": {
+        "airfield": "skyhaven",
+        "along": 0
+      },
       "requires": ["medicine-frost"]
+    },
+    {
+      "id": "rings-sky",
+      "kind": "course",
+      "title": "Небесный слалом",
+      "text": "От летающего острова вниз к самой воде и обратно наверх. За золото дадут полетать на «Соколе».",
+      "cargo": "трасса на время",
+      "reward": 360,
+      "medals": {
+        "gold": 220,
+        "silver": 290,
+        "bronze": 420
+      },
+      "gates": [
+        {
+          "north": 5200,
+          "east": 5200,
+          "altitude": 720
+        },
+        {
+          "north": 6600,
+          "east": 7000,
+          "altitude": 820
+        },
+        {
+          "north": 5000,
+          "east": 8600,
+          "altitude": 740
+        },
+        {
+          "north": 3000,
+          "east": 7400,
+          "altitude": 400
+        },
+        {
+          "north": 1800,
+          "east": 4600,
+          "altitude": 220
+        },
+        {
+          "north": 4800,
+          "east": 1500,
+          "altitude": 60
+        },
+        {
+          "north": 5600,
+          "east": 3600,
+          "altitude": 320
+        },
+        {
+          "north": 5200,
+          "east": 5200,
+          "altitude": 720
+        }
+      ],
+      "card": {
+        "aircraft": "falcon",
+        "minutes": 10,
+        "medal": "gold"
+      },
+      "requires": ["rings-home"]
+    },
+    {
+      "id": "express-crown",
+      "title": "Депеша на Корону",
+      "text": "Срочное письмо на летающий остров в километре над морем.",
+      "cargo": "запечатанное письмо",
+      "cargoMass": 12,
+      "reward": 300,
+      "from": {
+        "airfield": "dunes",
+        "along": 0
+      },
+      "to": {
+        "airfield": "crown",
+        "along": 0
+      },
+      "requires": ["mail-skyhaven"]
     },
     {
       "id": "ice-lagoon",
@@ -96,9 +520,45 @@
       "cargo": "блоки льда",
       "cargoMass": 110,
       "reward": 340,
-      "from": { "airfield": "frost", "along": 0 },
-      "to": { "water": { "north": -5500, "east": -15000 }, "name": "рыбаки в Лагуне" },
+      "from": {
+        "airfield": "frost",
+        "along": 0
+      },
+      "to": {
+        "water": {
+          "north": -5500,
+          "east": -15000
+        },
+        "name": "рыбаки в Лагуне"
+      },
       "requires": ["pearls-lagoon", "tools-ember"]
+    },
+    {
+      "id": "fire-dunes",
+      "kind": "drop",
+      "title": "Пожар в оазисе",
+      "text": "На Дюнах горят склады у оазиса. Воды нужно много: три захода с моря.",
+      "cargo": "вода",
+      "cargoMass": 100,
+      "reward": 420,
+      "scoop": {
+        "seconds": 4,
+        "minSpeed": 10
+      },
+      "to": {
+        "pad": {
+          "north": 5748,
+          "east": 15320
+        },
+        "name": "пожар в оазисе"
+      },
+      "needs": {
+        "vtol": false
+      },
+      "fire": true,
+      "drops": 3,
+      "dropRadius": 70,
+      "requires": ["fire-home"]
     },
     {
       "id": "crystals-crown",
@@ -107,9 +567,32 @@
       "cargo": "ящик с кристаллами",
       "cargoMass": 70,
       "reward": 380,
-      "from": { "airfield": "crown", "along": 0 },
-      "to": { "airfield": "home", "along": -400 },
+      "from": {
+        "airfield": "crown",
+        "along": 0
+      },
+      "to": {
+        "airfield": "home",
+        "along": -400
+      },
       "requires": ["mail-skyhaven"]
+    },
+    {
+      "id": "build-crown",
+      "title": "Стройка на Короне",
+      "text": "Балки и цемент для новой шахты на летающем острове. Нужен грузовой самолёт.",
+      "cargo": "балки и цемент",
+      "cargoMass": 380,
+      "reward": 800,
+      "from": {
+        "airfield": "dunes",
+        "along": 0
+      },
+      "to": {
+        "airfield": "crown",
+        "along": 0
+      },
+      "requires": ["crystals-crown"]
     },
     {
       "id": "eggs-aerie",
@@ -118,8 +601,14 @@
       "cargo": "хрупкая посылка",
       "cargoMass": 20,
       "reward": 500,
-      "from": { "airfield": "skyhaven", "along": 0 },
-      "to": { "airfield": "aerie", "along": 0 },
+      "from": {
+        "airfield": "skyhaven",
+        "along": 0
+      },
+      "to": {
+        "airfield": "aerie",
+        "along": 0
+      },
       "requires": ["crystals-crown"]
     }
   ]

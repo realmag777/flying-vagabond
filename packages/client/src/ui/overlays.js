@@ -61,7 +61,7 @@ export function createOverlays(root) {
   // mission journal
   const journal = el('div', 'fv-overlay fv-journal fv-hidden');
   const journalCard = el('div', 'fv-card fv-journal-card');
-  const journalHead = el('h2', '', 'Журнал рейсов');
+  const journalHead = el('h2', '', 'Журнал заданий');
   const journalCoins = el('p', 'fv-sub', '');
   const journalList = el('div', 'fv-journal-list');
   journalCard.append(journalHead, journalCoins, journalList, el('p', 'fv-tip', 'J — закрыть. Сохранить игру — K, загрузить — L.'));
@@ -160,7 +160,16 @@ export function createOverlays(root) {
       const row = el('div', 'fv-mission fv-mission-' + m.status);
       const head = el('div', 'fv-mission-head');
       head.append(el('b', '', m.title), el('span', 'fv-mission-reward', `${m.reward} монет`));
-      const route = el('div', 'fv-mission-route', `${m.from} → ${m.to} · ${m.cargo}, ${m.cargoMass} кг`);
+      const KIND = { course: 'трасса', drop: 'сброс' };
+      const fmt = (r) =>
+        r ? ` · лучший: ${r.time.toFixed(1)} с (${{ gold: 'золото', silver: 'серебро', bronze: 'бронза', none: 'без медали' }[r.medal]})` : '';
+      const route = el(
+        'div',
+        'fv-mission-route',
+        m.kind === 'course'
+          ? `${KIND.course} · ${m.from} · золото ${m.medals.gold} с, серебро ${m.medals.silver} с, бронза ${m.medals.bronze} с${fmt(m.record)}`
+          : `${m.kind === 'drop' ? KIND.drop + ' · ' : ''}${m.from} → ${m.to} · ${m.cargo}, ${m.cargoMass} кг`,
+      );
       const state = el(
         'span',
         'fv-mission-state',
