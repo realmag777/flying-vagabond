@@ -12,7 +12,7 @@ const arg = (name, def) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : process.argv.includes(`--${name}`) ? true : def;
 };
-const url = arg('url', 'http://127.0.0.1:8157/?autostart');
+const url = arg('url', 'http://127.0.0.1:8157/?autostart&nodev');
 const headed = arg('headed', false);
 const measureSeconds = Number(arg('seconds', 20));
 const KT = 0.514444;
@@ -406,7 +406,7 @@ try {
   if (!cargo.delivered || d.coins !== 100 || d.payload !== 0 || d.id === a.id) problems.push('the delivery failed: ' + JSON.stringify(d));
 
   // after a reload the start screen offers to continue
-  await page.goto(url.replace('?autostart', ''));
+  await page.goto(url.replace('?autostart&nodev', '?nodev'));
   await page.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
   const offer = page.locator('.fv-start .fv-button-second');
   await offer.waitFor({ state: 'visible', timeout: 10000 });
@@ -472,7 +472,7 @@ try {
       return left > 0 ? setTimeout(() => raf(fn), left) : raf(fn);
     };
   });
-  await late.goto(url.replace('?autostart', ''));
+  await late.goto(url.replace('?autostart&nodev', '?nodev'));
   await late.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
   report.lateStart = {
     islands: await late.evaluate(() => window.__fv.game.islands.length),

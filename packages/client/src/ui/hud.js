@@ -9,7 +9,7 @@ export class Hud {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.metric = false;
+    this.metric = true; // km/h and metres; the key U switches to knots and feet
     this.mapVisible = true;
     this.mapRange = 22000; // metres from the centre of the map to its edge
     this.resize();

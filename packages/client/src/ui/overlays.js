@@ -41,7 +41,7 @@ export function createOverlays(root) {
   }
   helpCard.append(
     el('p', 'fv-tip', 'Геймпад: левый стик — ручка, правый стик — педали, курки — газ, A — тормоза, крестовина вверх и вниз — закрылки.'),
-    el('p', 'fv-tip', 'Посадка: закрылки 30° (F три раза), 65 узлов на прямой, над полосой убери газ и плавно тяни ручку на себя.'),
+    el('p', 'fv-tip', 'Посадка: закрылки 30° (F три раза), 120 км/ч на прямой, над полосой убери газ и плавно тяни ручку на себя.'),
     el('p', 'fv-tip', 'Рейсы: остановись в светящемся круге, дождись погрузки, отвези груз в зелёный круг и остановись в нём.'),
     el('p', 'fv-tip', 'H — закрыть'),
   );
@@ -236,7 +236,7 @@ export function createOverlays(root) {
     onMountWeapon: null,
     // Shows the aircraft buttons and the take-off hint for the selected one.
     setAircraftChoice(list, selectedId) {
-      const kt = (v) => Math.round(v / 0.514444 / 5) * 5;
+      const kmh = (v) => Math.round((v * 3.6) / 10) * 10;
       const render = (id) => {
         choice.replaceChildren();
         for (const a of list) {
@@ -261,7 +261,7 @@ export function createOverlays(root) {
             : 'Вертолёт: W — вверх, S — вниз, отпустил посередине — висит. Стрелки — наклон: куда наклонил, туда и летит; отпустил — остановится.';
           return;
         }
-        tip.textContent = `Взлёт: сними стояночный тормоз (B), дай полный газ (W), на ${kt(a.speeds.rotate)} узлах потяни ручку на себя (↓). Набирай на ${kt(a.speeds.climb)} узлах, заходи на посадку на ${kt(a.speeds.approach)}.`;
+        tip.textContent = `Взлёт: сними стояночный тормоз (B), дай полный газ (W), на ${kmh(a.speeds.rotate)} км/ч потяни ручку на себя (↓). Набирай на ${kmh(a.speeds.climb)} км/ч, заходи на посадку на ${kmh(a.speeds.approach)} км/ч.`;
       };
       render(selectedId);
     },

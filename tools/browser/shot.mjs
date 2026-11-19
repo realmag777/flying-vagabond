@@ -9,7 +9,7 @@ const arg = (name, def) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : def;
 };
-const url = arg('url', 'http://127.0.0.1:8157/?autostart');
+const url = arg('url', 'http://127.0.0.1:8157/?autostart&nodev');
 const out = arg('out', 'tools/browser/out');
 const scenario = arg('scenario', 'views');
 mkdirSync(out, { recursive: true });

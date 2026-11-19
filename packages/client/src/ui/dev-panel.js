@@ -506,6 +506,7 @@ export function createDevPanel(game, root) {
       button('Сбросить весь прогресс', () => {
         ms.reset();
         game.hangar.reset();
+        game._devUnlock();
         game.sim.payload = 0;
       }),
     );

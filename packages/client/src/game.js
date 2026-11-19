@@ -104,6 +104,7 @@ export class Game {
     this.missions = new MissionSystem(data.missions, this.world.airfields);
     this.hangar = new Hangar(data.shop, data.aircraftList, this.missions);
     this.combat = new Combat({}, data.shop.weapons || []);
+    this._devUnlock();
     this.aircraftJson = this.hangar.aircraftJson();
     this.aircraftId = this.aircraftJson.id;
     this.kit = this.hangar.kit();
@@ -285,6 +286,16 @@ export class Game {
   }
 
   // ----- the hangar: buying and changing craft, upgrades -----
+
+  // Development mode (see main.js): every craft and gun is owned, and there are coins for upgrades.
+  _devUnlock() {
+    const dev = this.data.dev;
+    if (!dev || !dev.unlockAll) return;
+    for (const a of this.data.aircraftList) if (!this.hangar.owns(a.id)) this.hangar.owned[a.id] = { levels: {} };
+    for (const w of this.hangar.guns) this.hangar.weapons[w.id] = true;
+    if (!this.hangar.weapon && this.hangar.guns.length) this.hangar.weapon = this.hangar.guns[0].id;
+    if (this.missions.coins < dev.coins) this.missions.coins = dev.coins;
+  }
 
   // Whether the craft may be changed now: '' or the reason why not.
   hangarLocked() {
@@ -558,6 +569,7 @@ export class Game {
     if (this.recorder.mode !== 'idle') this.recorder.stop();
     // what is owned and how it is upgraded comes first: it decides the numbers of the aircraft
     this.hangar.restore(save.hangar);
+    this._devUnlock();
     this.combat.restore(save.combat);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
@@ -568,6 +580,8 @@ export class Game {
       this.reset('runway');
       return 'сохранение не подходит к этой версии игры';
     }
+    this._devUnlock();
+    this._kitChanged();
     this.world.time = this.sim.t;
     this.input.centre();
     this.input.setLevers(save.levers || {});
@@ -796,7 +810,7 @@ export class Game {
       const left = (m.drops || 1) - ms.drops;
       if (carrying)
         info.line = `Сбрось над целью: E (ниже ${m.dropHeight || ms.config.dropHeight} м)${left > 1 ? ` · осталось заходов: ${left}` : ''}`;
-      else if (m.scoop) info.line = ms.phase === 'loading' ? 'Набираю воду: держи скорость на воде' : 'Набери воду: пройди по морю быстрее 20 узлов';
+      else if (m.scoop) info.line = ms.phase === 'loading' ? 'Набираю воду: держи скорость на воде' : 'Набери воду: пройди по морю быстрее 40 км/ч';
       else info.line = ms.phase === 'loading' ? 'Погрузка: ' + m.cargo : 'Забери груз: ' + point.name;
       return info;
     }

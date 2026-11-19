@@ -21,7 +21,11 @@ import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
 const ui = createOverlays(document.getElementById('ui'));
+// While the game is in development every craft and gun is owned from the start and there are coins
+// for the upgrades. `?nodev` in the address switches this off (the automatic tests use it).
+const dev = new URLSearchParams(location.search).has('nodev') ? null : { unlockAll: true, coins: 20000 };
 const data = {
+  dev,
   aircraftList: [vagabond, trainer, mule, swift, dragonfly, nautilus, falcon, comet],
   surfaces,
   world,
