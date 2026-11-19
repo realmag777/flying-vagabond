@@ -65,7 +65,9 @@ const hangarDo = (problem, ok) => {
 ui.onBuyAircraft = (id) => hangarDo(game.buyAircraft(id), 'Куплено. Теперь можно выбрать этот аппарат.');
 ui.onChooseAircraft = (id) => hangarDo(game.chooseAircraft(id), 'Аппарат выбран. Ты на ближайшем аэродроме.');
 ui.onBuyUpgrade = (id) => hangarDo(game.buyUpgrade(id), 'Улучшение установлено.');
-ui.setHangarSource(() => ({ coins: game.missions.coins, list: game.hangar.list(), locked: game.hangarLocked() }));
+ui.onBuyWeapon = (id) => hangarDo(game.buyWeapon(id), 'Куплено и установлено. Огонь — Q.');
+ui.onMountWeapon = (id) => hangarDo(game.mountWeapon(id), 'Установлено.');
+ui.setHangarSource(() => ({ coins: game.missions.coins, list: game.hangar.list(), locked: game.hangarLocked(), weapons: game.hangar.weaponList() }));
 
 // The islands are generated in a worker so the page stays responsive. The home island comes first:
 // as soon as it is there the game is ready, the rest of the archipelago appears as it is built.

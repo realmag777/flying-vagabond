@@ -122,6 +122,41 @@ export class GameAudio {
     });
   }
 
+  // One shot of a gun: a short dry knock.
+  gun() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(190, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.05);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.16, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+    osc.connect(g).connect(this.master);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  }
+
+  // Three falling notes: pirates.
+  alarm() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    [880, 660, 880, 660].forEach((freq, i) => {
+      const at = ctx.currentTime + i * 0.16;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, at);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.15);
+      osc.connect(g).connect(this.master);
+      osc.start(at);
+      osc.stop(at + 0.16);
+    });
+  }
+
   // One-shot thump (touchdown, crash).
   thump(strength) {
     const ctx = this.ctx;

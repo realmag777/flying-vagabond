@@ -509,6 +509,84 @@ export function createDevPanel(game, root) {
         game.sim.payload = 0;
       }),
     );
+    const cc = game.combat.config;
+    const here = () => {
+      const s = game.sim.getState();
+      return { north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading };
+    };
+    const pirateRows = [
+      checkbox(
+        'Пираты включены',
+        () => cc.enabled,
+        (v) => (cc.enabled = v),
+      ),
+      slider(
+        'Нападений в минуту с грузом',
+        0,
+        3,
+        0.05,
+        () => cc.perMinuteLoaded,
+        (v) => (cc.perMinuteLoaded = v),
+      ),
+      slider(
+        'Нападений в минуту без груза',
+        0,
+        3,
+        0.01,
+        () => cc.perMinuteEmpty,
+        (v) => (cc.perMinuteEmpty = v),
+      ),
+      slider(
+        'Доля нападений стаей',
+        0,
+        1,
+        0.05,
+        () => cc.packChance,
+        (v) => (cc.packChance = v),
+      ),
+      slider(
+        'Скорость пирата, м/с',
+        40,
+        300,
+        5,
+        () => cc.pirateSpeed,
+        (v) => (cc.pirateSpeed = v),
+      ),
+      slider(
+        'Здоровье пирата',
+        10,
+        300,
+        5,
+        () => cc.pirateHealth,
+        (v) => (cc.pirateHealth = v),
+      ),
+      slider(
+        'Урон пиратов в секунду',
+        0,
+        40,
+        1,
+        () => cc.pirateDamage,
+        (v) => (cc.pirateDamage = v),
+      ),
+      slider(
+        'Награда за сбитого, монет',
+        0,
+        500,
+        10,
+        () => cc.bounty,
+        (v) => (cc.bounty = v),
+      ),
+    ];
+    const pirateBar = el('div', { class: 'fv-bar' });
+    pirateBar.append(
+      button('Вызвать пирата', () => game.combat.spawn(here(), 1)),
+      button('Вызвать стаю из трёх', () => game.combat.spawn(here(), 3)),
+      button('Убрать пиратов', () => (game.combat.pirates.length = 0)),
+      button('Выдать все пулемёты', () => {
+        for (const w of game.hangar.guns) game.hangar.weapons[w.id] = true;
+        game.mountWeapon(game.hangar.guns[game.hangar.guns.length - 1].id);
+      }),
+    );
     const saves = el('div', { class: 'fv-bar' });
     const say = (problem, ok) => (status.textContent = problem ? 'не вышло: ' + problem : ok);
     saves.append(
@@ -525,12 +603,16 @@ export function createDevPanel(game, root) {
       ...rows,
       section('Быстро'),
       jump,
+      section('Пираты'),
+      ...pirateRows,
+      pirateBar,
       section('Сохранения (быстрое — K; автоматическое — после погрузки и после доставки)'),
       saves,
       status,
     );
     return () => {
       for (const row of rows) row.sync();
+      for (const row of pirateRows) row.sync();
       const m = ms.mission();
       const latest = game.latestSave();
       status.textContent =

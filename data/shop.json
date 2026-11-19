@@ -1,6 +1,6 @@
 {
   "id": "shop",
-  "notes": "Prices in coins. An aircraft with price 0 is owned from the start. `upgradeCost` multiplies the upgrade prices for that craft. Upgrade levels: `factor` multiplies the stock value (engine thrust or power, brake force, gear strength, cargo capacity).",
+  "notes": "Prices in coins. An aircraft with price 0 is owned from the start. `upgradeCost` multiplies the upgrade prices for that craft. Upgrade levels: `factor` multiplies the stock value (engine thrust or power, brake force, gear strength, cargo capacity). Weapons: `rate` shots per second, `damage` per hit (a pirate has 60 health), `range` in metres, `spread` in degrees. A gun is bought once and moves from craft to craft.",
   "aircraft": [
     {
       "id": "vagabond",
@@ -115,6 +115,38 @@
           "factor": 2
         }
       ]
+    }
+  ],
+  "weapons": [
+    {
+      "id": "rattle",
+      "name": "Пулемёт «Трещотка»",
+      "price": 700,
+      "rate": 8,
+      "damage": 7,
+      "range": 450,
+      "spread": 1.2,
+      "text": "Простой пулемёт. Чтобы сбить пирата, нужна длинная очередь с близкого расстояния."
+    },
+    {
+      "id": "hornet",
+      "name": "Спарка «Шершень»",
+      "price": 1900,
+      "rate": 14,
+      "damage": 8,
+      "range": 550,
+      "spread": 1,
+      "text": "Два ствола: почти вдвое больше пуль в секунду и бьёт дальше."
+    },
+    {
+      "id": "hammer",
+      "name": "Пушка «Кувалда»",
+      "price": 4200,
+      "rate": 3,
+      "damage": 34,
+      "range": 800,
+      "spread": 0.5,
+      "text": "Стреляет редко, но двух попаданий хватает. Достаёт издалека."
     }
   ]
 }

@@ -57,6 +57,7 @@ export class Hangar {
     this.files = new Map(aircraftList.map((a) => [a.id, a]));
     this.items = catalog.aircraft.filter((item) => this.files.has(item.id));
     this.byId = new Map(this.items.map((item) => [item.id, item]));
+    this.guns = catalog.weapons || [];
     this.reset();
   }
 
@@ -64,6 +65,8 @@ export class Hangar {
     this.owned = {}; // aircraft id -> { levels: { upgradeId: level } }
     this.cards = {}; // aircraft id -> play time (s) until which a reward card lends the craft
     this.clock = 0; // play time, s: advanced by the game while flying
+    this.weapons = {}; // gun id -> true for the guns that were bought
+    this.weapon = null; // the gun mounted now (it moves from craft to craft with the player)
     for (const item of this.items) if (item.price === 0) this.owned[item.id] = { levels: {} };
     this.current = this.items.find((item) => this.owned[item.id])?.id || this.items[0].id;
   }
@@ -114,7 +117,29 @@ export class Hangar {
   }
 
   kit(id = this.current) {
-    return kitOf(this.aircraftJson(id));
+    return { ...kitOf(this.aircraftJson(id)), weapon: !!this.weapon };
+  }
+
+  // The guns of the shop with what the player has: [{ id, name, text, price, owned, mounted, affordable }].
+  weaponList() {
+    return this.guns.map((w) => ({ ...w, owned: !!this.weapons[w.id], mounted: this.weapon === w.id, affordable: this.wallet.coins >= w.price }));
+  }
+
+  buyWeapon(id) {
+    const w = this.guns.find((x) => x.id === id);
+    if (!w) return 'такого оружия нет';
+    if (this.weapons[id]) return 'уже куплено';
+    if (this.wallet.coins < w.price) return `не хватает ${w.price - this.wallet.coins} монет`;
+    this.wallet.coins -= w.price;
+    this.weapons[id] = true;
+    this.weapon = id; // a new gun is mounted at once
+    return '';
+  }
+
+  mountWeapon(id) {
+    if (!this.weapons[id]) return 'это оружие не куплено';
+    this.weapon = id;
+    return '';
   }
 
   // Everything the hangar screen shows.
@@ -191,7 +216,14 @@ export class Hangar {
   // ----- saving -----
 
   serialize() {
-    return { owned: structuredClone(this.owned), cards: { ...this.cards }, clock: this.clock, current: this.current };
+    return {
+      owned: structuredClone(this.owned),
+      cards: { ...this.cards },
+      clock: this.clock,
+      current: this.current,
+      weapons: { ...this.weapons },
+      weapon: this.weapon,
+    };
   }
 
   restore(data) {
@@ -200,6 +232,8 @@ export class Hangar {
     for (const id of Object.keys(data.owned || {})) if (this.byId.has(id)) this.owned[id] = { levels: { ...(data.owned[id].levels || {}) } };
     for (const id of Object.keys(data.cards || {})) if (this.byId.has(id)) this.cards[id] = data.cards[id];
     this.clock = data.clock || 0;
+    for (const id of Object.keys(data.weapons || {})) if (this.guns.some((w) => w.id === id)) this.weapons[id] = true;
+    this.weapon = this.weapons[data.weapon] ? data.weapon : Object.keys(this.weapons)[0] || null;
     if (this.byId.has(data.current) && this.usable(data.current)) this.current = data.current;
   }
 }

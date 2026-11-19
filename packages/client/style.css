@@ -426,3 +426,9 @@ body {
   opacity: 0.4;
   cursor: default;
 }
+
+.fv-hangar-head {
+  margin: 14px 0 2px;
+  font-size: 15px;
+  opacity: 0.85;
+}

@@ -93,7 +93,7 @@ export function createOverlays(root) {
       .join(' · ');
   const renderHangar = () => {
     if (!hangarSource) return;
-    const { coins, list, locked } = hangarSource();
+    const { coins, list, locked, weapons } = hangarSource();
     hangarCoins.textContent = `Монет: ${coins}` + (locked ? ` · сменить аппарат сейчас нельзя: ${locked}` : '');
     hangarList.replaceChildren();
     for (const a of list) {
@@ -136,6 +136,30 @@ export function createOverlays(root) {
       }
       hangarList.append(row);
     }
+    // guns: bought once, mounted on whatever the player flies
+    if (weapons && weapons.length) {
+      hangarList.append(el('h3', 'fv-hangar-head', 'Оружие (от пиратов; огонь — Q)'));
+      for (const w of weapons) {
+        const row = el('div', 'fv-mission' + (w.mounted ? ' fv-mission-active' : ''));
+        const head = el('div', 'fv-mission-head');
+        head.append(el('b', '', w.name), el('span', 'fv-mission-reward', w.owned ? 'куплено' : `${w.price} монет`));
+        row.append(head, el('div', 'fv-mission-route', `${w.rate} выстрелов в секунду · бьёт на ${w.range} м`), el('div', 'fv-mission-text', w.text));
+        const foot = el('div', 'fv-mission-foot');
+        foot.append(el('span', 'fv-mission-state', w.mounted ? 'установлено' : ''));
+        if (!w.owned || !w.mounted) {
+          const b = el('button', 'fv-pick', w.owned ? 'Установить' : w.affordable ? 'Купить' : 'Не хватает монет');
+          b.disabled = !w.owned && !w.affordable;
+          b.addEventListener('click', () => {
+            if (w.owned) api.onMountWeapon?.(w.id);
+            else api.onBuyWeapon?.(w.id);
+            b.blur();
+          });
+          foot.append(b);
+        }
+        row.append(foot);
+        hangarList.append(row);
+      }
+    }
   };
 
   // short messages at the top of the screen
@@ -145,6 +169,7 @@ export function createOverlays(root) {
 
   const STATUS_TEXT = { active: 'выполняется', open: 'доступен', done: 'выполнен', locked: 'закрыт', unavailable: 'нужен другой аппарат' };
   const MISSING_TEXT = {
+    weapon: 'нужно оружие: купи пулемёт в ангаре',
     floats: 'нужен аппарат, который садится на воду',
     vtol: 'нужен вертолёт',
     capacity: 'груз слишком тяжёл для этого аппарата',
@@ -207,6 +232,8 @@ export function createOverlays(root) {
     onBuyAircraft: null,
     onChooseAircraft: null,
     onBuyUpgrade: null,
+    onBuyWeapon: null,
+    onMountWeapon: null,
     // Shows the aircraft buttons and the take-off hint for the selected one.
     setAircraftChoice(list, selectedId) {
       const kt = (v) => Math.round(v / 0.514444 / 5) * 5;

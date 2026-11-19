@@ -49,9 +49,29 @@ export class Hud {
     const moving = s.tas > 8;
     this._attitude(c, w / 2, h - 96 * scale, 70 * scale, s.pitch, s.roll, moving ? s.beta : 0);
     this._panel(c, 20 * scale, h - 150 * scale, s, info, scale);
-    if (info.map && this.mapVisible) this._map(c, w - 118 * scale, 150 * scale, 96 * scale, s, info.map, scale, info.mission);
+    if (info.map && this.mapVisible) this._map(c, w - 118 * scale, 150 * scale, 96 * scale, s, info.map, scale, info.mission, info.combat);
     if (info.mission) this._mission(c, 14, 30 * scale, w / 2, 20 * scale, 360 * scale, s, heading, info.mission, scale);
 
+    // a fight: armour, how many pirates are left, the gun
+    if (info.combat) {
+      const cb = info.combat;
+      const bx = 14;
+      const by = 118 * scale;
+      const bw = 250 * scale;
+      this._box(c, bx, by, bw, 44 * scale);
+      c.font = `bold ${12 * scale}px system-ui, sans-serif`;
+      c.textAlign = 'left';
+      c.fillStyle = cb.pirates ? '#ff8a6a' : 'rgba(255,255,255,0.85)';
+      c.fillText(cb.pirates ? `ПИРАТЫ: ${cb.pirates}` : 'БРОНЯ', bx + 10 * scale, by + 17 * scale);
+      c.textAlign = 'right';
+      c.font = `${12 * scale}px system-ui, sans-serif`;
+      c.fillStyle = 'rgba(255,255,255,0.8)';
+      c.fillText(cb.gun ? cb.gun + ' · Q' : 'оружия нет', bx + bw - 10 * scale, by + 17 * scale);
+      c.fillStyle = 'rgba(255,255,255,0.18)';
+      c.fillRect(bx + 10 * scale, by + 27 * scale, bw - 20 * scale, 7 * scale);
+      c.fillStyle = cb.armour > 0.5 ? '#6fd08c' : cb.armour > 0.25 ? '#e0b03c' : '#e0563c';
+      c.fillRect(bx + 10 * scale, by + 27 * scale, (bw - 20 * scale) * Math.max(0, cb.armour), 7 * scale);
+    }
     // text read-outs under the tapes (with a soft shadow: they must stay readable over white clouds)
     this._shadow(c, true);
     c.font = `${12 * scale}px system-ui, sans-serif`;
@@ -372,7 +392,7 @@ export class Hud {
 
   // North-up map centred on the aircraft: islands (dashed ring for the ones in the air), runways,
   // and the aircraft itself.
-  _map(c, cx, cy, r, s, map, scale, mission) {
+  _map(c, cx, cy, r, s, map, scale, mission, combat) {
     const range = this.mapRange;
     const k = r / range;
     c.save();
@@ -461,6 +481,19 @@ export class Hud {
       c.arc(cx + dx, cy + dy, far ? 3.5 : 4 + 3 * pulse, 0, Math.PI * 2);
       if (far) c.fill();
       else c.stroke();
+    }
+    // pirates: red marks
+    if (combat && combat.list) {
+      c.fillStyle = '#ff4a3a';
+      for (const p of combat.list) {
+        if (p.down >= 0) continue;
+        const x = cx + (p.east - pe) * k;
+        const y = cy - (p.north - pn) * k;
+        if (Math.hypot(x - cx, y - cy) > r) continue;
+        c.beginPath();
+        c.arc(x, y, 3, 0, Math.PI * 2);
+        c.fill();
+      }
     }
     // the aircraft
     c.translate(cx, cy);

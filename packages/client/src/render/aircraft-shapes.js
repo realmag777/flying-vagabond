@@ -478,7 +478,12 @@ function createRocketModel(json) {
   const body = new MeshBuilder();
   // a stubby capsule standing upright: sections are horizontal rings
   const ring = (y, r) => Array.from({ length: 10 }, (_, i) => [Math.cos((i / 10) * Math.PI * 2) * r, y, Math.sin((i / 10) * Math.PI * 2) * r]);
-  body.loft([ring(-0.9, 0.9), ring(-0.6, 1.25), ring(0.9, 1.25), ring(1.9, 0.8), ring(2.6, 0.12)], (s) => (s === 0 || s === 3 ? v.accent : v.body), true, true);
+  body.loft(
+    [ring(-0.9, 0.9), ring(-0.6, 1.25), ring(0.9, 1.25), ring(1.9, 0.8), ring(2.6, 0.12)],
+    (s) => (s === 0 || s === 3 ? v.accent : v.body),
+    true,
+    true,
+  );
   // a window band and the engine bell
   body.box(0, 0.75, -1.22, 0.9, 0.5, 0.12, GLASS);
   body.loft([ring(-0.9, 0.45), ring(-1.35, 0.75)], () => DARK, false, false);
@@ -510,7 +515,14 @@ function createRocketModel(json) {
   root.add(mesh(legs, material));
   const flame = new THREE.Mesh(
     new THREE.ConeGeometry(0.6, 3.2, 12, 1, true).rotateX(Math.PI).translate(0, -1.6, 0),
-    new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({
+      color: 0xffb040,
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    }),
   );
   flame.position.set(0, -1.3, 0);
   root.add(flame);

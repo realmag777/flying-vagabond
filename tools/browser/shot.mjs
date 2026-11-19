@@ -425,6 +425,100 @@ if (scenario === 'moon') {
     ),
   );
 }
+if (scenario === 'pirates') {
+  // a pirate ahead is shot down with the keyboard; a pack from behind robs a slow aircraft
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = {};
+  result.setup = await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.missions.coins = 3000;
+    const bought = g.buyWeapon('rattle');
+    g.reset('cruise');
+    g.combat.config.enabled = false; // only the pirates this scenario brings in
+    return { bought, weapon: g.hangar.weapon, coins: g.missions.coins };
+  });
+  // one pirate flying 220 m ahead at the player's own speed
+  const ahead = () =>
+    page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      g.combat.pirates = [
+        {
+          id: 1,
+          north: s.position.north + Math.cos(s.heading) * 220,
+          east: s.position.east + Math.sin(s.heading) * 220,
+          altitude: s.position.altitude + 2,
+          heading: s.heading,
+          speed: s.groundSpeed,
+          health: g.combat.config.pirateHealth,
+          slot: 0,
+          age: 0,
+          firing: false,
+          down: -1,
+        },
+      ];
+      // it holds its place in front of the nose for the test
+      g._hold = setInterval(() => {
+        const st = g.sim.getState();
+        const p = g.combat.pirates.find((x) => x.id === 1 && x.down < 0);
+        if (!p) return;
+        p.north = st.position.north + Math.cos(st.heading) * Math.cos(st.pitch) * 220;
+        p.east = st.position.east + Math.sin(st.heading) * Math.cos(st.pitch) * 220;
+        p.altitude = st.position.altitude + Math.sin(st.pitch) * 220;
+        p.heading = st.heading;
+      }, 10);
+    });
+  await ahead();
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(500);
+  await page.keyboard.down('KeyQ');
+  await page.waitForTimeout(450);
+  await shot('pirate-fight');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('KeyQ');
+  result.fight = await page.evaluate(() => {
+    const g = window.__fv.game;
+    clearInterval(g._hold);
+    return { kills: g.combat.kills, coins: g.missions.coins, left: g.combat.active().length };
+  });
+  // a pack of three behind a slow aircraft
+  result.robbery = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    g.combat.pirates.length = 0;
+    g.input.setLevers({ throttle: 0.25 });
+    const s = g.sim.getState();
+    g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, 3, 700);
+    const coins = g.missions.coins;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 60000 && g.combat.robbed === 0 && !g.sim.getState().crashed) await new Promise((r) => setTimeout(r, 200));
+    return {
+      robbed: g.combat.robbed,
+      lost: coins - g.missions.coins,
+      armour: Math.round(g.combat.armour),
+      seconds: Math.round((performance.now() - t0) / 1000),
+      crashed: g.sim.getState().crashed,
+    };
+  });
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const s = g.sim.getState();
+    g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, 3, 260);
+    const rig = g.rig;
+    rig.setMode('orbit');
+    rig.orbitDistance = 60;
+    rig.orbitPitch = 0.25;
+    rig.orbitYaw = 0.5;
+  });
+  await page.waitForTimeout(2600);
+  await shot('pirate-pack');
+  await page.keyboard.press('KeyG');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector('.fv-journal:not(.fv-hidden) .fv-card').scrollTo(0, 99999));
+  await page.waitForTimeout(200);
+  await shot('hangar-weapons');
+  await page.keyboard.press('KeyG');
+  console.log(JSON.stringify(result));
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,

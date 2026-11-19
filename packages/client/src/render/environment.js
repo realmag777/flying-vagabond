@@ -274,7 +274,7 @@ export function createClouds() {
 export function createStars(count = 900) {
   const positions = new Float32Array(count * 3);
   let seed = 12345;
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let i = 0; i < count; i++) {
     const z = rnd() * 2 - 1;
     const a = rnd() * Math.PI * 2;

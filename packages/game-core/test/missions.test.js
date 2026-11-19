@@ -72,7 +72,11 @@ function complete(ms, { kit = AMPHIBIAN, secondsPerGate = 10 } = {}) {
   const feed = (view, seconds) => {
     for (let t = 0; t < seconds; t += 0.1) for (const e of ms.update({ ...view, kit }, 0.1)) if (e.type === 'delivered') done = { ...e };
   };
-  if (m.kind === 'course') {
+  if (m.kind === 'hunt') {
+    feed(flying(m.from, { north: m.from.north, east: m.from.east }), 0.1);
+    assert.equal(ms.phase, 'hunt', `${m.id}: the hunt has started`);
+    for (let i = 0; i < m.count && !done; i++) done = ms.huntKill();
+  } else if (m.kind === 'course') {
     for (const g of m.gates) {
       feed(throughGate(g), 0.1);
       if (!done) feed(flying(g), secondsPerGate);
@@ -102,7 +106,9 @@ test('the mission file is consistent, and every mission can be completed in turn
     ids.add(m.id);
     assert.ok(m.title && m.text && m.cargo, `${m.id}: texts`);
     assert.ok(m.reward > 0, `${m.id}: reward`);
-    if (m.kind === 'course') {
+    if (m.kind === 'hunt') {
+      assert.ok(m.count >= 1 && m.area.radius > 500, `${m.id}: pirates and their area`);
+    } else if (m.kind === 'course') {
       assert.ok(m.gates.length >= 4, `${m.id}: gates`);
       assert.ok(m.medals.gold < m.medals.silver && m.medals.silver < m.medals.bronze, `${m.id}: medal times`);
       // the gold time needs a fast but possible average speed between the gates

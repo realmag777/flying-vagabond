@@ -2,3 +2,4 @@
 export * from './missions.js';
 export * from './savegame.js';
 export * from './shop.js';
+export * from './combat.js';

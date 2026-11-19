@@ -1,7 +1,7 @@
 {
   "id": "cargo",
   "name": "Рейсы и задания архипелага",
-  "notes": "Simple A-to-B deliveries. A point is either on a runway ({ airfield, along } - metres from the runway centre along its heading, optional `side` to the right) or on the water ({ water: { north, east } }). Missions unlock through `requires`. Every number here is a lever: it can be changed in the developer panel. Kinds: a mission without `kind` is a delivery; `course` is a ring time trial (gates with world coordinates and altitude, medal times in seconds); `drop` is a load released over the target - taken in a circle (`from`) or scooped from the sea (`scoop`). A point may also be a landing pad anywhere on land ({ pad: { north, east } }): it needs a craft that lands without a runway. `card` lends a craft for some minutes as a reward.",
+  "notes": "Simple A-to-B deliveries. A point is either on a runway ({ airfield, along } - metres from the runway centre along its heading, optional `side` to the right) or on the water ({ water: { north, east } }). Missions unlock through `requires`. Every number here is a lever: it can be changed in the developer panel. Kinds: a mission without `kind` is a delivery; `course` is a ring time trial (gates with world coordinates and altitude, medal times in seconds); `drop` is a load released over the target - taken in a circle (`from`) or scooped from the sea (`scoop`). A point may also be a landing pad anywhere on land ({ pad: { north, east } }): it needs a craft that lands without a runway. `card` lends a craft for some minutes as a reward. `hunt`: pirates lurk in an `area` ({ north, east, radius }); `count` of them must be shot down; a gun is needed.",
   "config": {
     "radius": 24,
     "stopSpeed": 2,
@@ -9,7 +9,10 @@
     "unloadSeconds": 7,
     "rewardFactor": 1,
     "repeatRewardFactor": 0.5,
-    "crashPenalty": 0
+    "crashPenalty": 0,
+    "combat": {
+      "note": "see DEFAULT_COMBAT_CONFIG in packages/game-core/src/combat.js; any of its numbers can be overridden here"
+    }
   },
   "missions": [
     {
@@ -345,6 +348,22 @@
       "requires": []
     },
     {
+      "id": "hunt-stacks",
+      "kind": "hunt",
+      "title": "Засада у Зубьев",
+      "text": "У скал Зубья засел пират и грабит почтовые рейсы. Нужен пулемёт: купи его в ангаре. Влети в район скал — пират появится сам.",
+      "cargo": "охота на пирата",
+      "reward": 350,
+      "area": {
+        "north": 6000,
+        "east": -7500,
+        "radius": 2200,
+        "name": "скалы Зубья"
+      },
+      "count": 1,
+      "requires": ["mail-dunes"]
+    },
+    {
       "id": "pearls-lagoon",
       "title": "Жемчуг из Лагуны",
       "text": "Ныряльщики ждут посреди лагуны атолла. Вода там тихая. Жемчуг ждут на Дюнах.",
@@ -634,6 +653,22 @@
         "space": true
       },
       "requires": ["mail-skyhaven"]
+    },
+    {
+      "id": "hunt-lagoon",
+      "kind": "hunt",
+      "title": "Стая над Лагуной",
+      "text": "Над атоллом кружит стая из четырёх пиратов. В одиночку против стаи трудно: бей по одному и не подставляй хвост.",
+      "cargo": "охота на стаю",
+      "reward": 900,
+      "area": {
+        "north": -5500,
+        "east": -15000,
+        "radius": 2600,
+        "name": "небо над Лагуной"
+      },
+      "count": 4,
+      "requires": ["hunt-stacks", "pearls-lagoon"]
     }
   ]
 }

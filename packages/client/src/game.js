@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { FlightSim, Assists, settingsForRealism, makeSurfaceTable, trimSim, DT, KT, SURFACE_GRASS } from '../../flight-core/src/index.js';
-import { MissionSystem, Hangar, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
+import { Combat, MissionSystem, Hangar, missionView, makeSave, applySave, saveProblem, describeSave } from '../../game-core/src/index.js';
 import { Recorder } from './recorder.js';
 import { ArchipelagoWorld } from './world/archipelago-world.js';
 import { ShoreMap, islandThumbnail } from './render/shore-map.js';
@@ -11,6 +11,7 @@ import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds, createStars, createFarBody } from './render/environment.js';
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createSettlement } from './render/settlements.js';
+import { createPirates } from './render/pirates.js';
 import { generateSettlements } from './world/settlement-gen.js';
 import { createAircraftModel } from './render/aircraft-model.js';
 import { createShapeModel } from './render/aircraft-shapes.js';
@@ -101,6 +102,7 @@ export class Game {
     this.airfieldId = this.world.airfields[0].id;
     this.missions = new MissionSystem(data.missions, this.world.airfields);
     this.hangar = new Hangar(data.shop, data.aircraftList, this.missions);
+    this.combat = new Combat({}, data.shop.weapons || []);
     this.aircraftJson = this.hangar.aircraftJson();
     this.aircraftId = this.aircraftJson.id;
     this.kit = this.hangar.kit();
@@ -131,6 +133,8 @@ export class Game {
     this.gates = createGateRings();
     this.fire = createFire();
     this.dropEffect = createDropEffect();
+    this.pirateView = createPirates(data.aircraftList.find((a) => a.id === 'swift'));
+    this.scene.add(this.pirateView.group);
     this.carriers = createCarriers();
     this.land = new THREE.Group();
     this.scene.add(
@@ -392,6 +396,7 @@ export class Game {
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
     if (where === 'water' && !sim.ac.hasFloats) where = 'runway'; // only an amphibian can start afloat
     if (dropCargo) this.missions.abandon();
+    this.combat.pirates.length = 0;
     sim.payload = this.missions.payload();
     sim.reset();
     this.assists.reset();
@@ -509,6 +514,7 @@ export class Game {
       assists: this.assists,
       missions: this.missions,
       hangar: this.hangar,
+      combat: this.combat,
       aircraftId: this.aircraftId,
       realism: this.realism,
       levers: { throttle: input.throttle, flaps: input.flaps, parkingBrake: input.parkingBrake, trim: input.trim },
@@ -545,6 +551,7 @@ export class Game {
     if (this.recorder.mode !== 'idle') this.recorder.stop();
     // what is owned and how it is upgraded comes first: it decides the numbers of the aircraft
     this.hangar.restore(save.hangar);
+    this.combat.restore(save.combat);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -592,6 +599,11 @@ export class Game {
         case 'delivered':
           this._onDelivered(e);
           break;
+        case 'huntStarted':
+          this.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, e.count, 1900);
+          this.audio.alarm();
+          this.ui.toast(e.count > 1 ? `Пираты: стая из ${e.count}. Огонь — Q.` : 'Пират! Огонь — Q.', 'warn');
+          break;
         case 'courseStarted':
           this.audio.chime(false);
           this.ui.toast(`${m.title}: время пошло.`, 'info');
@@ -616,6 +628,18 @@ export class Game {
   }
 
   // The mission circle, the boat or truck beside it, and what the instruments show about the mission.
+  // What the instruments show about a fight: null when no pirate is near.
+  _combatInfo() {
+    const combat = this.combat;
+    if (!combat.pirates.length && combat.armour >= combat.config.armour) return null;
+    const info = this._combatBox || (this._combatBox = { pirates: 0, armour: 1, gun: '', list: null });
+    info.pirates = combat.active().length;
+    info.armour = combat.armour / combat.config.armour;
+    info.gun = this.hangar.weapon ? combat.weapon(this.hangar.weapon).name : '';
+    info.list = combat.pirates;
+    return info;
+  }
+
   // Height of the ground at a mission point (a pad or a drop target has none of its own).
   _pointHeight(point) {
     if (point.water) return waveHeight(point.north, point.east, this.sim.t);
@@ -724,7 +748,7 @@ export class Game {
       marker.y = y - 0.3;
       marker.z = -point.north;
       const dropTarget = kind === 'drop' && carrying;
-      marker.radius = dropTarget ? m.dropRadius || ms.config.dropRadius : ms.config.radius;
+      marker.radius = point.zone ? point.radius : dropTarget ? m.dropRadius || ms.config.dropRadius : ms.config.radius;
       marker.kind = carrying ? 'delivery' : 'pickup';
       marker.progress = busy ? ms.progress : -1;
       this.marker.update(marker, this.camera);
@@ -733,7 +757,7 @@ export class Game {
     }
 
     // the boat or the truck: only where a load is handed over on the surface
-    if (point && !point.pad && !(kind === 'drop' && carrying)) {
+    if (point && !point.pad && !point.zone && !(kind === 'drop' && carrying)) {
       const scene =
         this._carrierScene ||
         (this._carrierScene = {
@@ -757,6 +781,10 @@ export class Game {
       this.carriers.update(null);
     }
 
+    if (kind === 'hunt') {
+      info.line = ms.phase === 'hunt' ? `Сбей пиратов: ${ms.drops} из ${m.count} · огонь — Q` : `Лети в район: ${point.name}`;
+      return info;
+    }
     if (kind === 'drop') {
       const left = (m.drops || 1) - ms.drops;
       if (carrying)
@@ -771,6 +799,99 @@ export class Game {
     else if (carrying) info.line = 'Вези груз: ' + where;
     else info.line = 'Забери груз: ' + where;
     return info;
+  }
+
+  // Pirates: their flight and fire, the player's gun, what happens when they win or lose.
+  _updateCombat(s, dt) {
+    const combat = this.combat;
+    const ms = this.missions;
+    const view = this._combatView || (this._combatView = {});
+    view.north = s.position.north;
+    view.east = s.position.east;
+    view.altitude = s.position.altitude;
+    view.agl = s.agl;
+    view.heading = s.heading;
+    view.pitch = s.pitch;
+    view.speed = s.groundSpeed;
+    view.settled = (s.floatsInWater || 0) >= 6 || s.wheelsOnGround >= 3;
+    view.crashed = s.crashed;
+    view.loaded = this.sim.payload > 0;
+    view.coins = ms.coins;
+    const events = combat.update(view, dt);
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (e.type === 'attack') {
+        this.audio.alarm();
+        const gun = this.hangar.weapon ? 'Огонь — Q.' : 'Оружия нет: уходи на скорости или садись.';
+        this.ui.toast(e.count > 1 ? `Пираты! Стая из ${e.count}. ${gun}` : `Пират на хвосте! ${gun}`, 'warn');
+      } else if (e.type === 'robbed') {
+        ms.coins = Math.max(0, ms.coins - e.coins);
+        if (e.cargo) {
+          ms.abandon();
+          this.sim.payload = 0;
+        }
+        this.audio.thump(0.8);
+        this.ui.toast(`Ограбили: ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Пулемёт продаётся в ангаре — G.`, 'warn');
+      } else if (e.type === 'gaveUp') {
+        this.ui.toast('Пираты отстали.', 'good');
+      }
+    }
+    // the player's gun: held key Q
+    const shot = this.hangar.weapon && this.input.keys.has('KeyQ') && !s.crashed ? combat.fire(view, this.hangar.weapon) : null;
+    if (shot) {
+      const cp = Math.cos(s.pitch);
+      const reach = shot.hit ? Math.hypot(shot.hit.north - view.north, shot.hit.east - view.east, shot.hit.altitude - view.altitude) : shot.range;
+      const from = this._tracerFrom || (this._tracerFrom = new THREE.Vector3());
+      const to = this._tracerTo || (this._tracerTo = new THREE.Vector3());
+      from.set(view.east + Math.sin(s.heading) * cp * 3, view.altitude + Math.sin(s.pitch) * 3, -(view.north + Math.cos(s.heading) * cp * 3));
+      to.set(
+        view.east + Math.sin(s.heading) * cp * reach,
+        view.altitude + Math.sin(s.pitch) * reach,
+        -(view.north + Math.cos(s.heading) * cp * reach),
+      );
+      this.pirateView.tracer(from, to, this.sim.t);
+      this.audio.gun();
+      if (shot.down) {
+        ms.coins += shot.bounty;
+        this.audio.thump(0.6);
+        const done = ms.huntKill();
+        if (done) this._onDelivered(done);
+        else this.ui.toast(`Пират сбит. +${shot.bounty} монет.`, 'good');
+      }
+    }
+    // their fire, drawn as lines towards the player
+    const active = combat.active();
+    for (let i = 0; i < active.length; i++) {
+      const p = active[i];
+      if (!p.firing || Math.floor(this.sim.t * 9 + p.id) === Math.floor((this.sim.t - dt) * 9 + p.id)) continue;
+      const from = this._tracerFrom || (this._tracerFrom = new THREE.Vector3());
+      const to = this._tracerTo || (this._tracerTo = new THREE.Vector3());
+      const wobble = Math.sin(this.sim.t * 37 + p.id) * 6;
+      from.set(p.east, p.altitude, -p.north);
+      to.set(view.east + wobble, view.altitude + Math.cos(this.sim.t * 29 + p.id) * 4, -view.north - wobble);
+      this.pirateView.tracer(from, to, this.sim.t);
+    }
+    // the pirates of a hunt mission are gone without being shot down: the hunt starts over
+    if (ms.phase === 'hunt' && !active.length && ms.huntLost()) this.ui.toast('Пираты ушли. Вернись в район, чтобы начать охоту заново.', 'info');
+    this.pirateView.update(combat.pirates, this.sim.t, dt);
+  }
+
+  // The hangar sells guns too.
+  buyWeapon(id) {
+    const problem = this.hangar.buyWeapon(id);
+    if (!problem) this._kitChanged();
+    return problem;
+  }
+
+  mountWeapon(id) {
+    const problem = this.hangar.mountWeapon(id);
+    if (!problem) this._kitChanged();
+    return problem;
+  }
+
+  _kitChanged() {
+    this.kit = this.hangar.kit();
+    this.missions.setKit(this.kit);
   }
 
   // A mission was completed, whatever its kind: coins are already counted by the rules.
@@ -978,6 +1099,7 @@ export class Game {
     const s = sim.getState();
     if (this.recorder.mode !== 'playing' && !this.paused) {
       this._updateMissions(s, steps * DT);
+      this._updateCombat(s, steps * DT);
       if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
       if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
         this.setAircraft(Object.keys(this.hangar.owned)[0]);
@@ -1055,6 +1177,7 @@ export class Game {
       mouseYoke: input.mouseYoke,
       map: this.map,
       mission,
+      combat: this._combatInfo(),
       lever: sim.ac.rotor ? (sim.ac.rotor.vacuum ? 'ТЯГА' : 'ШАГ') : 'ГАЗ',
       rpmMax: sim.ac.json.engine.rpmMax,
     });

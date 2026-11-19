@@ -10,10 +10,12 @@ export const PHASE_LOADING = 'loading'; // standing in the circle, the cargo is 
 export const PHASE_CARRYING = 'carrying'; // cargo on board, fly to the delivery point
 export const PHASE_UNLOADING = 'unloading'; // standing in the delivery circle
 export const PHASE_COURSE = 'course'; // flying a ring course against the clock
+export const PHASE_HUNT = 'hunt'; // fighting the pirates of a hunt mission
 
 // Kinds of missions (the `kind` field of a mission; a mission without it is a delivery):
 //   delivery  stop in a circle, load, fly, stop in another circle, unload
 //   course    fly through the gates in order; the time decides the medal and the reward
+//   hunt      fly into an area where pirates lurk and shoot down `count` of them (needs a gun)
 //   drop      take a load (in a circle, or by skimming the water: `scoop`), then release it over the
 //             target from low height; `drops` loads are needed (a fire takes more than one)
 const MEDALS = ['gold', 'silver', 'bronze'];
@@ -81,8 +83,8 @@ export function resolvePoint(point, airfields) {
 // What the missions need to know about the aircraft, taken from a state snapshot of the flight core.
 // "Settled" means resting on its wheels (three or more) or on its floats (six or more sections).
 // What a craft can do. A mission lists what it needs; a craft without it cannot fly that mission.
-export const FULL_KIT = { floats: true, vtol: true, capacity: Infinity, dive: true, space: true };
-const kitKey = (kit) => `${kit.floats ? 1 : 0}${kit.vtol ? 1 : 0}${kit.dive ? 1 : 0}${kit.space ? 1 : 0}:${kit.capacity}`;
+export const FULL_KIT = { floats: true, vtol: true, capacity: Infinity, dive: true, space: true, weapon: true };
+const kitKey = (kit) => `${kit.floats ? 1 : 0}${kit.vtol ? 1 : 0}${kit.dive ? 1 : 0}${kit.space ? 1 : 0}${kit.weapon ? 1 : 0}:${kit.capacity}`;
 
 // kit: what the craft can do (see shop.js kitOf); true / false is accepted for "has floats".
 export function missionView(state, kit, out = {}) {
@@ -119,6 +121,20 @@ export class MissionSystem {
       airfield: null,
     });
     this.missions = def.missions.map((m) => {
+      if (m.kind === 'hunt') {
+        const zone = {
+          north: m.area.north,
+          east: m.area.east,
+          water: false,
+          zone: true,
+          heading: 0,
+          elevation: 0,
+          radius: m.area.radius,
+          name: m.area.name || 'район охоты',
+          airfield: null,
+        };
+        return { ...m, requires: m.requires || [], from: zone, to: zone, cargoMass: 0, needs: { weapon: true, ...(m.needs || {}) } };
+      }
       if (m.kind === 'course') {
         const gates = m.gates.map((g, i) => gatePoint(g, `кольцо ${i + 1} из ${m.gates.length}`));
         return { ...m, requires: m.requires || [], gates, from: gates[0], to: gates[gates.length - 1], cargoMass: 0 };
@@ -181,6 +197,7 @@ export class MissionSystem {
     if (needs.floats && !kit.floats) return 'floats';
     if (needs.dive && !kit.dive) return 'dive';
     if (needs.space && !kit.space) return 'space';
+    if (needs.weapon && !kit.weapon) return 'weapon';
     if (needs.capacity > kit.capacity) return 'capacity';
     return '';
   }
@@ -225,7 +242,8 @@ export class MissionSystem {
       text: m.text,
       cargo: m.cargo,
       cargoMass: m.cargoMass,
-      from: m.kind === 'course' ? `${m.gates.length} колец` : m.from ? m.from.name : 'вода из моря',
+      count: m.count || 0,
+      from: m.kind === 'hunt' ? m.from.name : m.kind === 'course' ? `${m.gates.length} колец` : m.from ? m.from.name : 'вода из моря',
       medals: m.medals || null,
       record: this.records[m.id] || null,
       to: m.to.name,
@@ -314,7 +332,13 @@ export class MissionSystem {
     const m = this.mission();
     if (!m) return events;
     if (view.crashed) {
-      if (this.phase === PHASE_CARRYING || this.phase === PHASE_UNLOADING || this.phase === PHASE_LOADING || this.phase === PHASE_COURSE) {
+      if (
+        this.phase === PHASE_CARRYING ||
+        this.phase === PHASE_UNLOADING ||
+        this.phase === PHASE_LOADING ||
+        this.phase === PHASE_COURSE ||
+        this.phase === PHASE_HUNT
+      ) {
         const lost = this.phase === PHASE_CARRYING || this.phase === PHASE_UNLOADING;
         this.gate = 0;
         this.timer = 0;
@@ -326,6 +350,19 @@ export class MissionSystem {
       return events;
     }
     if (m.kind === 'course') return this._updateCourse(m, view, dt);
+    if (m.kind === 'hunt') {
+      // the hunt starts when the player flies into the area; the game then brings the pirates in
+      if (this.phase === PHASE_TO_PICKUP && !view.settled) {
+        const dn = view.north - m.from.north;
+        const de = view.east - m.from.east;
+        if (dn * dn + de * de <= m.from.radius * m.from.radius) {
+          this.phase = PHASE_HUNT;
+          this.drops = 0;
+          events.push({ type: 'huntStarted', mission: m, count: m.count });
+        }
+      }
+      return events;
+    }
     if (m.kind === 'drop' && (this.phase === PHASE_CARRYING || m.scoop)) return this._updateScoop(m, view, dt);
     const point = this.target();
     const dn = view.north - point.north;
@@ -377,6 +414,23 @@ export class MissionSystem {
       default:
     }
     return events;
+  }
+
+  // A pirate of a hunt mission was shot down. Returns the 'delivered' event when it was the last one.
+  huntKill() {
+    const m = this.mission();
+    if (!m || m.kind !== 'hunt' || this.phase !== PHASE_HUNT) return null;
+    this.drops++;
+    return this.drops >= m.count ? this._complete(m, this.reward(m)) : null;
+  }
+
+  // The pirates of a hunt got away (or robbed the player): the hunt has to be started again.
+  huntLost() {
+    const m = this.mission();
+    if (!m || m.kind !== 'hunt' || this.phase !== PHASE_HUNT) return false;
+    this.phase = PHASE_TO_PICKUP;
+    this.drops = 0;
+    return true;
   }
 
   // The mission is done: coins, progress, the next mission. Returns the 'delivered' event.
