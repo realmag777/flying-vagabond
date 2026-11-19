@@ -671,6 +671,12 @@ export function createDevPanel(game, root) {
         game.sim.payload = game._payload();
       }),
     );
+    const auto = checkbox(
+      'Грузовик работает сам (сел в грузовик — он копает и возит)',
+      () => !!game.truckAuto,
+      (v) => (game.truckAuto = v),
+    );
+    mining.push(auto);
     page.append(section('Цены'), ...prices, section('Добыча'), ...mining, section('Быстро'), bar, status);
     return () => {
       for (const row of prices) row.sync();

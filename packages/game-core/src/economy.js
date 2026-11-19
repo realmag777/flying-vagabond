@@ -289,6 +289,11 @@ export class Economy {
     return { layer, heaps, total: ore * heaps.length, store: this.owned[q.id]?.store || 0, paidBonus: false };
   }
 
+  // Ore in a whole heap of the open layer of a quarry (of the first layer if it is not owned), kg.
+  heapOre(id) {
+    return this._heapOre(this.quarryById.get(id), this.owned[id]?.layer || 1);
+  }
+
   quarryState(id) {
     return this.owned[id] || null;
   }

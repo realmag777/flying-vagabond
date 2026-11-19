@@ -326,6 +326,96 @@ if (scenario === 'trade') {
   });
   console.log(JSON.stringify(result));
 }
+if (scenario === 'quarry') {
+  // the quarry of the home island: buy it, get into the truck, dig by hand and by the automatic driver
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
+  const result = {};
+  const id = arg('quarry', 'home-iron');
+  const airfield = await page.evaluate((q) => {
+    const g = window.__fv.game;
+    const quarry = g.economy.quarryById.get(q);
+    const market = g.economy.marketById.get(quarry.market);
+    g.missions.coins = Math.max(g.missions.coins, 20000);
+    return market.airfield;
+  }, id);
+  if (airfield !== 'home') {
+    await page.evaluate((a) => window.__fv.game.reset('runway', a), airfield);
+    await page.waitForTimeout(1500);
+  }
+  await page.keyboard.press('KeyI');
+  await page.waitForTimeout(300);
+  result.buy = await page.evaluate((q) => window.__fv.game.economy.buyQuarry(q), id);
+  await page.evaluate(() => window.__fv.game.ui.menu.refresh());
+  await page.evaluate(() => document.querySelector('.gm-body').scrollTo(0, 99999));
+  await page.waitForTimeout(200);
+  await shot('quarry-' + id + '-menu');
+  result.enter = await page.evaluate((q) => window.__fv.game.driveTruck(q), id);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(800);
+  await shot('quarry-' + id + '-truck');
+  // the whole quarry from further away
+  await page.evaluate(() => (window.__fv.game._truckView.distance = 45));
+  await page.waitForTimeout(500);
+  await shot('quarry-' + id + '-overview');
+  await page.evaluate(() => (window.__fv.game._truckView.distance = 15));
+  // by hand: forward for a while, a turn
+  const pose = () => page.evaluate(() => ({ ...window.__fv.game.truck.serialize(), kg: window.__fv.game.economy.truck.kg }));
+  const p0 = await pose();
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(2500);
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.up('KeyW');
+  const p1 = await pose();
+  result.byHand = { moved: Math.hypot(p1.north - p0.north, p1.east - p0.east).toFixed(1), turned: (p1.heading - p0.heading).toFixed(2) };
+  // the automatic driver works for a while
+  await page.evaluate(() => (window.__fv.game.truckAuto = true));
+  await page.waitForTimeout(9000);
+  await shot('quarry-' + id + '-digging');
+  await page.evaluate(() => (window.__fv.game.timeScale = 8));
+  const t0 = Date.now();
+  await page.waitForFunction((q) => window.__fv.game.economy.quarryState(q).store > 350, id, { timeout: 120000 });
+  await page.evaluate(() => (window.__fv.game.timeScale = 1));
+  await page.waitForTimeout(600);
+  await shot('quarry-' + id + '-store');
+  result.afterOneLoad = await page.evaluate((q) => {
+    const g = window.__fv.game;
+    const x = g.economy.quarryList().find((e) => e.id === q);
+    return { progress: +x.progress.toFixed(3), store: Math.round(x.store), left: Math.round(x.left) };
+  }, id);
+  // the whole layer
+  await page.evaluate(() => (window.__fv.game.timeScale = 8));
+  await page.waitForFunction(
+    (q) => window.__fv.game.economy.quarryList().find((e) => e.id === q).done && window.__fv.game.economy.truck.kg === 0,
+    id,
+    { timeout: 240000 },
+  );
+  await page.evaluate(() => (window.__fv.game.timeScale = 1));
+  result.layerSecondsReal = Math.round((Date.now() - t0) / 1000);
+  await page.waitForTimeout(600);
+  await shot('quarry-' + id + '-done');
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(600);
+  result.left = await page.evaluate(() => !window.__fv.game.driving);
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  await shot('quarry-' + id + '-market');
+  result.load = await page.evaluate((q) => {
+    const g = window.__fv.game;
+    const problem = g.loadOre(q);
+    return {
+      problem,
+      hold: g.economy.holdMass(),
+      payload: g.sim.payload,
+      store: Math.round(g.economy.quarryState(q).store),
+      coins: g.missions.coins,
+    };
+  }, id);
+  await page.keyboard.press('Escape');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));

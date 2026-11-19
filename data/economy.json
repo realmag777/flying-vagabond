@@ -16,20 +16,81 @@
     "layerPriceFactor": 0.6
   },
   "goods": [
-    { "id": "fish", "name": "Рыба", "price": 1 },
-    { "id": "fruit", "name": "Фрукты", "price": 1.4 },
-    { "id": "timber", "name": "Доски", "price": 0.8 },
-    { "id": "ice", "name": "Лёд", "price": 0.6 },
-    { "id": "fuel", "name": "Топливо", "price": 2 },
-    { "id": "tools", "name": "Инструменты", "price": 3 },
-    { "id": "spice", "name": "Пряности", "price": 5 },
-    { "id": "medicine", "name": "Лекарства", "price": 6 },
-    { "id": "pearls", "name": "Жемчуг", "price": 14 },
-    { "id": "iron", "name": "Железная руда", "price": 1.6, "ore": true },
-    { "id": "sulfur", "name": "Сера", "price": 2, "ore": true },
-    { "id": "copper", "name": "Медная руда", "price": 2.4, "ore": true },
-    { "id": "crystal", "name": "Кристаллы", "price": 9, "ore": true },
-    { "id": "moonstone", "name": "Лунный камень", "price": 16, "ore": true }
+    {
+      "id": "fish",
+      "name": "Рыба",
+      "price": 1
+    },
+    {
+      "id": "fruit",
+      "name": "Фрукты",
+      "price": 1.4
+    },
+    {
+      "id": "timber",
+      "name": "Доски",
+      "price": 0.8
+    },
+    {
+      "id": "ice",
+      "name": "Лёд",
+      "price": 0.6
+    },
+    {
+      "id": "fuel",
+      "name": "Топливо",
+      "price": 2
+    },
+    {
+      "id": "tools",
+      "name": "Инструменты",
+      "price": 3
+    },
+    {
+      "id": "spice",
+      "name": "Пряности",
+      "price": 5
+    },
+    {
+      "id": "medicine",
+      "name": "Лекарства",
+      "price": 6
+    },
+    {
+      "id": "pearls",
+      "name": "Жемчуг",
+      "price": 14
+    },
+    {
+      "id": "iron",
+      "name": "Железная руда",
+      "price": 1.6,
+      "ore": true
+    },
+    {
+      "id": "sulfur",
+      "name": "Сера",
+      "price": 2,
+      "ore": true
+    },
+    {
+      "id": "copper",
+      "name": "Медная руда",
+      "price": 2.4,
+      "ore": true
+    },
+    {
+      "id": "crystal",
+      "name": "Кристаллы",
+      "price": 9,
+      "ore": true
+    },
+    {
+      "id": "moonstone",
+      "name": "Лунный камень",
+      "price": 16,
+      "ore": true
+    }
   ],
   "markets": [
     {
@@ -76,7 +137,17 @@
       "id": "ember",
       "airfield": "ember",
       "name": "Лавка в Шлаке",
-      "levels": { "sulfur": 0.7, "iron": 0.7, "tools": 1.5, "fish": 1.4, "fruit": 1.5, "medicine": 1.4, "fuel": 1.3, "timber": 1.4, "ice": 1.5 }
+      "levels": {
+        "sulfur": 0.7,
+        "iron": 0.7,
+        "tools": 1.5,
+        "fish": 1.4,
+        "fruit": 1.5,
+        "medicine": 1.4,
+        "fuel": 1.3,
+        "timber": 1.4,
+        "ice": 1.5
+      }
     },
     {
       "id": "frost",
@@ -99,7 +170,17 @@
       "id": "lagoon",
       "airfield": "lagoon",
       "name": "Причал Мотыльков",
-      "levels": { "pearls": 0.6, "fish": 0.6, "fruit": 0.9, "tools": 1.5, "timber": 1.5, "medicine": 1.4, "iron": 1.5, "copper": 1.4, "spice": 1.2 }
+      "levels": {
+        "pearls": 0.6,
+        "fish": 0.6,
+        "fruit": 0.9,
+        "tools": 1.5,
+        "timber": 1.5,
+        "medicine": 1.4,
+        "iron": 1.5,
+        "copper": 1.4,
+        "spice": 1.2
+      }
     },
     {
       "id": "skyhaven",
@@ -124,14 +205,30 @@
       "id": "crown",
       "airfield": "crown",
       "name": "Контора Копей Короны",
-      "levels": { "crystal": 0.7, "copper": 0.9, "tools": 1.4, "fruit": 1.5, "fish": 1.5, "fuel": 1.4, "medicine": 1.3 }
+      "levels": {
+        "crystal": 0.7,
+        "copper": 0.9,
+        "tools": 1.4,
+        "fruit": 1.5,
+        "fish": 1.5,
+        "fuel": 1.4,
+        "medicine": 1.3
+      }
     },
     {
       "id": "aerie",
       "airfield": "aerie",
       "name": "Склад Поста Гнездо",
       "depth": 150,
-      "levels": { "fish": 1.7, "fruit": 1.7, "fuel": 1.6, "tools": 1.5, "medicine": 1.5, "ice": 1.3, "spice": 1.5 }
+      "levels": {
+        "fish": 1.7,
+        "fruit": 1.7,
+        "fuel": 1.6,
+        "tools": 1.5,
+        "medicine": 1.5,
+        "ice": 1.3,
+        "spice": 1.5
+      }
     },
     {
       "id": "moon",
@@ -139,7 +236,15 @@
       "far": true,
       "name": "Обмен Лунной базы",
       "depth": 200,
-      "levels": { "moonstone": 0.6, "fuel": 2.2, "fruit": 2.5, "fish": 2.5, "medicine": 2, "tools": 2, "ice": 2 }
+      "levels": {
+        "moonstone": 0.6,
+        "fuel": 2.2,
+        "fruit": 2.5,
+        "fish": 2.5,
+        "medicine": 2,
+        "tools": 2,
+        "ice": 2
+      }
     }
   ],
   "quarries": [
@@ -152,7 +257,13 @@
       "price": 1200,
       "rows": 5,
       "cols": 5,
-      "orePerCell": 140
+      "orePerCell": 140,
+      "site": {
+        "north": 278,
+        "east": 26,
+        "headingDeg": 0,
+        "spacing": 9
+      }
     },
     {
       "id": "ember-sulfur",
@@ -163,7 +274,13 @@
       "price": 1800,
       "rows": 6,
       "cols": 6,
-      "orePerCell": 120
+      "orePerCell": 120,
+      "site": {
+        "north": 1153,
+        "east": -662,
+        "headingDeg": 0,
+        "spacing": 9
+      }
     },
     {
       "id": "dunes-copper",
@@ -174,7 +291,13 @@
       "price": 2500,
       "rows": 6,
       "cols": 6,
-      "orePerCell": 100
+      "orePerCell": 100,
+      "site": {
+        "north": -457,
+        "east": -469,
+        "headingDeg": 0,
+        "spacing": 9
+      }
     },
     {
       "id": "crown-crystal",
@@ -185,7 +308,13 @@
       "price": 6000,
       "rows": 5,
       "cols": 5,
-      "orePerCell": 60
+      "orePerCell": 60,
+      "site": {
+        "north": 295,
+        "east": -291,
+        "headingDeg": 0,
+        "spacing": 9
+      }
     },
     {
       "id": "moon-stone",
@@ -196,7 +325,13 @@
       "price": 12000,
       "rows": 6,
       "cols": 6,
-      "orePerCell": 40
+      "orePerCell": 40,
+      "site": {
+        "north": 132,
+        "east": -292,
+        "headingDeg": 0,
+        "spacing": 9
+      }
     }
   ]
 }

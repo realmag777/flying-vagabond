@@ -105,6 +105,7 @@ ui.menu = createMenu(
     loadOre: held((id) => game.loadOre(id)),
     buyQuarry: held((id) => game.economy.buyQuarry(id)),
     buyLayer: held((id) => game.buyLayer(id)),
+    driveTruck: (id) => game.driveTruck(id),
     onOpen: () => {
       pausedBefore = game.paused;
       game.paused = true;

@@ -208,6 +208,12 @@ export function createMenu(root, source, actions) {
       c.fillStyle = '#5fd0ff';
       c.fillText('◆ ' + d.name, X(d.east), Y(d.north));
     }
+    // quarries
+    for (const q of data.quarries) {
+      if (q.north === undefined) continue;
+      c.fillStyle = '#ff9a4a';
+      c.fillText('▲ ' + q.name + (q.owned ? ' — твой' : ''), X(q.east), Y(q.north) - 9);
+    }
     // missions: a mark at the start of every one; the chosen one also shows its route
     // (a line to the end, the chain of rings, or the hunting area)
     const hot = []; // clickable points: { x, y, bx, by, id }
@@ -380,7 +386,7 @@ export function createMenu(root, source, actions) {
       el(
         'div',
         'gm-text',
-        'Кружок — начало задания: нажми на него, появится путь. Серый — пока недоступно. Колесо мыши — ближе и дальше, приблизив, карту можно двигать. Белая стрелка — ты. Пунктирное кольцо — остров в воздухе. ◆ — место для ныряния.',
+        'Кружок — начало задания: нажми на него, появится путь. Серый — пока недоступно. Колесо мыши — ближе и дальше, приблизив, карту можно двигать. Белая стрелка — ты. Пунктирное кольцо — остров в воздухе. ◆ — место для ныряния. ▲ — карьер.',
       ),
     );
     side.append(legend);

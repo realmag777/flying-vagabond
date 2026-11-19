@@ -26,6 +26,10 @@ export class Hud {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  clear() {
+    this.ctx.clearRect(0, 0, this.w, this.h);
+  }
+
   // s: state snapshot of the flight core; info: { camera, paused, parkingBrake, brake, trim, flapTarget, mouseYoke, realism }
   draw(s, info) {
     const c = this.ctx;

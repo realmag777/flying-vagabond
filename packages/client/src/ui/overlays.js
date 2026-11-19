@@ -58,10 +58,34 @@ export function createOverlays(root) {
   crashCard.append(el('h2', '', 'Авария'), crashReason, crashNote, crashBar);
   crash.append(crashCard);
 
+  // the panel of the quarry truck: how much is dug, how full the truck is, what to do next
+  const mining = el('div', 'fv-mining fv-hidden');
+  const miningTitle = el('div', 'fv-mining-title', '');
+  const miningBar = (label) => {
+    const row = el('div', 'fv-mining-row');
+    const fill = el('div', 'fv-mining-fill');
+    const track = el('div', 'fv-mining-track');
+    track.append(fill);
+    const value = el('span', 'fv-mining-value', '');
+    row.append(el('span', 'fv-mining-label', label), track, value);
+    return { row, fill, value };
+  };
+  const miningDug = miningBar('Выработано');
+  const miningLoad = miningBar('Кузов');
+  const miningHint = el('div', 'fv-mining-hint', '');
+  mining.append(
+    miningTitle,
+    miningDug.row,
+    miningLoad.row,
+    miningHint,
+    el('div', 'fv-mining-keys', 'W S или ↑ ↓ — ход · A D или ← → — руль · пробел — тормоз · E — вернуться в самолёт'),
+  );
+  let miningShown = '';
+
   // short messages at the top of the screen
   const toasts = el('div', 'fv-toasts');
 
-  root.append(start, help, crash, toasts);
+  root.append(start, help, crash, mining, toasts);
 
   const api = {
     onStart: null,
@@ -113,6 +137,24 @@ export function createOverlays(root) {
     },
     toggleHelp() {
       help.classList.toggle('fv-hidden');
+    },
+    // info: { title, progress 0..1, left kg, load kg, capacity kg, hint }
+    showMining(info) {
+      const text = `${info.title}|${Math.round(info.progress * 1000)}|${Math.round(info.load)}|${info.hint}`;
+      if (text === miningShown) return;
+      miningShown = text;
+      mining.classList.remove('fv-hidden');
+      miningTitle.textContent = info.title;
+      miningDug.fill.style.width = `${Math.round(info.progress * 100)}%`;
+      miningDug.value.textContent = `${Math.round(info.progress * 100)}% · осталось ${Math.round(info.left)} кг`;
+      miningLoad.fill.style.width = `${Math.round(Math.min(1, info.load / info.capacity) * 100)}%`;
+      miningLoad.fill.classList.toggle('fv-mining-full', info.load >= info.capacity - 0.5);
+      miningLoad.value.textContent = `${Math.round(info.load)} / ${info.capacity} кг`;
+      miningHint.textContent = info.hint;
+    },
+    hideMining() {
+      miningShown = '';
+      mining.classList.add('fv-hidden');
     },
     // The game menu (map, missions, hangar, weapons) is made in main.js and hooked in here.
     menu: null,
