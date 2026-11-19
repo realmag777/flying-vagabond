@@ -402,7 +402,7 @@
     "gPositive": 3.5,
     "gNegative": -1,
     "gUltimateFactor": 1.5,
-    "vne": 62
+    "vne": 85
   },
   "sources": {
     "general": "Game aircraft, not a model of a real one. Derived from the Vagabond file by tools/aircraft/derive.mjs: the shape of the lift curve (scaled by 1), the drag rise at high angles, the ground effect and the stability derivatives not listed below are inherited from it (and through it from the Trainer).",
@@ -413,7 +413,7 @@
     "rotate": 0,
     "climb": 30,
     "approach": 20,
-    "cruise": 45
+    "cruise": 60
   },
   "game": {
     "capacity": 150
@@ -429,7 +429,7 @@
     "translationalLift": 0.12,
     "groundEffect": 0.14,
     "maxTilt": 0.14,
-    "flapback": 0.0018,
+    "flapback": 0.0008,
     "rateTilt": 0.06,
     "hubStiffness": 4000,
     "rollDamping": 600,
@@ -438,8 +438,8 @@
     "pedalRange": 1.8,
     "yawDamping": 2600,
     "finFactor": 6,
-    "stabiliser": 2,
-    "dragArea": [0.9, 5, 7],
+    "stabiliser": 1.2,
+    "dragArea": [0.42, 5, 7],
     "discDrag": 1.1
   },
   "water": {

@@ -332,8 +332,8 @@ export class Assists {
         let wantRoll = input.roll * HELI_TILT * 1.2;
         if (a.wingLeveler > 0) {
           // released stick: tilt against the motion until it stops
-          if (Math.abs(input.pitch) < 0.05) wantPitch += a.wingLeveler * clamp(0.03 * sim.u, -0.3, 0.3);
-          if (Math.abs(input.roll) < 0.05) wantRoll -= a.wingLeveler * clamp(0.03 * sim.v, -0.3, 0.3);
+          if (Math.abs(input.pitch) < 0.05) wantPitch += a.wingLeveler * clamp(0.05 * sim.u, -0.42, 0.42);
+          if (Math.abs(input.roll) < 0.05) wantRoll -= a.wingLeveler * clamp(0.05 * sim.v, -0.42, 0.42);
         }
         const cmdPitch = 3.2 * (wantPitch - attitude) - 0.9 * sim.q;
         const cmdRoll = 3.2 * (wantRoll - bank) - 0.7 * sim.p;
@@ -343,7 +343,7 @@ export class Assists {
         pitch -= a.pitchDamper * 0.6 * sim.q;
         roll -= a.rollDamper * 0.4 * sim.p;
       }
-      yaw += a.autoCoordination * (-0.9 * sim.r + (sim.u > 8 ? 2.5 * sim.beta : 0));
+      yaw += a.autoCoordination * (-0.9 * sim.r + (sim.u > 8 && !rot.vacuum ? 2.5 * sim.beta : 0));
       if (a.verticalHold > 0) {
         const climb = -(sim.r20 * sim.u + sim.r21 * sim.v + sim.r22 * sim.w);
         // the lever: a wide middle zone holds the height, above it climbs, below it descends

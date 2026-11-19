@@ -981,9 +981,10 @@ export class FlightSim {
     // torque of the main rotor and the tail rotor that balances it in the hover
     const torqueHover = (weight * vHover * 1.3) / rot.omega;
     const share = thrust / weight;
-    const torque = torqueHover * share * Math.sqrt(share > 0 ? share : 0);
+    // (a rocket engine has no rotor and twists nothing)
+    const torque = rot.vacuum ? torqueHover : torqueHover * share * Math.sqrt(share > 0 ? share : 0);
     let mz = (torque - torqueHover) * cfg.propEffects + torqueHover * rot.pedalRange * this.cYaw - rot.yawDamping * this.r;
-    fy += (torqueHover / rot.tailArm) * cfg.propEffects * 0.5; // the tail rotor also pushes sideways
+    if (!rot.vacuum) fy += (torqueHover / rot.tailArm) * cfg.propEffects * 0.5; // the tail rotor also pushes sideways
     // fuselage: drag, the rotor disc as a parachute in a descent, fin and stabiliser at speed
     const k = 0.5 * rho;
     fx -= k * rot.dragArea[0] * ua * Math.abs(ua);

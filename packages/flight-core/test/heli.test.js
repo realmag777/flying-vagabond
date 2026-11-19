@@ -87,7 +87,7 @@ test('top speed is that of a light helicopter, and a turn with the stick does no
   let s = fly(h, 50, () => ({ throttle: 0.6, pitch: -1 }));
   assert.equal(s.crashed, false, s.crashReason);
   const top = s.groundSpeed / KT;
-  assert.ok(top > 60 && top < 115, `top speed ${top.toFixed(0)} kt`);
+  assert.ok(top > 115 && top < 165, `top speed ${top.toFixed(0)} kt`);
   const heading = s.heading;
   s = fly(h, 12, () => ({ throttle: 0.5, pitch: -0.6, roll: 0.7 }));
   assert.equal(s.crashed, false, s.crashReason);
@@ -159,4 +159,14 @@ test('the helicopter with its assists is deterministic and can be saved', () => 
   b.assists.restore(assistSave);
   fly(b, 8, later);
   assert.deepEqual(b.sim.serialize(), a.sim.serialize());
+});
+
+test('the rocket lander keeps its nose where it was: full thrust, a climb and a tilt do not spin it', () => {
+  const comet = readJson('data/aircraft/comet.json');
+  const h = setup({ json: comet });
+  const s = fly(h, 25, (st, t) => ({ throttle: 1, pitch: t > 8 && t < 14 ? -0.6 : 0, roll: t > 14 && t < 20 ? 0.6 : 0 }));
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.ok(s.position.altitude > 500, `climbed ${s.position.altitude.toFixed(0)} m`);
+  assert.ok(Math.abs(s.heading) < 0.2, `heading drift ${((s.heading * 180) / Math.PI).toFixed(1)} deg`);
+  assert.ok(Math.abs(s.angularVelocity[2]) < 0.02, 'no yaw rate left');
 });
