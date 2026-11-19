@@ -97,6 +97,15 @@ export function compileAircraft(json) {
     // engine
     // engine: "piston" drives the propeller tables below; "turbine" is a simple thrust engine
     turbine: json.engine.type === 'turbine',
+    // A helicopter: the lift comes from a rotor instead of a wing (see _rotorForces).
+    rotor: json.rotor
+      ? {
+          ...json.rotor,
+          area: Math.PI * json.rotor.radius * json.rotor.radius,
+          omega: (json.rotor.rpm * TWO_PI) / 60,
+          thrustFactor: json.rotor.thrustFactor ?? 1,
+        }
+      : null,
     powerMax: json.engine.powerMaxW ?? 0,
     omegaMax: (json.engine.rpmMax * TWO_PI) / 60,
     omegaIdle: (json.engine.rpmIdle * TWO_PI) / 60,
@@ -140,7 +149,8 @@ export function compileAircraft(json) {
       c: p.c,
       travel: p.travel || 0,
       steerable: !!p.steerable,
-      brake: p.brake === 'left' ? 1 : p.brake === 'right' ? 2 : 0,
+      brake: p.skid ? 3 : p.brake === 'left' ? 1 : p.brake === 'right' ? 2 : 0,
+      skid: !!p.skid, // a skid does not roll: it always brakes
       fatal: !!p.fatal,
       propStrike: p.name === 'prop',
       // float: a buoyant section of a pontoon; works on water, acts as a skid on land
@@ -480,7 +490,13 @@ export class FlightSim {
     let thrust;
     let propTorque;
     let engineTorque;
-    if (ac.turbine) {
+    if (ac.rotor) {
+      // Rotorcraft: a governor keeps the rotor speed; the "throttle" lever is the collective pitch.
+      this.omegaDot = (ac.rotor.omega - omega) / 1.5;
+      thrust = 0;
+      propTorque = 0;
+      engineTorque = 0;
+    } else if (ac.turbine) {
       // Thrust engine: the spool follows the throttle with a lag; thrust depends on the spool speed and
       // the air density and hardly on the flight speed. With the throttle closed the windmilling
       // propeller acts as an air brake.
@@ -524,6 +540,17 @@ export class FlightSim {
     let mx = 0;
     let my = ac.propZ * thrust;
     let mz = -ac.propY * thrust;
+    if (ac.rotor) {
+      const out = this._rotor || (this._rotor = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0, thrust: 0 });
+      this._rotorForces(out, ua, va, wa, rho);
+      fx += out.fx;
+      fy += out.fy;
+      fz += out.fz;
+      mx += out.mx;
+      my += out.my;
+      mz += out.mz;
+      this.thrust = out.thrust;
+    }
     const fxEffects = cfg.propEffects;
     if (fxEffects > 0) {
       const sense = ac.propSense;
@@ -731,7 +758,7 @@ export class FlightSim {
         hy /= hl;
         const vLong = vn * hx + ve * hy;
         const vLat = -vn * hy + ve * hx;
-        const brakeCmd = Math.max(this.cParking, gp.brake === 1 ? this.cBrakeL : gp.brake === 2 ? this.cBrakeR : 0);
+        const brakeCmd = gp.skid ? 1 : Math.max(this.cParking, gp.brake === 1 ? this.cBrakeL : gp.brake === 2 ? this.cBrakeR : 0);
         const capLong = (sf.rolling + (gp.brake ? brakeCmd * sf.brake * ac.brakeFactor : 0)) * N;
         const capLat = sf.lateral * N;
         // Brush tyre: a bristle deflection per direction, clamped by the available friction.
@@ -804,6 +831,69 @@ export class FlightSim {
     this.my = my;
     this.mz = mz;
     this.nz = -fz / ((ac.mass + this.payload) * G0);
+  }
+
+  // Forces and moments of a helicopter (body axes), written to `out`.
+  //
+  // Main rotor: the thrust follows the collective lever; it falls when the air flows down through
+  // the disc (climb) and rises when it flows up (descent), grows a little with forward speed
+  // (translational lift) and near the ground (ground effect). The cyclic stick tilts the disc, and
+  // with it the thrust; the disc also tilts back with forward speed (flap-back) and lags behind the
+  // body when it rotates, which damps pitch and roll. Tail rotor: balances the torque of the main
+  // rotor in the hover, the pedals change it. Fuselage: drag along each axis, a fin and a stabiliser.
+  // Not modelled: blade stall, vortex ring state, autorotation with a dead engine, rotor speed droop.
+  _rotorForces(out, ua, va, wa, rho) {
+    const ac = this.ac;
+    const rot = ac.rotor;
+    const cfg = this.config;
+    const weight = (ac.mass + this.payload) * G0;
+    const sigma = rho / RHO0;
+    const vHover = Math.sqrt(weight / (2 * rho * rot.area)); // induced velocity in the hover
+    const vPlane2 = ua * ua + va * va;
+    // collective -> thrust
+    let thrust =
+      weight *
+      (rot.collectiveMin + (rot.collectiveMax - rot.collectiveMin) * this.throttleAct) *
+      rot.thrustFactor *
+      Math.pow(sigma, rot.densityExponent);
+    const climb = -wa; // air flowing down through the disc
+    thrust *= clamp(1 - (rot.inflowDamping * climb) / vHover, 0.2, 2.2);
+    thrust *= 1 + (rot.translationalLift * vPlane2) / (vPlane2 + 144);
+    const hubAgl = this.agl + rot.hubHeight;
+    const near = 1 - hubAgl / (2 * rot.radius);
+    if (near > 0) thrust *= 1 + rot.groundEffect * near * near;
+    // disc tilt: stick (with trim), flap-back with speed, lag behind the rotating body
+    const lon = clamp(this.cPitch + this.cTrim * ac.trimAuthority, -1, 1);
+    const a1 = rot.maxTilt * lon + rot.flapback * ua - rot.rateTilt * this.q; // positive: tilted back
+    const b1 = rot.maxTilt * this.cRoll - rot.flapback * va - rot.rateTilt * this.p; // positive: tilted right
+    let fx = -thrust * Math.sin(a1);
+    let fy = thrust * Math.sin(b1);
+    let fz = -thrust * Math.cos(a1) * Math.cos(b1);
+    // the hub is above the centre of gravity: r = (0, 0, -hubHeight)
+    const h = rot.hubHeight;
+    const mx = h * fy + rot.hubStiffness * b1 - rot.rollDamping * this.p;
+    let my = -h * fx + rot.hubStiffness * a1 - rot.pitchDamping * this.q;
+    // torque of the main rotor and the tail rotor that balances it in the hover
+    const torqueHover = (weight * vHover * 1.3) / rot.omega;
+    const share = thrust / weight;
+    const torque = torqueHover * share * Math.sqrt(share > 0 ? share : 0);
+    let mz = (torque - torqueHover) * cfg.propEffects + torqueHover * rot.pedalRange * this.cYaw - rot.yawDamping * this.r;
+    fy += (torqueHover / rot.tailArm) * cfg.propEffects * 0.5; // the tail rotor also pushes sideways
+    // fuselage: drag, the rotor disc as a parachute in a descent, fin and stabiliser at speed
+    const k = 0.5 * rho;
+    fx -= k * rot.dragArea[0] * ua * Math.abs(ua);
+    fy -= k * rot.dragArea[1] * va * Math.abs(va);
+    fz -= k * (rot.dragArea[2] + (wa > 0 ? rot.discDrag * rot.area : 0)) * wa * Math.abs(wa);
+    const forward = ua > 0 ? ua : 0;
+    mz += rot.finFactor * rho * forward * va;
+    my -= rot.stabiliser * rho * forward * wa;
+    out.fx = fx;
+    out.fy = fy;
+    out.fz = fz;
+    out.mx = mx;
+    out.my = my;
+    out.mz = mz;
+    out.thrust = thrust;
   }
 
   _setCrash(code, point) {

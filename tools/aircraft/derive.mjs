@@ -12,6 +12,36 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const base = JSON.parse(readFileSync('data/aircraft/vagabond.json', 'utf8'));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
+// Skids of a helicopter: four contact points that do not roll.
+function skids({ front, back, track, height, k }) {
+  const point = (name, x, y) => ({ name, type: 'wheel', pos: [x, y, height], k, c: k * 0.12, travel: 0.08, skid: true });
+  return [point('skidFL', front, -track), point('skidFR', front, track), point('skidBL', back, -track), point('skidBR', back, track)];
+}
+// Emergency floats along the skids: enough to rest on the water.
+function popOutFloats({ front, back, track, height }) {
+  const out = [];
+  for (const [side, y] of [
+    ['L', -track],
+    ['R', track],
+  ])
+    [front, (front * 2 + back) / 3, (front + back * 2) / 3, back].forEach((x, i) =>
+      out.push({
+        name: `float${side}${i + 1}`,
+        type: 'float',
+        pos: [x, y, height - 0.12],
+        height: 0.5,
+        buoyancy: 2100,
+        width: 0.6,
+        segment: 1.0,
+        k: 150000,
+        c: 8000,
+        impactMax: 2.5,
+        planing: 0.4,
+      }),
+    );
+  return out;
+}
+
 // A three-wheel landing gear: nose wheel and two main wheels (body axes: x forward, y right, z down).
 function tricycle({ nose, main, track, height, kNose, kMain, travel = 0.2 }) {
   return [
@@ -56,6 +86,13 @@ function derive(spec) {
   a.speeds = spec.speeds;
   delete a.water;
   a.game = { capacity: spec.capacity };
+  if (spec.rotor) a.rotor = spec.rotor;
+  if (spec.water) a.water = spec.water;
+  if (spec.stallWarningAlpha) {
+    // no wing: the stall warning and the angle-of-attack limiter must stay silent
+    a.aero.stallWarningAlpha = spec.stallWarningAlpha;
+    a.aero.stallHysteresis = { setAlpha: 9, resetAlpha: 8 };
+  }
   a.visual = spec.visual;
   a.sources = {
     general: `Game aircraft, not a model of a real one. Derived from the Vagabond file by tools/aircraft/derive.mjs: the shape of the lift curve (scaled by ${k}), the drag rise at high angles, the ground effect and the stability derivatives not listed below are inherited from it (and through it from the Trainer).`,
@@ -200,5 +237,74 @@ derive({
     canopy: { from: -3.3, to: -1.2, height: 0.5 },
     wheel: 0.3,
     eye: [0, 0.75, -2.5],
+  },
+});
+
+// ---------------------------------------------------------------- Dragonfly: the helicopter
+derive({
+  id: 'dragonfly',
+  name: 'Стрекоза',
+  description:
+    'Light helicopter: takes off and lands without a runway - on a pad, on a rock, on the water (on its floats). About 110 kt at best. Not a model of a real helicopter.',
+  mass: 900,
+  inertia: [900, 2600, 2300],
+  // no wing: the fixed-wing part of the model must contribute nothing
+  wingArea: 0.001,
+  span: 1,
+  chord: 1,
+  aeroRef: [0, 0, 0],
+  standHeight: 1.22,
+  CD0: 0.03,
+  oswald: 0.8,
+  slipstream: 0,
+  stallWarningAlpha: 9,
+  controls: { throttleRatePerSec: 1.6, noseSteerMaxDeg: 0, trimAuthority: 0.4 },
+  loadLimit: { elevatorQ: 1e9, lateralQ: 1e9 },
+  engine: { thrustMaxN: 0, idleThrustFraction: 0, spoolTime: 1, idleDragArea: 0, rpmMax: 400, rpmIdle: 400, inertia: 0.01 },
+  propeller: { diameter: 0.1, position: [0, 0, 0], pFactor: 0, spiralSlipstream: 0 },
+  rotor: {
+    radius: 4.6,
+    hubHeight: 1.75,
+    rpm: 400,
+    collectiveMin: 0.3,
+    collectiveMax: 1.55,
+    densityExponent: 0.9,
+    inflowDamping: 0.25,
+    translationalLift: 0.12,
+    groundEffect: 0.14,
+    maxTilt: 0.14,
+    flapback: 0.0018,
+    rateTilt: 0.06,
+    hubStiffness: 4000,
+    rollDamping: 600,
+    pitchDamping: 1500,
+    tailArm: 5.6,
+    pedalRange: 1.8,
+    yawDamping: 2600,
+    finFactor: 6,
+    stabiliser: 2,
+    dragArea: [0.9, 5, 7],
+    discDrag: 1.1,
+  },
+  water: { planing: 0.05, dragLong: 0.4, dragLat: 1.2, verticalDamping: 2500, rudder: 0, impactSpeedMax: 25 },
+  gear: [
+    ...skids({ front: 1.2, back: -1.1, track: 1.05, height: 1.2, k: 60000 }),
+    ...popOutFloats({ front: 1.3, back: -1.2, track: 1.05, height: 1.2 }),
+    structure('tail', [-6.4, 0, -0.1], { impactMax: 3 }),
+    structure('belly', [0.2, 0, 0.75]),
+    structure('nose', [2.0, 0, 0.5]),
+  ],
+  limits: { touchdownVsMax: 3.2, structureImpactMax: 1.2, gearLoadMax: 40000, gPositive: 3.5, gNegative: -1, vne: 62 },
+  speeds: { rotate: 0, climb: 30, approach: 20, cruise: 45 },
+  capacity: 150,
+  visual: {
+    kind: 'heli',
+    body: [0.93, 0.93, 0.9],
+    accent: [0.85, 0.42, 0.1],
+    cabin: { nose: 2.1, length: 3.6, width: 1.5, height: 1.75, belly: 0.75 },
+    boom: 4.3,
+    blades: 3,
+    tailRotor: 0.75,
+    eye: [-0.3, 0.45, -1.0],
   },
 });

@@ -421,6 +421,43 @@ try {
     localStorage.removeItem('fv.save.auto');
   });
 
+  // ----- the helicopter with the keyboard: up, hang, forward, stop, down -----
+  await page.evaluate(() => window.__fv.game.setAircraft('dragonfly', { grant: true }));
+  await page.waitForTimeout(600);
+  const heliState = () =>
+    page.evaluate(() => {
+      const s = window.__fv.game.sim.getState();
+      return { agl: s.agl, vs: s.verticalSpeed, gs: s.groundSpeed, wheels: s.wheelsOnGround, crashed: s.crashed, reason: s.crashReason };
+    });
+  const heli = {};
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(4500);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('KeyX');
+  await page.waitForTimeout(7000);
+  heli.hover = await heliState();
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(8000);
+  await page.keyboard.up('ArrowUp');
+  heli.forward = await heliState();
+  await page.waitForTimeout(14000);
+  heli.stopped = await heliState();
+  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('KeyS');
+  const heliStart = Date.now();
+  while (Date.now() - heliStart < 60000) {
+    heli.landed = await heliState();
+    if (heli.landed.crashed || heli.landed.wheels === 4) break;
+    await page.waitForTimeout(200);
+  }
+  report.helicopter = heli;
+  if (heli.hover.crashed || heli.hover.agl < 5 || Math.abs(heli.hover.vs) > 0.8)
+    problems.push('the helicopter does not hover: ' + JSON.stringify(heli.hover));
+  if (heli.forward.gs < 12) problems.push('the helicopter does not fly forward: ' + JSON.stringify(heli.forward));
+  if (heli.stopped.gs > 4) problems.push('the helicopter does not stop with the stick released: ' + JSON.stringify(heli.stopped));
+  if (heli.landed.crashed || heli.landed.wheels !== 4) problems.push('the helicopter did not land: ' + JSON.stringify(heli.landed));
+
   // A page opened in a background tab gets no animation frames for a while: the islands arrive
   // before the scene is built. All of them must still end up in the world.
   const late = await context.newPage();

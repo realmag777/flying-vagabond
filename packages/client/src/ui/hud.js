@@ -484,8 +484,9 @@ export class Hud {
       c.fillStyle = '#fff';
       c.fillText(text, bx + bw + 8 * scale, row(i));
     };
-    bar(0, 'ГАЗ', s.controls.throttle, `${Math.round(s.controls.throttle * 100)}%`);
-    bar(1, 'ОБОРОТЫ', s.rpm / 2700, `${Math.round(s.rpm / 10) * 10}`, s.rpm > 2700 ? '#e0563c' : '#6fb6d0');
+    bar(0, info.rotor ? 'ШАГ' : 'ГАЗ', s.controls.throttle, `${Math.round(s.controls.throttle * 100)}%`);
+    const rpmMax = info.rpmMax || 2700;
+    bar(1, 'ОБОРОТЫ', s.rpm / rpmMax, `${Math.round(s.rpm / 10) * 10}`, s.rpm > rpmMax * 1.03 ? '#e0563c' : '#6fb6d0');
     bar(2, 'ЗАКРЫЛКИ', s.controls.flapsDeg / 30, `${Math.round(s.controls.flapsDeg)}°`, '#d0b46f');
     // angle of attack with the stall zone
     const alpha = s.tas > 8 ? s.alpha : 0;

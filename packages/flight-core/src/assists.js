@@ -18,6 +18,7 @@ export const ASSIST_KEYS = [
   'alphaLimiter',
   'autoTrim',
   'landingAssist',
+  'verticalHold',
   'groundAssist',
 ];
 
@@ -29,6 +30,7 @@ export const NO_ASSISTS = {
   alphaLimiter: 0,
   autoTrim: 0,
   landingAssist: 0,
+  verticalHold: 0,
   groundAssist: 0,
 };
 
@@ -80,6 +82,9 @@ function gearDepth(ac) {
   return ac.gearDepth;
 }
 
+// Helicopter: the tilt (rad) a full stick asks for when the attitude assist is on.
+const HELI_TILT = 0.38;
+
 export class Assists {
   // runway: { north, east, headingDeg, length, width } or null (enables keeping the centre line)
   constructor(sim, runway = null) {
@@ -90,6 +95,7 @@ export class Assists {
     this.holdWanted = 0;
     this.holding = false;
     this.capCommand = 1; // upper limit of the elevator command set by the angle-of-attack limiter
+    this.collective = 0; // helicopter: correction of the collective found by the vertical-speed hold
     this.setRunway(runway);
     this.out = { pitch: 0, roll: 0, yaw: 0, throttle: 0, flaps: 0, brakeLeft: 0, brakeRight: 0, parkingBrake: 0, trim: 0 };
   }
@@ -116,6 +122,7 @@ export class Assists {
     this.holdWanted = 0;
     this.holding = false;
     this.capCommand = 1;
+    this.collective = 0;
   }
 
   serialize() {
@@ -125,6 +132,7 @@ export class Assists {
       holdWanted: this.holdWanted,
       holding: this.holding,
       capCommand: this.capCommand,
+      collective: this.collective,
       settings: { ...this.settings },
     };
   }
@@ -135,6 +143,7 @@ export class Assists {
     this.holdWanted = data.holdWanted;
     this.holding = data.holding;
     this.capCommand = data.capCommand;
+    this.collective = data.collective || 0;
     Object.assign(this.settings, data.settings);
   }
 
@@ -144,6 +153,7 @@ export class Assists {
     const sim = this.sim;
     const a = this.settings;
     const out = this.out;
+    if (sim.ac.rotor) return this._applyRotor(input, dt);
     let pitch = input.pitch;
     let roll = input.roll;
     let yaw = input.yaw;
@@ -280,6 +290,76 @@ export class Assists {
     out.brakeRight = input.brakeRight;
     out.parkingBrake = input.parkingBrake;
     out.trim = clamp((input.trim || 0) + this.autoTrim, -1, 1);
+    return out;
+  }
+
+  // Helicopter. The same assist strengths mean:
+  //   autoTrim        the stick asks for a tilt, not for a rate; released, the helicopter levels itself
+  //   wingLeveler     released stick also brakes to a hover
+  //   autoCoordination  the nose is kept steady and, at speed, into the airflow
+  //   verticalHold    the collective lever asks for a vertical speed: middle = hold the height
+  //   landingAssist   the descent slows down close to the surface
+  //   pitchDamper, rollDamper   plain rate damping when the attitude assist is off
+  _applyRotor(input, dt) {
+    const sim = this.sim;
+    const a = this.settings;
+    const out = this.out;
+    const rot = sim.ac.rotor;
+    const airborne = sim.wheelsOnGround === 0 && sim.floatsInWater === 0;
+    const attitude = -Math.asin(clamp(sim.r20, -1, 1));
+    const bank = Math.atan2(sim.r21, sim.r22);
+    let pitch = input.pitch;
+    let roll = input.roll;
+    let yaw = input.yaw;
+    let lever = input.throttle;
+    const hover = clamp((1 / rot.thrustFactor - rot.collectiveMin) / (rot.collectiveMax - rot.collectiveMin), 0.2, 0.9);
+    if (airborne) {
+      if (a.autoTrim > 0) {
+        let wantPitch = input.pitch * HELI_TILT;
+        let wantRoll = input.roll * HELI_TILT * 1.2;
+        if (a.wingLeveler > 0) {
+          // released stick: tilt against the motion until it stops
+          if (Math.abs(input.pitch) < 0.05) wantPitch += a.wingLeveler * clamp(0.03 * sim.u, -0.3, 0.3);
+          if (Math.abs(input.roll) < 0.05) wantRoll -= a.wingLeveler * clamp(0.03 * sim.v, -0.3, 0.3);
+        }
+        const cmdPitch = 3.2 * (wantPitch - attitude) - 0.9 * sim.q;
+        const cmdRoll = 3.2 * (wantRoll - bank) - 0.7 * sim.p;
+        pitch += (cmdPitch - pitch) * a.autoTrim;
+        roll += (cmdRoll - roll) * a.autoTrim;
+      } else {
+        pitch -= a.pitchDamper * 0.6 * sim.q;
+        roll -= a.rollDamper * 0.4 * sim.p;
+      }
+      yaw += a.autoCoordination * (-0.9 * sim.r + (sim.u > 8 ? 2.5 * sim.beta : 0));
+      if (a.verticalHold > 0) {
+        const climb = -(sim.r20 * sim.u + sim.r21 * sim.v + sim.r22 * sim.w);
+        // the lever: a wide middle zone holds the height, above it climbs, below it descends
+        let want = lever > 0.55 ? ((lever - 0.55) / 0.45) * 8 : lever < 0.45 ? ((lever - 0.45) / 0.45) * 6 : 0;
+        if (a.landingAssist > 0) {
+          const height = sim.agl - gearDepth(sim.ac);
+          const floor = -(0.6 + 0.3 * (height > 0 ? height : 0));
+          if (want < floor) want += (floor - want) * a.landingAssist;
+        }
+        const err = want - climb;
+        this.collective = clamp(this.collective + 0.04 * err * dt, -0.3, 0.3);
+        const auto = clamp(hover + 0.09 * err + this.collective, 0, 1);
+        lever += (auto - lever) * a.verticalHold;
+      }
+    } else {
+      this.collective = 0;
+      // on the surface: a low lever unloads the rotor, a lever above the middle lifts off
+      if (a.verticalHold > 0) lever += ((lever > 0.5 ? hover + (lever - 0.5) * 0.85 : lever * 0.8) - lever) * a.verticalHold;
+      yaw -= a.autoCoordination * 0.5 * sim.r;
+    }
+    out.pitch = clamp(pitch, -1, 1);
+    out.roll = clamp(roll, -1, 1);
+    out.yaw = clamp(yaw, -1, 1);
+    out.throttle = clamp(lever, 0, 1);
+    out.flaps = 0;
+    out.brakeLeft = 0;
+    out.brakeRight = 0;
+    out.parkingBrake = input.parkingBrake;
+    out.trim = input.trim || 0;
     return out;
   }
 }

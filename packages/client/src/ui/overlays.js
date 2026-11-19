@@ -213,8 +213,13 @@ export function createOverlays(root) {
           choice.append(b);
         }
         const a = list.find((x) => x.id === id) || list[0];
-        const about = a.id === 'vagabond' ? 'лёгкий и быстрый' : 'как настоящая Cessna 172';
+        const about = a.id === 'vagabond' ? 'лёгкий и быстрый' : a.id === 'trainer' ? 'как настоящая Cessna 172' : '';
         choice.append(el('span', 'fv-pick-note', about));
+        if (a.rotor) {
+          tip.textContent =
+            'Вертолёт: W — вверх, S — вниз, отпустил посередине — висит. Стрелки — наклон: куда наклонил, туда и летит; отпустил — остановится.';
+          return;
+        }
         tip.textContent = `Взлёт: сними стояночный тормоз (B), дай полный газ (W), на ${kt(a.speeds.rotate)} узлах потяни ручку на себя (↓). Набирай на ${kt(a.speeds.climb)} узлах, заходи на посадку на ${kt(a.speeds.approach)}.`;
       };
       render(selectedId);

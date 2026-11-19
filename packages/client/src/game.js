@@ -366,6 +366,25 @@ export class Game {
       const distance = where === 'final' ? 3000 : where === 'short_final' ? 1000 : 0;
       const p = final ? along(-rw.length / 2 - distance) : { north: rw.north + 1500, east: rw.east };
       const height = where === 'final' ? 300 : where === 'short_final' ? 80 : 1000;
+      if (sim.ac.rotor) {
+        // a helicopter needs no trim solution: it is simply put into a hover
+        sim.setState({
+          ...p,
+          altitude: elevation + height,
+          heading: final ? course : course + Math.PI,
+          pitch: 0,
+          roll: 0,
+          u: 0,
+          v: 0,
+          w: 0,
+          rpm: 400,
+        });
+        sim.setControls({ pitch: 0, roll: 0, yaw: 0, throttle: 0.56, flaps: 0, parkingBrake: 0, brakeLeft: 0, brakeRight: 0, trim: 0 });
+        sim.snapControls();
+        this.input.setLevers({ throttle: 0.5, flaps: 0, parkingBrake: 0, trim: 0 });
+        this._placed(where);
+        return;
+      }
       const t = trimSim(sim, {
         ...p,
         altitude: elevation + height,
@@ -677,6 +696,8 @@ export class Game {
           this.input.toggleMouseYoke();
           break;
         case 'KeyX':
+          // a helicopter: the collective lever goes to the middle too (hold the height)
+          if (sim.ac.rotor) this.input.throttle = 0.5;
           this.input.centre();
           this.rig.centre();
           break;
@@ -826,6 +847,8 @@ export class Game {
       mouseYoke: input.mouseYoke,
       map: this.map,
       mission,
+      rotor: !!sim.ac.rotor,
+      rpmMax: sim.ac.json.engine.rpmMax,
     });
     this.audio.update(s, this._surf.type === SURFACE_GRASS, cockpit);
 

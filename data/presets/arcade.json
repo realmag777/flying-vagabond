@@ -8,6 +8,7 @@
     "rollDamper": 1,
     "wingLeveler": 1,
     "alphaLimiter": 1,
+    "verticalHold": 1,
     "landingAssist": 1,
     "autoTrim": 1,
     "groundAssist": 1
