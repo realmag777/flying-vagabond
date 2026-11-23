@@ -5,3 +5,4 @@ tools/testpilot/out/
 package-lock.json
 docs/
 SKILL.md
+tools/browser/out/
