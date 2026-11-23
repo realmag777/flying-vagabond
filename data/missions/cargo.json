@@ -51,29 +51,29 @@
           "altitude": 170
         },
         {
-          "north": -650,
-          "east": 3300,
-          "altitude": 310
+          "north": 400,
+          "east": 3500,
+          "altitude": 340
         },
         {
-          "north": 1000,
-          "east": 4050,
+          "north": 1700,
+          "east": 4100,
           "altitude": 150
         },
         {
-          "north": 2750,
-          "east": 3300,
-          "altitude": 180
+          "north": 3200,
+          "east": 3200,
+          "altitude": 220
         },
         {
-          "north": 2600,
-          "east": 1750,
-          "altitude": 260
+          "north": 2250,
+          "east": 1150,
+          "altitude": 360
         },
         {
           "north": 3700,
           "east": 300,
-          "altitude": 160
+          "altitude": 260
         },
         {
           "north": 2200,

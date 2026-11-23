@@ -14,6 +14,7 @@ export const DEFAULT_SOUNDTRACK_CONFIG = {
   dangerHoldSeconds: 6, // the tense music stays this long after the danger is gone
   birdsHeight: 180, // m above the ground where the birds fade out
   surfHeight: 90, // m above the water where the surf fades out
+  fallsDistance: 900, // m from a waterfall where its roar fades out
 };
 
 // What should be heard, from what the game knows. Pure, so that it can be tested without sound.
@@ -24,6 +25,9 @@ export function pickSound(info, config = DEFAULT_SOUNDTRACK_CONFIG, out = {}) {
   const air = Math.max(0, Math.min(1, (info.air - 0.6) / 0.3)); // no birds and no surf where there is no air
   out.birds = info.started && info.overLand && info.green && !info.underwater ? low(config.birdsHeight) * air : 0;
   out.surf = info.started && info.nearWater && !info.underwater ? low(config.surfHeight) * air : 0;
+  // a waterfall: loud at its foot, gone at the edge of its range (info.fall: metres to the nearest one, or -1)
+  const near = info.fall >= 0 ? Math.max(0, 1 - info.fall / config.fallsDistance) : 0;
+  out.falls = info.started && !info.underwater ? near * near * air : 0;
   out.muffled = !!info.underwater;
   return out;
 }
@@ -105,6 +109,14 @@ export class Soundtrack {
     this.surf = ctx.createGain();
     this.surf.gain.value = 0;
     source.connect(surfFilter).connect(this.surfSwell).connect(this.surf).connect(this.ambienceGain);
+    // a waterfall: the same noise, fuller and steady
+    const fallsFilter = ctx.createBiquadFilter();
+    fallsFilter.type = 'bandpass';
+    fallsFilter.frequency.value = 520;
+    fallsFilter.Q.value = 0.35;
+    this.falls = ctx.createGain();
+    this.falls.gain.value = 0;
+    source.connect(fallsFilter).connect(this.falls).connect(this.ambienceGain);
     source.start();
     // the swell: a slow wave on the gain (two of them, so that it does not repeat too plainly)
     for (const [rate, depth] of [
@@ -204,6 +216,7 @@ export class Soundtrack {
     follow(this.ambienceGain.gain, this.enabled ? c.ambienceVolume : 0, 0.2);
     follow(this.birds.gain, want.birds * (this.def.ambience?.birds?.volume ?? 1), 0.6);
     follow(this.surf.gain, want.surf * 0.5, 0.6);
+    follow(this.falls.gain, want.falls * 1.1, 0.4);
     follow(this.filter.frequency, want.muffled ? 420 : 20000, 0.15);
   }
 }

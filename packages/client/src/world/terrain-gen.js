@@ -286,7 +286,7 @@ const PALETTES = {
     beach: [0.84, 0.78, 0.58],
     low: [0.3, 0.47, 0.19],
     high: [0.26, 0.42, 0.18],
-    rock: [0.47, 0.45, 0.42],
+    rock: [0.56, 0.49, 0.41],
     rockLine: 380,
     tint: [0.12, 0.14, 0.06],
   },
@@ -447,6 +447,12 @@ export function generateIsland(island) {
       nearestField(rects, north, east, field);
       let forest =
         smoothstep(0.5, 0.62, fbm(east / 520 + 9, north / 520 + 4, 4, seed + 55)) * smoothstep(120, 380, field.distance) * smoothstep(0.9, 0.97, nu);
+      // a belt of forest around the mountains and on their benches (wherever the ground is level enough)
+      for (let q = 0; q < massifs.length; q++) {
+        const d = Math.hypot(north - massifs[q].north, east - massifs[q].east) / massifs[q].radius;
+        const belt = (1 - smoothstep(1.0, 1.4, d)) * 0.9 * smoothstep(0.9, 0.97, nu) * smoothstep(120, 380, field.distance);
+        if (belt > forest) forest = belt;
+      }
       let c;
       if (!floating && h < 0.2) {
         const d = Math.min(1, -h / 22);
@@ -531,6 +537,85 @@ export function generateIsland(island) {
   }
 
   return { id: island.id, type, size, grid, heights, under, colors, normals, trees: new Float32Array(trees), maxHeight };
+}
+
+// The light that does not change from frame to frame, worked out once per island:
+//   - where the mountains keep the sun off the land (and the trees off the ground under them),
+//   - how much of the sky a point sees (the folds of the land and the feet of the walls are darker).
+// terrain: output of generateIsland; sun: { elevationDeg, azimuthDeg } (azimuth from north towards east).
+// Returns Uint8Array (grid+1)^2 * 2: [sunlight 0..255, sky 0..255] per cell. It takes about as long as
+// the island itself, so the worker sends it after the island.
+export const DEFAULT_SUN = { elevationDeg: 38, azimuthDeg: 135 };
+export function bakeLight(terrain, sun = DEFAULT_SUN) {
+  const { grid, heights, trees, size } = terrain;
+  const g1 = grid + 1;
+  const half = size / 2;
+  const out = new Uint8Array(g1 * g1 * 2).fill(255);
+  const el = (sun.elevationDeg * Math.PI) / 180;
+  const az = (sun.azimuthDeg * Math.PI) / 180;
+  const stepN = Math.cos(az) / CELL; // cells per metre towards the sun
+  const stepE = Math.sin(az) / CELL;
+  const rise = Math.tan(el);
+  const DIRS = 8;
+  const dirN = [];
+  const dirE = [];
+  for (let d = 0; d < DIRS; d++) {
+    dirN.push(Math.cos((d / DIRS) * Math.PI * 2 + 0.3) / CELL);
+    dirE.push(Math.sin((d / DIRS) * Math.PI * 2 + 0.3) / CELL);
+  }
+  const REACH = [12, 28, 60, 125, 250];
+  for (let j = 0; j < g1; j++) {
+    for (let i = 0; i < g1; i++) {
+      const k = j * g1 + i;
+      const h = heights[k];
+      if (h === NO_GROUND || h < -3) continue; // the sea floor is not seen
+      // the sun: walk towards it; anything that stands above the ray shades the cell
+      let lit = 1;
+      for (let d = CELL * 1.5; d < 1700; d *= 1.13) {
+        const ii = Math.round(i + stepE * d);
+        const jj = Math.round(j + stepN * d);
+        if (ii < 0 || jj < 0 || ii > grid || jj > grid) break;
+        const hh = heights[jj * g1 + ii];
+        if (hh === NO_GROUND) continue;
+        const over = hh - (h + d * rise);
+        if (over > 0) {
+          // the edge of a shadow is soft, and softer far from what casts it
+          const s = 1 - over / (5 + d * 0.035);
+          if (s < lit) lit = s;
+          if (lit <= 0) break;
+        }
+      }
+      // the sky: how high the land stands around the point
+      let hidden = 0;
+      for (let d = 0; d < DIRS; d++) {
+        let slope = 0;
+        for (let r = 0; r < REACH.length; r++) {
+          const ii = Math.round(i + dirE[d] * REACH[r]);
+          const jj = Math.round(j + dirN[d] * REACH[r]);
+          if (ii < 0 || jj < 0 || ii > grid || jj > grid) break;
+          const hh = heights[jj * g1 + ii];
+          if (hh === NO_GROUND) continue;
+          const s = (hh - h) / REACH[r];
+          if (s > slope) slope = s;
+        }
+        hidden += slope / Math.sqrt(1 + slope * slope);
+      }
+      out[k * 2] = Math.max(0, lit) * 255;
+      out[k * 2 + 1] = Math.max(0.25, 1 - 0.85 * (hidden / DIRS)) * 255;
+    }
+  }
+  // trees: a patch of shade on the ground behind each one
+  for (let t = 0; t < trees.length; t += 5) {
+    const reach = (9 * trees[t + 3]) / rise;
+    for (let d = 0; d <= reach; d += CELL * 0.75) {
+      const ii = Math.round((trees[t + 1] + half) / CELL - stepE * d);
+      const jj = Math.round((trees[t] + half) / CELL - stepN * d);
+      if (ii < 0 || jj < 0 || ii > grid || jj > grid) continue;
+      const k = (jj * g1 + ii) * 2;
+      if (out[k] > 150) out[k] = 150;
+    }
+  }
+  return out;
 }
 
 // Bilinear height lookup, identical to what the terrain shader does. Returns NO_GROUND where any of

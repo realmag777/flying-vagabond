@@ -598,6 +598,10 @@ test('the soundtrack picks the music by the situation and the sounds of nature b
   const dived = pickSound({ ...sea, underwater: true });
   assert.equal(dived.surf, 0);
   assert.equal(dived.muffled, true);
+  // a waterfall roars at its foot and is silent beyond its range
+  assert.ok(pickSound({ ...base, fall: 30 }).falls > 0.9);
+  assert.equal(pickSound({ ...base, fall: cfg.fallsDistance * 1.1 }).falls, 0);
+  assert.equal(pickSound({ ...base, fall: -1 }).falls, 0);
 });
 
 test('every piece of music and every sound of the audio file is in the library', async () => {
@@ -661,4 +665,32 @@ test('the straight way from ring to ring of an air course is clear of the land',
         assert.ok(altitude - ground > 25, `${m.id}, rings ${i + 1}-${i + 2}: ${(altitude - ground).toFixed(0)} m above the land`);
       }
     }
+});
+
+test('waterfalls: from every spring of the world file the water finds its way down and falls', async () => {
+  const { traceWaterfall, fallsOf } = await import('../src/world/waterfall-gen.js');
+  let count = 0;
+  for (const island of worldDef.islands) {
+    if (!island.waterfalls) continue;
+    const terrain = generateIsland(island);
+    for (const spring of island.waterfalls) {
+      count++;
+      const stream = traceWaterfall(terrain, spring);
+      assert.ok(stream, `${island.id} / ${spring.name}: the spring is on land`);
+      const falls = fallsOf(stream);
+      const tallest = Math.max(0, ...falls.map((f) => f.height));
+      assert.ok(tallest >= 80, `${spring.name}: the tallest fall is ${tallest.toFixed(0)} m`);
+      // water only runs down
+      for (let i = 1; i < stream.points.length; i++)
+        assert.ok(stream.points[i].height <= stream.points[i - 1].height + 1e-9, `${spring.name}: downhill all the way`);
+      assert.ok(stream.drop > 150, `${spring.name}: ${stream.drop.toFixed(0)} m from the spring to the end`);
+      // the same land, the same stream
+      assert.deepEqual(traceWaterfall(terrain, spring).points.length, stream.points.length);
+    }
+  }
+  assert.ok(count >= 5, 'the world has waterfalls');
+  const home = worldDef.islands.find((i) => i.id === 'home');
+  const sea = traceWaterfall(generateIsland(home), home.waterfalls[0]);
+  assert.equal(sea.reachesSea, true, 'the sea waterfall of the home island ends in the sea');
+  assert.equal(traceWaterfall(generateIsland(home), { north: 0, east: 4090 }), null, 'a spring in the sea gives nothing');
 });

@@ -741,6 +741,14 @@ export function createDevPanel(game, root) {
         () => game.textures.uDetailStrength.value,
         (v) => (game.textures.uDetailStrength.value = v),
       ),
+      slider(
+        'Тени гор и деревьев, затенение складок (0 — выключить)',
+        0,
+        1,
+        0.05,
+        () => game.textures.uLightStrength.value,
+        (v) => (game.textures.uLightStrength.value = v),
+      ),
       checkbox(
         'Свечение ярких мест (солнце, блики на воде)',
         () => game.glow.enabled,
@@ -1016,6 +1024,14 @@ export function createDevPanel(game, root) {
         10,
         () => cfg.surfHeight,
         (v) => (cfg.surfHeight = v),
+      ),
+      slider(
+        'Водопад слышно за, м',
+        100,
+        3000,
+        50,
+        () => cfg.fallsDistance,
+        (v) => (cfg.fallsDistance = v),
       ),
       checkbox(
         'Музыка и природа включены (клавиша Z)',

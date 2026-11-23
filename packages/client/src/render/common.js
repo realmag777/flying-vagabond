@@ -99,6 +99,8 @@ grey.needsUpdate = true;
 export const textures = {
   uDetailTex: { value: grey }, // fine structure of the ground, grey, tiles seamlessly
   uDetailStrength: { value: 1 }, // lever: 0 switches the structure off
+  uRockTex: { value: grey }, // a cliff face seen from the front, grey, tiles seamlessly
+  uLightStrength: { value: 1 }, // lever: how much of the baked light (shadows of the mountains) is used
 };
 
 // base: folder of the pictures as the page sees it (the build copies assets/textures there).
@@ -108,6 +110,12 @@ export function loadTextures(base = 'textures/', anisotropy = 4) {
     texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = anisotropy;
     textures.uDetailTex.value = texture;
+  });
+  new THREE.TextureLoader().load(base + 'rock.webp', (texture) => {
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = anisotropy;
+    textures.uRockTex.value = texture;
   });
 }
 

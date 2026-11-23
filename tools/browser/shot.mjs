@@ -493,11 +493,12 @@ if (scenario === 'mountains') {
   const island = arg('island', 'home');
   const views = {
     home: [
-      ['range-from-west', 900, 300, 420, 80],
-      ['cliffs-from-sea', 1200, 4700, 180, 265],
+      ['sea-fall', 1500, 4250, 170, 268],
+      ['sea-fall-near', 1480, 3750, 120, 262],
+      ['west-cascade', 1250, 700, 380, 78],
+      ['north-wall-fall', 900, 780, 300, 358],
+      ['cliffs-from-sea', 1900, 4900, 200, 265],
       ['wall-from-north', 4300, 500, 220, 185],
-      ['range-from-south', -1500, 2600, 350, 0],
-      ['saddle', 2600, 2500, 420, 255],
       ['from-runway', 0, -200, 40, 80],
     ],
     frost: [

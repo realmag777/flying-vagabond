@@ -44,6 +44,8 @@ import { createShapeModel } from './render/aircraft-shapes.js';
 import { createMissionMarker, createGateRings, createFire, createDropEffect } from './render/markers.js';
 import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
+import { createWaterfall } from './render/waterfall.js';
+import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
 import { globals, setSun, textures, loadTextures } from './render/common.js';
@@ -145,6 +147,7 @@ export class Game {
     this.driving = null; // { id, quarry, layout, site, hint } while the player drives the quarry truck
     this.truckAt = null; // id of the quarry the truck stands in
     this.quarrySites = new Map(); // quarry id -> { quarry, layout, site, hint, shown }
+    this.waterfalls = []; // { name, group, falls, centre }
     this.truckModel = createTruckModel();
     this.truckModel.group.visible = false;
     this.scene.add(this.truckModel.group);
@@ -220,6 +223,12 @@ export class Game {
     this.renderer.compile(this.scene, this.camera);
   }
 
+  // The baked light of an island (shadows of its mountains): it comes after the island itself.
+  setIslandLight(id, data) {
+    const island = this.islands.find((x) => x.def.id === id);
+    if (island) island.renderer.setLight(data);
+  }
+
   // Adds a generated island to the world: physics, picture, trees, airfield buildings, maps.
   addIsland(def, terrain, compile = true) {
     this.world.addIsland(def, terrain);
@@ -237,6 +246,15 @@ export class Game {
     for (const q of quarries) clearings.push({ north: q.site.north, east: q.site.east, radius: quarryLayout(q, def).radius + 8 });
     const trees = createTrees(terrain.trees, def, clearings);
     this.land.add(renderer.group, trees);
+    // streams and waterfalls: the water finds its own way down from every spring of the world file
+    for (const spring of def.waterfalls || []) {
+      const stream = traceWaterfall(terrain, spring);
+      if (!stream) continue;
+      const fall = createWaterfall(stream, def, spring.width || 14);
+      fall.name = spring.name;
+      this.land.add(fall.group);
+      this.waterfalls.push(fall);
+    }
     for (const q of quarries) {
       const layout = quarryLayout(q, def);
       const hint = (def.altitude || 0) + 400; // "from above": the top surface of the island
@@ -1502,6 +1520,11 @@ export class Game {
     input.wheel = 0;
     this._showTruck(realDt);
     this._showQuarries();
+    for (let i = 0; i < this.waterfalls.length; i++) {
+      const fall = this.waterfalls[i];
+      fall.group.visible = fall.centre.distanceTo(this.camera.position) < 12000;
+      fall.group.userData.setViewport?.(this.renderer.domElement.height);
+    }
 
     // ground shadow under the aircraft
     this.world.surface(s.position.north, s.position.east, this._surf, s.position.altitude);
@@ -1607,6 +1630,14 @@ export class Game {
     sound.nearWater = this._surf.type === SURFACE_WATER;
     sound.underwater = under;
     sound.air = globals.uAir.value;
+    // metres from the camera to the foot of the nearest waterfall
+    let fall = -1;
+    for (let i = 0; i < this.waterfalls.length; i++)
+      for (const f of this.waterfalls[i].falls) {
+        const d = f.position.distanceTo(this.camera.position);
+        if (fall < 0 || d < fall) fall = d;
+      }
+    sound.fall = fall;
     this.soundtrack.update(sound, realDt);
 
     // ----- statistics and dynamic resolution -----

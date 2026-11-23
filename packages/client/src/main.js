@@ -135,6 +135,7 @@ let started = false;
 let built = false;
 let allSent = false;
 const waiting = []; // islands that arrived before the scene was built
+const lights = []; // ... and their baked light
 window.__fv.timings.islands = {};
 worker.onmessage = (event) => {
   if (event.data.done) {
@@ -142,6 +143,14 @@ worker.onmessage = (event) => {
     allSent = true;
     if (built) worldBuilt();
     worker.terminate();
+    return;
+  }
+  if (event.data.light) {
+    // the shadows of an island: applied at once, or kept until the scene is built
+    window.__fv.timings.light = window.__fv.timings.light || {};
+    window.__fv.timings.light[event.data.light.id] = Math.round(event.data.light.ms);
+    if (built) game.setIslandLight(event.data.light.id, event.data.light.data);
+    else lights.push(event.data.light);
     return;
   }
   const { island, terrain } = event.data;
@@ -175,6 +184,8 @@ worker.onmessage = (event) => {
     built = true;
     for (const item of waiting) game.addIsland(item.island, item.terrain);
     waiting.length = 0;
+    for (const light of lights) game.setIslandLight(light.id, light.data);
+    lights.length = 0;
     if (allSent) worldBuilt();
     ui.ready();
     if (new URLSearchParams(location.search).has('autostart')) ui.onStart();

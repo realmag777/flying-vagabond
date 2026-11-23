@@ -102,6 +102,9 @@ const FRAGMENT = /* glsl */ `
   uniform sampler2D uNormalTex;
   uniform sampler2D uDetailTex;
   uniform float uDetailStrength;
+  uniform sampler2D uRockTex;
+  uniform sampler2D uLightTex;
+  uniform float uLightStrength;
   uniform float uSize;
   uniform float uGrid;
   uniform float uBase;
@@ -148,7 +151,22 @@ const FRAGMENT = /* glsl */ `
     float coarse = texture2D(uDetailTex, vLocal.yx * 0.023 + 0.37).r - 0.5;
     float nearFine = 1.0 - smoothstep(30.0, 380.0, dist);
     float nearCoarse = 1.0 - smoothstep(250.0, 2400.0, dist);
-    albedo *= 1.0 + (fine * 1.0 * nearFine + coarse * 0.5 * nearCoarse) * uDetailStrength;
+    // rock walls: a picture of a cliff laid on from the side, so that it does not stretch down the wall
+    float steep = 1.0 - smoothstep(0.58, 0.84, normal.y);
+    albedo *= 1.0 + (fine * 1.0 * nearFine + coarse * 0.5 * nearCoarse) * uDetailStrength * (1.0 - steep);
+    if (steep > 0.01) {
+      // a wall facing east or west is mapped by (north, height), one facing north or south by (east, height)
+      float ex = normal.x * normal.x;
+      float nz = normal.z * normal.z;
+      float byNorth = ex / (ex + nz + 0.0001);
+      float up = vWorld.y;
+      float nearRock = mix(texture2D(uRockTex, vec2(vLocal.x, up) / 52.0).r, texture2D(uRockTex, vec2(vLocal.y, up) / 52.0).r, byNorth);
+      float farRock = mix(texture2D(uRockTex, vec2(vLocal.x, up) / 260.0).r, texture2D(uRockTex, vec2(vLocal.y, up) / 260.0).r, byNorth);
+      float close = 1.0 - smoothstep(200.0, 1500.0, dist);
+      float structure = (nearRock - 0.5) * 1.5 * close + (farRock - 0.5) * 1.1;
+      vec3 rock = albedo * (1.0 + structure) * mix(vec3(0.94, 0.95, 1.0), vec3(1.08, 1.0, 0.9), farRock);
+      albedo = mix(albedo, rock, steep * uDetailStrength);
+    }
 
     // airfield surfaces, drawn analytically (crisp at any distance)
     float pixel = max(dist * 0.0012, 0.02);
@@ -198,7 +216,13 @@ const FRAGMENT = /* glsl */ `
       albedo = mix(albedo * (0.72 + 0.28 * smoothstep(0.3, 1.1, vWorld.y)), vec3(0.94, 0.96, 0.97), foam);
     }
 
-    vec3 col = shade(albedo, normal);
+    // the light: the sun (kept off by the mountains and the trees: baked), the sky (less of it in the folds: baked)
+    vec2 baked = mix(vec2(1.0), texture2D(uLightTex, uv).rg, uLightStrength);
+    float sun = max(dot(normal, uSunDir), 0.0);
+    // a wall still sees half of the sky; what the sun does not reach is lit a little by the land around
+    float skyLight = 0.7 + 0.3 * normal.y;
+    float direct = sun * baked.r;
+    vec3 col = albedo * (uAmbient * skyLight * mix(1.0, baked.g, 0.8) + uSunColor * (direct * 0.82 + 0.09 * (1.0 - direct)));
     gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
   }`;
 
@@ -229,6 +253,19 @@ export class TerrainRenderer {
       t.needsUpdate = true;
       return t;
     };
+    // the baked light arrives after the island: until then everything is lit
+    const white = new THREE.DataTexture(new Uint8Array([255, 255]), 1, 1, THREE.RGFormat, THREE.UnsignedByteType);
+    white.needsUpdate = true;
+    this.lightUniform = { value: white };
+    this.setLight = (data) => {
+      const t = new THREE.DataTexture(data, g1, g1, THREE.RGFormat, THREE.UnsignedByteType);
+      t.minFilter = THREE.LinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.unpackAlignment = 1;
+      t.needsUpdate = true;
+      this.lightUniform.value = t;
+    };
     const heightTex = floatTex(heights);
     const underTex = under ? floatTex(under) : heightTex;
 
@@ -250,6 +287,9 @@ export class TerrainRenderer {
         uNormalTex: { value: colorTex(normals) },
         uDetailTex: textures.uDetailTex,
         uDetailStrength: textures.uDetailStrength,
+        uRockTex: textures.uRockTex,
+        uLightTex: this.lightUniform,
+        uLightStrength: textures.uLightStrength,
         uSize: { value: size },
         uGrid: { value: grid },
         uOrigin: { value: new THREE.Vector2(island.east, island.north) },

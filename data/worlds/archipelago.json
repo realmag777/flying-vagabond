@@ -61,9 +61,9 @@
       "mountains": [
         {
           "name": "Восточный хребет",
-          "north": 1150,
+          "north": 1800,
           "east": 2450,
-          "radius": 1250,
+          "radius": 1150,
           "height": 940,
           "cliffs": 0.85,
           "step": 170
@@ -85,7 +85,34 @@
           "east": 26,
           "radius": 90
         }
-      ]
+      ],
+      "waterfalls": [
+        {
+          "name": "Морской водопад",
+          "north": 1330,
+          "east": 3140,
+          "width": 16
+        },
+        {
+          "name": "Западный каскад",
+          "north": 1690,
+          "east": 2140,
+          "width": 14
+        },
+        {
+          "name": "Водопад у Северной стены",
+          "north": 2170,
+          "east": 660,
+          "width": 12
+        },
+        {
+          "name": "Северный водопад",
+          "north": 2930,
+          "east": 140,
+          "width": 12
+        }
+      ],
+      "trees": 9500
     },
     {
       "id": "dunes",
@@ -230,6 +257,20 @@
           "height": 700,
           "cliffs": 0.55,
           "step": 160
+        }
+      ],
+      "waterfalls": [
+        {
+          "name": "Ледяной водопад",
+          "north": -610,
+          "east": -1770,
+          "width": 14
+        },
+        {
+          "name": "Талый ручей",
+          "north": 110,
+          "east": -1810,
+          "width": 12
         }
       ]
     },
