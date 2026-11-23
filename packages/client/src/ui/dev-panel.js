@@ -668,9 +668,28 @@ export function createDevPanel(game, root) {
       button('Вернуть цены к обычным', () => (eco.glut = {})),
       button('Сбросить экономику', () => {
         eco.reset();
+        game.residents.reset();
         game.sim.payload = game._payload();
       }),
     );
+    const rc = game.residents.config;
+    const resLever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => rc[key],
+        (v) => (rc[key] = v),
+      );
+    const traders = [
+      resLever('Сколько торговцев работает (0 — никого)', 0, game.residents.defs.length, 1, 'count'),
+      resLever('Трюмы торговцев (множитель)', 0.1, 4, 0.1, 'capacityFactor'),
+      resLever('Скорость торговцев (множитель)', 0.2, 5, 0.1, 'speedFactor'),
+      resLever('Стоянка на рынке между рейсами, с', 5, 900, 5, 'restSeconds'),
+      resLever('Берутся за рейс при прибыли от (доля от потраченного)', 0, 2, 0.05, 'minMargin'),
+      resLever('Высота полёта над аэродромом, м', 100, 1500, 50, 'cruiseHeight'),
+    ];
     const auto = checkbox(
       'Грузовик работает сам (сел в грузовик — он копает и возит)',
       () => !!game.truckAuto,
@@ -699,9 +718,23 @@ export function createDevPanel(game, root) {
     ];
     const seaBar = el('div', { class: 'fv-bar' });
     seaBar.append(button('Акула сейчас', () => game.sealife.spawnShark(game._seaState(game.sim.getState()), 170)));
-    page.append(section('Цены'), ...prices, section('Добыча'), ...mining, section('Рыбалка и акулы'), ...sea, seaBar, section('Быстро'), bar, status);
+    page.append(
+      section('Цены'),
+      ...prices,
+      section('Соседи-торговцы'),
+      ...traders,
+      section('Добыча'),
+      ...mining,
+      section('Рыбалка и акулы'),
+      ...sea,
+      seaBar,
+      section('Быстро'),
+      bar,
+      status,
+    );
     return () => {
       for (const row of prices) row.sync();
+      for (const row of traders) row.sync();
       for (const row of mining) row.sync();
       for (const row of sea) row.sync();
       const market = game.marketHere();

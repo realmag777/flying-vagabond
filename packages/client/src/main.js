@@ -14,6 +14,7 @@ import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
 import shop from '../../../data/shop.json';
 import economy from '../../../data/economy.json';
+import residents from '../../../data/residents.json';
 import audio from '../../../data/audio.json';
 import sealife from '../../../data/sealife.json';
 import arcade from '../../../data/presets/arcade.json';
@@ -39,6 +40,7 @@ const data = {
   missions,
   shop,
   economy,
+  residents,
   audio,
   sealife,
   presets: [arcade, easy, realistic, hardcore],
@@ -74,6 +76,33 @@ const held =
   };
 // the name of the place of a market: its airfield
 const placeOf = (airfieldId, market) => market?.place || game.world.airfields.find((a) => a.id === airfieldId)?.name || airfieldId;
+const marketPlace = (id) => {
+  const market = game.economy.marketById.get(id);
+  return market ? placeOf(market.airfield, market) : '';
+};
+const goodName = (id) => game.economy.goodById.get(id)?.name || '';
+// the resident traders for the map and the market screen
+const traderList = () =>
+  game.residents
+    .view()
+    .filter((v) => v.active)
+    .map((v) => ({
+      name: v.name,
+      kind: v.kind,
+      north: v.north,
+      east: v.east,
+      travelling: v.phase === 'travel',
+      at: marketPlace(v.at),
+      from: marketPlace(v.from),
+      to: marketPlace(v.to),
+      good: goodName(v.good),
+      kg: Math.round(v.kg),
+      profit: Math.round(v.profit),
+    }));
+const traderDeals = () =>
+  game.residents.news
+    .map((n) => ({ name: n.name, place: marketPlace(n.market), good: goodName(n.good), kg: n.kg, coins: n.coins, ago: game.residents.t - n.t }))
+    .reverse();
 const marketNow = () => {
   const m = game.marketHere();
   return m ? { id: m.id, name: m.name, quote: game.economy.quote(m.id) } : null;
@@ -98,6 +127,8 @@ ui.menu = createMenu(
       hold: { list: game.economy.holdList(), mass: game.economy.holdMass(), capacity: game.holdCapacity(), capacityAll: game.kit.capacity },
       prices: { markets: game.economy.markets.map((m) => ({ id: m.id, place: placeOf(m.airfield, m) })), rows: game.economy.priceTable() },
       routes: game.economy.routes(3),
+      traders: traderList(),
+      deals: traderDeals(),
       ledger: game.economy.ledger,
       fishing: { caught: game.sealife.caught, kinds: Object.keys(game.sealife.records).length, of: sealife.fish.filter((f) => !f.junk).length },
       ports: game.economy.markets.filter((m) => m.port).map((m) => ({ name: m.name, north: m.port.north, east: m.port.east })),

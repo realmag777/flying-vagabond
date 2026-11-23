@@ -140,7 +140,11 @@
       "port": {
         "north": 7221,
         "east": 13390,
-        "headingDeg": 98
+        "headingDeg": 98,
+        "approach": {
+          "north": 8631,
+          "east": 12877
+        }
       }
     },
     {

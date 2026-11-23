@@ -18,6 +18,8 @@ import {
   Combat,
   MissionSystem,
   Economy,
+  Residents,
+  residentPlaces,
   Truck,
   quarryLayout,
   mineStep,
@@ -38,6 +40,7 @@ import { createSky, createOcean, createClouds, createStars, createFarBody } from
 import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
 import { createSettlement } from './render/settlements.js';
 import { createPirates } from './render/pirates.js';
+import { createTraders } from './render/traders.js';
 import { createSeabed, createDiveSite } from './render/underwater.js';
 import { generateSettlements } from './world/settlement-gen.js';
 import { createAircraftModel } from './render/aircraft-model.js';
@@ -152,6 +155,9 @@ export class Game {
     this.hangar = new Hangar(data.shop, data.aircraftList, this.missions);
     this.combat = new Combat({}, data.shop.weapons || []);
     this.economy = new Economy(data.economy, this.missions);
+    // the residents who trade on their own: their deals move the same prices
+    this.residents = new Residents(data.residents || { traders: [] }, this.economy, residentPlaces(data.world, data.economy));
+    this._ground = (north, east, altitude) => this.world.heightAt(north, east, altitude);
     this.sealife = new SeaLife(data.sealife || { fish: [] });
     this.seaView = createSeaLifeView();
     this.scene.add(this.seaView.group);
@@ -213,6 +219,13 @@ export class Game {
     this.dropEffect = createDropEffect();
     this.pirateView = createPirates(data.aircraftList.find((a) => a.id === 'swift'));
     this.scene.add(this.pirateView.group);
+    this.traderView = createTraders(
+      this.residents.defs,
+      data.aircraftList.find((a) => a.id === 'mule') || data.aircraftList[0],
+      this.residents.places,
+    );
+    this._traderWorld = { ready: false, cruiseHeight: 0 };
+    this.scene.add(this.traderView.group);
     this.carriers = createCarriers();
     this.land = new THREE.Group();
     this.scene.add(
@@ -696,6 +709,7 @@ export class Game {
       savedAt: Date.now(),
     });
     save.sealife = this.sealife.serialize();
+    save.residents = this.residents.serialize();
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
@@ -731,6 +745,7 @@ export class Game {
     this.combat.restore(save.combat);
     this.economy.restore(save.economy);
     this.sealife.restore(save.sealife);
+    this.residents.restore(save.residents);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -1700,6 +1715,10 @@ export class Game {
       this._updateCombat(s, steps * DT);
       if (!this.driving) this._updateSea(s, steps * DT);
       this.economy.tick(steps * DT);
+      this.residents.tick(steps * DT);
+      this._traderWorld.ready = !!this.worldReady;
+      this._traderWorld.cruiseHeight = this.residents.config.cruiseHeight;
+      this.traderView.update(this.residents.view(), sim.t, steps * DT, this._ground, this._traderWorld);
       if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
       if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
         this.setAircraft(Object.keys(this.hangar.owned)[0]);

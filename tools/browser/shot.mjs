@@ -1087,6 +1087,71 @@ if (scenario === 'houses') {
     await shot('houses-' + town.i + (light ? '-' + light : ''));
   }
 }
+if (scenario === 'traders') {
+  // the resident traders: a cargo plane and a cargo boat under way, the map and the market screen
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 360000 });
+  await page.evaluate(() => window.__fv.game.setAircraft('dragonfly', { grant: true }));
+  const result = await page.evaluate(() => {
+    const g = window.__fv.game;
+    // some game time passes at once, until a plane and a boat are in the middle of a trip
+    const mid = (kind) => g.residents.view().find((v) => v.active && v.kind === kind && v.phase === 'travel' && v.share > 0.3 && v.share < 0.7);
+    let seconds = 0;
+    while (seconds < 7200 && !(seconds >= 600 && mid('plane') && mid('boat'))) {
+      g.economy.tick(1);
+      g.residents.tick(1);
+      seconds++;
+    }
+    g.residents.config.speedFactor = 0.02; // they almost stand still while the picture is taken
+    return { seconds, traders: g.residents.view().map((v) => ({ ...v })), news: g.residents.news };
+  });
+  for (const kind of ['plane', 'boat']) {
+    const found = await page.evaluate((k) => {
+      const g = window.__fv.game;
+      const v = g.residents.view().find((x) => x.active && x.kind === k && x.phase === 'travel' && x.share > 0.3 && x.share < 0.7);
+      if (!v) return null;
+      const back = k === 'plane' ? 55 : 42;
+      const north = v.north - Math.cos(v.heading) * back + Math.sin(v.heading) * 12;
+      const east = v.east - Math.sin(v.heading) * back - Math.cos(v.heading) * 12;
+      const altitude = k === 'plane' ? v.altitude + 6 : 13;
+      g.sim.setState({ north, east, altitude, heading: v.heading, pitch: 0, roll: 0, u: 0, v: 0, w: 0, rpm: 400 });
+      g.sim.setControls({ throttle: 0.56 });
+      g.sim.snapControls();
+      g.input.setLevers({ throttle: 0.5, flaps: 0, parkingBrake: 0, trim: 0 });
+      g.assists.reset();
+      g.rig.setMode('orbit');
+      g.rig.orbitDistance = 18;
+      g.rig.orbitPitch = 0.2;
+      g.rig.orbitYaw = 0.2 - v.heading; // the camera looks along the course: the trader is ahead of the helicopter
+      g.rig.chaseInitialised = false;
+      return { name: v.name, good: v.good, kg: v.kg, from: v.from, to: v.to, altitude: v.altitude };
+    }, kind);
+    result[kind] = found;
+    if (!found) continue;
+    await page.waitForTimeout(1500);
+    await shot('traders-' + kind);
+  }
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.residents.config.speedFactor = 1;
+    g.ui.menu.toggle('map');
+  });
+  await page.waitForTimeout(500);
+  await shot('traders-map');
+  await page.evaluate(() => window.__fv.game.ui.menu.toggle('market'));
+  await page.waitForTimeout(400);
+  result.marketText = await page.evaluate(() => {
+    const body = document.querySelector('.gm-body') || document.querySelector('#ui');
+    const heads = [...document.querySelectorAll('.gm-side-head')];
+    const head = heads.find((h) => h.textContent.startsWith('Соседи-торговцы'));
+    if (head) head.scrollIntoView();
+    const lines = [];
+    for (let n = head; n; n = n.nextElementSibling) lines.push(n.textContent);
+    return { found: !!head, lines, hasBody: !!body };
+  });
+  await page.waitForTimeout(300);
+  await shot('traders-market');
+  console.log(JSON.stringify(result, null, 1));
+}
 if (scenario === 'moon') {
   // the rocket: on the ground, on the way up beside the Moon, standing on the lunar base
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });

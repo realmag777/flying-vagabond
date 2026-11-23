@@ -856,3 +856,76 @@ test('houses: every face says what it is made of, and every town has windows wit
   setSun(19, 238);
   assert.equal(textures.uWindowGlow.value, 1);
 });
+
+test('resident traders: every boat route stays on the water, every plane route clears the ground it flies over', async () => {
+  const { Economy, Residents, residentPlaces } = await import('../../game-core/src/index.js');
+  const { flightProfile } = await import('../src/render/traders.js');
+  const economyDef = readJson('data/economy.json');
+  const residentsDef = readJson('data/residents.json');
+  const where = residentPlaces(worldDef, economyDef);
+  const residents = new Residents(residentsDef, new Economy(economyDef, { coins: 0 }), where);
+  const markets = economyDef.markets.filter((m) => !m.far);
+  let boatRoutes = 0;
+  let planeRoutes = 0;
+  let lowest = Infinity;
+  let steepest = 0;
+  for (const from of markets)
+    for (const to of markets) {
+      if (from.id === to.id) continue;
+      if (where.places[from.id].boat && where.places[to.id].boat) {
+        boatRoutes++;
+        const path = residents._path('boat', from.id, to.id);
+        for (let k = 1; k < path.points.length; k++) {
+          const p = path.points[k - 1];
+          const q = path.points[k];
+          const steps = Math.ceil((path.cum[k] - path.cum[k - 1]) / 40);
+          for (let i = 0; i <= steps; i++) {
+            const north = p.north + ((q.north - p.north) * i) / steps;
+            const east = p.east + ((q.east - p.east) * i) / steps;
+            // next to its own pier a boat may be over the shallows of the shore
+            const pier = [path.points[0], path.points[path.points.length - 1]].some((e) => Math.hypot(e.north - north, e.east - east) < 250);
+            if (pier) continue;
+            const surface = query(north, east, 40);
+            assert.equal(
+              surface.type,
+              SURFACE_WATER,
+              `a boat from ${from.id} to ${to.id} crosses land at ${Math.round(north)}, ${Math.round(east)} (height ${surface.height.toFixed(1)} m)`,
+            );
+          }
+        }
+      }
+      if (where.places[from.id].plane && where.places[to.id].plane) {
+        planeRoutes++;
+        // the flight as the screen draws it: laid over the real land
+        const a = where.places[from.id].plane;
+        const b = where.places[to.id].plane;
+        const total = Math.hypot(b.north - a.north, b.east - a.east);
+        const profile = flightProfile(a, b, residents.config.cruiseHeight, (north, east, altitude) => query(north, east, altitude).height);
+        const n = profile.alt.length;
+        assert.ok(
+          Math.abs(profile.alt[0] - a.alt) < 0.01 && Math.abs(profile.alt[n - 1] - b.alt) < 0.01,
+          'a flight begins and ends on its airfields',
+        );
+        for (let i = 1; i < n; i++) {
+          const d = i * profile.step;
+          const s = d / total;
+          const altitude = profile.alt[i];
+          steepest = Math.max(steepest, Math.abs(altitude - profile.alt[i - 1]) / profile.step);
+          // what is really under (or around) the plane at its own height
+          const land = query(a.north + (b.north - a.north) * s, a.east + (b.east - a.east) * s, altitude + 1).height;
+          const clear = altitude - land;
+          const route = `the plane from ${from.id} to ${to.id}, ${Math.round(d)} m out`;
+          assert.ok(clear > -1, `${route}: is under the ground (${clear.toFixed(1)} m)`);
+          if (d > 900 && total - d > 900) {
+            lowest = Math.min(lowest, clear);
+            assert.ok(clear >= 100, `${route}: only ${clear.toFixed(1)} m above the land`);
+          }
+        }
+      }
+    }
+  assert.ok(boatRoutes >= 20 && planeRoutes >= 40, `routes checked: ${boatRoutes} by sea, ${planeRoutes} by air`);
+  console.log(
+    `      trader routes: ${boatRoutes} by sea, ${planeRoutes} by air; beyond 900 m of an airfield a plane is never closer than ${Math.round(lowest)} m to the land; steepest climb ${steepest.toFixed(2)}`,
+  );
+  assert.ok(steepest < 0.62, `no flight climbs or dives steeper than a plane can (steepest: ${steepest.toFixed(2)})`);
+});

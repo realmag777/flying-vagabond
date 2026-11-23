@@ -123,9 +123,16 @@ export class Residents {
     const b = this.places[to][kind];
     let points = [a, b];
     if (kind === 'boat') {
-      const out = offshore(a, this.obstacles) || a;
-      const back = offshore(b, this.obstacles) || b;
-      points = [a, ...(out === a ? [] : [out]), ...detour(out, back, this.obstacles), ...(back === b ? [] : [back]), b];
+      // from a pier to the open sea: through its approach point if the file gives one, then straight out
+      const leave = (pier) => {
+        const way = pier.approach ? [pier.approach] : [];
+        const open = offshore(pier.approach || pier, this.obstacles);
+        if (open) way.push(open);
+        return way;
+      };
+      const out = leave(a);
+      const back = leave(b).reverse();
+      points = [a, ...out, ...detour(out[out.length - 1] || a, back[0] || b, this.obstacles), ...back, b];
     }
     const cum = [0];
     for (let i = 1; i < points.length; i++)
@@ -282,6 +289,9 @@ export class Residents {
       v.good = tr.good;
       v.kg = tr.kg;
       v.trips = tr.trips;
+      v.speed = def.speed * this.config.speedFactor;
+      v.travelled = 0; // metres of the trip behind, and the length of the whole trip
+      v.total = 0;
       const who = this._account(tr.id);
       v.coins = who.wallet.coins;
       v.profit = who.ledger.trade || 0;
@@ -295,6 +305,8 @@ export class Residents {
       }
       const path = this._path(def.kind, tr.from, tr.to);
       const d = Math.min(tr.travelled, path.total);
+      v.travelled = d;
+      v.total = path.total;
       let k = 1;
       while (k < path.cum.length - 1 && path.cum[k] < d) k++;
       const p = path.points[k - 1];
@@ -354,7 +366,9 @@ export function residentPlaces(world, economy) {
       if (!a) continue;
       plane = { north: island.north + a.runway.north, east: island.east + a.runway.east, alt: (island.altitude || 0) + (a.elevation || 0) };
     }
-    places[market.id] = { plane, boat: market.port ? { north: market.port.north, east: market.port.east } : null };
+    const port = market.port;
+    // approach: a point of open water from which the pier is reached in a straight line (where straight out is not)
+    places[market.id] = { plane, boat: port ? { north: port.north, east: port.east, approach: port.approach || null } : null };
   }
   // islands that stand in the sea; the land takes somewhat less than the square of the island
   const obstacles = world.islands

@@ -217,6 +217,9 @@ export function createMenu(root, source, actions) {
       c.fillStyle = '#ff9a4a';
       c.fillText('▲ ' + q.name + (q.owned ? ' — твой' : ''), X(q.east), Y(q.north) - 9);
     }
+    // resident traders under way
+    c.fillStyle = '#ffd27a';
+    for (const t of data.traders || []) if (t.travelling) c.fillText((t.kind === 'plane' ? '✈ ' : '⛴ ') + t.name, X(t.east), Y(t.north) + 4);
     // missions: a mark at the start of every one; the chosen one also shows its route
     // (a line to the end, the chain of rings, or the hunting area)
     const hot = []; // clickable points: { x, y, bx, by, id }
@@ -604,6 +607,26 @@ export function createMenu(root, source, actions) {
       grid,
       el('div', 'gm-text gm-gap', 'Зелёное — там товар делают, он дёшев: покупай. Жёлтое — там он нужен: вези продавать. Точка — там им не торгуют.'),
     );
+    // the neighbours who trade too
+    if (data.traders && data.traders.length) {
+      body.append(el('div', 'gm-side-head gm-gap', 'Соседи-торговцы — они возят товар сами, и цены от этого тоже меняются'));
+      for (const t of data.traders) {
+        const what = !t.travelling
+          ? `стоит на рынке: ${t.at}`
+          : t.kg > 0
+            ? `везёт ${t.kg} кг, ${t.good.toLowerCase()}: ${t.from} → ${t.to}`
+            : `идёт порожняком: ${t.from} → ${t.to}`;
+        body.append(el('div', 'gm-text', `${t.kind === 'plane' ? '✈' : '⛴'} ${t.name} — ${what}. Наторговал ${t.profit} монет.`));
+      }
+      if (data.deals.length) {
+        body.append(el('div', 'gm-side-head gm-gap', 'Последние сделки соседей'));
+        for (const d of data.deals) {
+          const minutes = Math.max(0, Math.round(d.ago / 60));
+          const when = minutes < 1 ? 'только что' : `${minutes} мин назад`;
+          body.append(el('div', 'gm-text', `${d.name}: ${d.kg} кг, ${d.good.toLowerCase()} — ${d.place}, выручил ${d.coins} монет · ${when}`));
+        }
+      }
+    }
   };
 
   // ----- "the business": the ways of earning and the quarries -----
