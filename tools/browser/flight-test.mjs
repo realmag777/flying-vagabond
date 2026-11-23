@@ -67,7 +67,8 @@ const waitFor = async (predicate, timeoutMs, label) => {
 
 const report = { url };
 try {
-  await page.goto(url);
+  // a busy machine builds and serves the page slowly: give it time
+  await page.goto(url, { timeout: 120000 });
   await page.waitForFunction(() => window.__fv?.game?.started, null, { timeout: 60000 });
   report.timings = await page.evaluate(() => window.__fv.timings);
   report.gpu = await page.evaluate(() => {
@@ -414,7 +415,7 @@ try {
   if (!cargo.delivered || d.coins !== 100 || d.payload !== 0 || d.id === a.id) problems.push('the delivery failed: ' + JSON.stringify(d));
 
   // after a reload the start screen offers to continue
-  await page.goto(url.replace('?autostart&nodev', '?nodev'));
+  await page.goto(url.replace('?autostart&nodev', '?nodev'), { timeout: 120000 });
   await page.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
   const offer = page.locator('.fv-start .fv-button-second');
   await offer.waitFor({ state: 'visible', timeout: 10000 });

@@ -24,7 +24,7 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 const errors = [];
 page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`${m.type()}: ${m.text()}`));
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-await page.goto(url);
+await page.goto(url, { timeout: 120000 });
 await page.waitForFunction(() => window.__fv?.game?.started, null, { timeout: 60000 });
 await page.waitForTimeout(1500);
 const shot = async (name) => page.screenshot({ path: join(out, name + '.png') });
