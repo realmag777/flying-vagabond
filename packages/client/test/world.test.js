@@ -612,3 +612,53 @@ test('every piece of music and every sound of the audio file is in the library',
   }
   for (const mood of ['calm', 'danger', 'race']) assert.ok(audio.music[mood], 'there is music for "' + mood + '"');
 });
+
+test('mountains: a massif of the world file makes an island high, and leaves the level places level', async () => {
+  const { generateIsland, sampleHeight } = await import('../src/world/terrain-gen.js');
+  const home = worldDef.islands.find((i) => i.id === 'home');
+  assert.ok(home.mountains.length >= 2, 'the home island has mountains');
+  const high = generateIsland(home);
+  const plain = generateIsland({ ...home, mountains: [] });
+  assert.ok(plain.maxHeight < 400, `without massifs the island is hills (${plain.maxHeight.toFixed(0)} m)`);
+  assert.ok(high.maxHeight > 800 && high.maxHeight < 1400, `with them it has real mountains (${high.maxHeight.toFixed(0)} m)`);
+  const at = (t, north, east) => sampleHeight(t.heights, t.size, t.grid, north, east);
+  // the runway, the town and the quarry stand exactly where they stood
+  const rw = home.airfields[0].runway;
+  for (const d of [-400, 0, 400]) assert.equal(at(high, rw.north, rw.east + d), at(plain, rw.north, rw.east + d), 'the runway did not move');
+  for (const place of [...home.settlements, ...home.flats]) {
+    for (const [dn, de] of [
+      [0, 0],
+      [60, 0],
+      [0, -60],
+    ])
+      assert.ok(
+        Math.abs(at(high, place.north + dn, place.east + de) - at(plain, place.north + dn, place.east + de)) < 0.01,
+        `${place.name}: untouched by the mountains`,
+      );
+  }
+  // there are real rock walls: somewhere the land rises more than 100 m over 40 m
+  let steepest = 0;
+  const m = home.mountains[0];
+  for (let n = m.north - m.radius; n < m.north + m.radius; n += 24)
+    for (let e = m.east - m.radius; e < m.east + m.radius; e += 24) steepest = Math.max(steepest, Math.abs(at(high, n, e + 40) - at(high, n, e)));
+  assert.ok(steepest > 100, `the steepest wall rises ${steepest.toFixed(0)} m over 40 m`);
+  // the same input gives the same mountains
+  assert.deepEqual(generateIsland(home).heights.slice(0, 5000), high.heights.slice(0, 5000));
+});
+
+test('the straight way from ring to ring of an air course is clear of the land', () => {
+  const ms = new MissionSystem(cargo, world.airfields);
+  for (const m of ms.missions.filter((x) => x.kind === 'course' && x.gates[0].elevation > 0))
+    for (let i = 0; i + 1 < m.gates.length; i++) {
+      const a = m.gates[i];
+      const b = m.gates[i + 1];
+      for (let s = 0; s <= 20; s++) {
+        const t = s / 20;
+        const altitude = a.elevation + (b.elevation - a.elevation) * t;
+        const ground = query(a.north + (b.north - a.north) * t, a.east + (b.east - a.east) * t, altitude + 3000).height;
+        // a ring course may pass under a floating island; what matters is the land below the line
+        if (ground > altitude + 200) continue;
+        assert.ok(altitude - ground > 25, `${m.id}, rings ${i + 1}-${i + 2}: ${(altitude - ground).toFixed(0)} m above the land`);
+      }
+    }
+});

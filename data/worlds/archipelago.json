@@ -57,6 +57,34 @@
           "houses": 60,
           "seed": 11
         }
+      ],
+      "mountains": [
+        {
+          "name": "Восточный хребет",
+          "north": 1150,
+          "east": 2450,
+          "radius": 1250,
+          "height": 940,
+          "cliffs": 0.85,
+          "step": 170
+        },
+        {
+          "name": "Северная стена",
+          "north": 2500,
+          "east": 350,
+          "radius": 850,
+          "height": 480,
+          "cliffs": 0.8,
+          "step": 140
+        }
+      ],
+      "flats": [
+        {
+          "name": "Железный карьер",
+          "north": 278,
+          "east": 26,
+          "radius": 90
+        }
       ]
     },
     {
@@ -104,6 +132,14 @@
           "houses": 60,
           "seed": 12
         }
+      ],
+      "flats": [
+        {
+          "name": "Медный разрез",
+          "north": -457,
+          "east": -469,
+          "radius": 90
+        }
       ]
     },
     {
@@ -140,6 +176,14 @@
           "houses": 34,
           "seed": 14
         }
+      ],
+      "flats": [
+        {
+          "name": "Серный карьер",
+          "north": 1153,
+          "east": -662,
+          "radius": 90
+        }
       ]
     },
     {
@@ -175,6 +219,17 @@
           "radius": 240,
           "houses": 26,
           "seed": 13
+        }
+      ],
+      "mountains": [
+        {
+          "name": "Ледяные зубцы",
+          "north": -750,
+          "east": -1470,
+          "radius": 1500,
+          "height": 700,
+          "cliffs": 0.55,
+          "step": 160
         }
       ]
     },
@@ -310,6 +365,14 @@
           "houses": 20,
           "seed": 18
         }
+      ],
+      "flats": [
+        {
+          "name": "Кристальная копь",
+          "north": 295,
+          "east": -291,
+          "radius": 90
+        }
       ]
     },
     {
@@ -388,6 +451,14 @@
           "houses": 6,
           "seed": 21,
           "search": 260
+        }
+      ],
+      "flats": [
+        {
+          "name": "Лунный прииск",
+          "north": 132,
+          "east": -292,
+          "radius": 90
         }
       ]
     }

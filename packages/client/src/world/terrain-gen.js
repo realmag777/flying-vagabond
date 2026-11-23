@@ -218,6 +218,52 @@ const RECIPES = {
   },
 };
 
+// ---------- mountains ----------
+// A massif is listed in the world file: island.mountains = [{ north, east, radius, height, cliffs, step }]
+// (metres from the centre of the island; cliffs 0..1 - how much of the slope is cut into rock walls
+// with level benches between them; step - height of one wall). It is added on top of the recipe of
+// the island, so every landscape can have mountains without a recipe of its own.
+function massifHeight(n, e, m, seed) {
+  const plain = Math.hypot(n - m.north, e - m.east) / m.radius;
+  if (plain >= 1.26) return 0; // far outside: no noise is worth computing
+  const wobble = (fbm(e / 700 + 11.3, n / 700 + 5.9, 3, seed + 201) - 0.5) * 0.5;
+  const d = plain + wobble;
+  if (d >= 1) return 0;
+  const dome = Math.pow(1 - d * d, 1.15);
+  // sharp crests: the folds of a noise field
+  const scale = m.radius * 0.6;
+  const fold = 1 - Math.abs(2 * fbm(e / scale + 3.7, n / scale + 9.1, 5, seed + 211) - 1);
+  let h = dome * (0.42 + 0.58 * fold * fold) * m.height;
+  const cliffs = m.cliffs || 0;
+  if (cliffs > 0) {
+    // the slope is cut into steps: a near-vertical wall, then a bench; the edges wander
+    const step = m.step || 150;
+    const warp = (fbm(e / 260 + 1.3, n / 260 + 7.7, 3, seed + 223) - 0.5) * step * 0.7;
+    const q = (h + warp) / step;
+    const whole = Math.floor(q);
+    const stepped = Math.max(0, (whole + smoothstep(0.4, 0.6, q - whole)) * step - warp);
+    h += (stepped - h) * cliffs;
+  }
+  // broken rock: small relief that grows with the height
+  h += (fbm(e / 55, n / 55, 3, seed + 229) - 0.5) * 16 * Math.min(1, h / 120);
+  return h > 0 ? h : 0;
+}
+
+// Height all the massifs of an island add at a point. field: distance to the nearest airfield;
+// flats: places that must stay level ([{ north, east, radius }]: settlements, quarries);
+// base: height of the land before the mountains (they do not rise out of the sea).
+function mountainsAt(n, e, massifs, seed, field, flats, base) {
+  let h = 0;
+  for (let i = 0; i < massifs.length; i++) h = Math.max(h, massifHeight(n, e, massifs[i], seed + i * 37));
+  if (h <= 0) return 0;
+  let keep = smoothstep(260, 900, field) * smoothstep(1.5, 14, base);
+  for (let i = 0; i < flats.length && keep > 0; i++) {
+    const f = flats[i];
+    keep *= smoothstep(f.radius, f.radius + 350, Math.hypot(n - f.north, e - f.east));
+  }
+  return h * keep;
+}
+
 // Thickness of a floating island under a point (0 outside the rim).
 function floatingThickness(n, e, size, seed, look) {
   if (look === 'moon') {
@@ -342,6 +388,9 @@ export function generateIsland(island) {
   const blendNear = size < 3000 ? 20 : 40;
   const blendFar = size < 3000 ? 140 : 300;
 
+  const massifs = island.mountains || [];
+  // places that stay level under the mountains: the settlements and whatever the world file lists
+  const flats = [...(island.settlements || []), ...(island.flats || [])].map((f) => ({ north: f.north, east: f.east, radius: f.radius || 120 }));
   const heights = new Float32Array(g1 * g1);
   const under = floating ? new Float32Array(g1 * g1) : null;
   let maxHeight = -Infinity;
@@ -352,6 +401,7 @@ export function generateIsland(island) {
       nearestField(rects, north, east, field);
       let h = recipe(north, east, size, seed, field.distance);
       if (h !== NO_GROUND) {
+        if (massifs.length) h += mountainsAt(north, east, massifs, seed, field.distance, flats, floating ? 20 : h);
         if (!floating && h > 0 && h < 6) h = h * (0.35 + 0.65 * (h / 6)); // beaches
         if (rects.length) {
           const flat = 1 - smoothstep(blendNear, blendFar, field.distance);

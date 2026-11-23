@@ -487,6 +487,52 @@ if (scenario === 'sound') {
   await shot('panel-sound');
   console.log(JSON.stringify(result, null, 1));
 }
+if (scenario === 'mountains') {
+  // the mountains of an island from several sides: --island=home, places are metres from its centre
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const island = arg('island', 'home');
+  const views = {
+    home: [
+      ['range-from-west', 900, 300, 420, 80],
+      ['cliffs-from-sea', 1200, 4700, 180, 265],
+      ['wall-from-north', 4300, 500, 220, 185],
+      ['range-from-south', -1500, 2600, 350, 0],
+      ['saddle', 2600, 2500, 420, 255],
+      ['from-runway', 0, -200, 40, 80],
+    ],
+    frost: [
+      ['teeth-from-east', -700, 1500, 500, 270],
+      ['teeth-from-south', -3200, -1500, 300, 0],
+    ],
+  }[island];
+  for (const [name, north, east, altitude, headingDeg] of views) {
+    await page.evaluate(
+      ({ island, north, east, altitude, headingDeg }) => {
+        const g = window.__fv.game;
+        const def = g.data.world.islands.find((i) => i.id === island);
+        g.reset('cruise');
+        g.sim.setState({
+          north: def.north + north,
+          east: def.east + east,
+          altitude,
+          heading: (headingDeg * Math.PI) / 180,
+          pitch: 0,
+          roll: 0,
+          u: 60,
+          v: 0,
+          w: 0,
+        });
+        g.rig.setMode('chase');
+        g.timeScale = 1;
+      },
+      { island, north, east, altitude, headingDeg },
+    );
+    await page.waitForTimeout(700);
+    await page.evaluate(() => (window.__fv.game.timeScale = 0.001));
+    await page.waitForTimeout(300);
+    await shot('mountains-' + island + '-' + name);
+  }
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));
