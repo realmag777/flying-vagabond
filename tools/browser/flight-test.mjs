@@ -54,6 +54,8 @@ const state = () =>
       time: s.time,
     };
   });
+// the whole archipelago is generated in about ten seconds; a machine busy with other programs may need minutes
+const WORLD_WAIT = 360000;
 const waitFor = async (predicate, timeoutMs, label) => {
   const t0 = Date.now();
   for (;;) {
@@ -215,7 +217,7 @@ try {
   report.replay = replay;
   if (!replay.identical) problems.push('the replay did not reproduce the recorded flight exactly');
   // ----- the archipelago: every airfield, including the ones in the air -----
-  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: WORLD_WAIT });
   report.worldMs = await page.evaluate(() => Math.round(window.__fv.timings.worldMs));
   const fields = await page.evaluate(() => window.__fv.game.world.airfields.map((a) => ({ id: a.id, floating: a.floating, elevation: a.elevation })));
   report.airfields = [];
@@ -416,7 +418,7 @@ try {
 
   // after a reload the start screen offers to continue
   await page.goto(url.replace('?autostart&nodev', '?nodev'), { timeout: 120000 });
-  await page.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: WORLD_WAIT });
   const offer = page.locator('.fv-start .fv-button-second');
   await offer.waitFor({ state: 'visible', timeout: 10000 });
   await offer.click();
@@ -482,7 +484,7 @@ try {
     };
   });
   await late.goto(url.replace('?autostart&nodev', '?nodev'));
-  await late.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: 120000 });
+  await late.waitForFunction(() => window.__fv && window.__fv.worldReady, null, { timeout: WORLD_WAIT });
   report.lateStart = {
     islands: await late.evaluate(() => window.__fv.game.islands.length),
     expected: await late.evaluate(() => window.__fv.game.data.world.islands.length),

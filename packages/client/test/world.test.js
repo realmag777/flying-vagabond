@@ -825,3 +825,34 @@ test('baked light follows the sun: a low evening sun throws far longer shadows t
   assert.ok(eveningDark >= dayDark, 'the lee of the range is darker in the evening');
   assert.deepEqual(bakeLight(t, { elevationDeg: 19, azimuthDeg: 238 }).slice(0, 4000), evening.slice(0, 4000));
 });
+
+test('houses: every face says what it is made of, and every town has windows with the light on', async () => {
+  const { generateSettlements } = await import('../src/world/settlement-gen.js');
+  const { createSettlement } = await import('../src/render/settlements.js');
+  const { SURFACE, setSun, textures } = await import('../src/render/common.js');
+  let towns = 0;
+  for (const island of worldDef.islands) {
+    for (const gen of generateSettlements(island, terrains[island.id])) {
+      if (!gen.buildings.length) continue;
+      towns++;
+      const town = createSettlement(gen, island);
+      const geometry = town.group.children[0].geometry;
+      const kinds = geometry.attributes.surface;
+      assert.ok(kinds, `${gen.name}: the houses carry their materials`);
+      assert.equal(kinds.count, geometry.attributes.position.count);
+      const seen = new Set(kinds.array);
+      for (const kind of seen) assert.ok(Object.values(SURFACE).includes(kind), `${gen.name}: unknown material ${kind}`);
+      assert.ok(seen.has(SURFACE.window), `${gen.name}: somebody is at home`);
+      assert.ok(seen.has(SURFACE.plaster) || seen.has(SURFACE.planks), `${gen.name}: walls have a material`);
+      // the same town twice: the same windows are lit
+      const again = createSettlement(gen, island).group.children[0].geometry.attributes.surface.array;
+      assert.deepEqual(again, kinds.array);
+    }
+  }
+  assert.ok(towns >= 8, `towns with houses: ${towns}`);
+  // the light in the windows goes on when the sun is low and off by day
+  setSun(38, 135);
+  assert.equal(textures.uWindowGlow.value, 0);
+  setSun(19, 238);
+  assert.equal(textures.uWindowGlow.value, 1);
+});

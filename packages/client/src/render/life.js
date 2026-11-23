@@ -3,7 +3,7 @@
 // rows, people walking about, cows. Built by code; positions come from world/life-gen.js.
 
 import * as THREE from 'three';
-import { MeshBuilder, createLitMaterial } from './common.js';
+import { MeshBuilder, createLitMaterial, createHouseMaterial, SURFACE } from './common.js';
 
 const HOUSE_PAINT = [
   [0.93, 0.36, 0.3],
@@ -141,9 +141,12 @@ export function createIslandLife(herds, farms, island, heightAt) {
         v.set(part.normals[i], part.normals[i + 1], part.normals[i + 2]).transformDirection(m);
         b.normals.push(v.x, v.y, v.z);
         b.colors.push(part.colors[i], part.colors[i + 1], part.colors[i + 2]);
+        b.kinds.push(part.kinds[i / 3]);
       }
+      b.kindsUsed = true;
     };
     const barn = new MeshBuilder();
+    barn.kind = SURFACE.planks;
     barn.box(0, 2.6, 0, 11, 5.2, 16, [0.72, 0.16, 0.12]);
     barn.loft(
       [
@@ -161,11 +164,14 @@ export function createIslandLife(herds, farms, island, heightAt) {
       () => [0.34, 0.3, 0.3],
     );
     barn.box(0, 2.0, -8.05, 4.2, 4.0, 0.12, [0.95, 0.94, 0.9]); // the big door
+    barn.kind = SURFACE.plaster;
     barn.box(7.5, 3.4, 5, 3.2, 6.8, 3.2, [0.8, 0.8, 0.78]); // a silo
     place(barn, farm.barn);
     const house = new MeshBuilder();
     const paint = HOUSE_PAINT[farm.house.tone % HOUSE_PAINT.length];
+    house.kind = SURFACE.plaster;
     house.box(0, 1.9, 0, 8, 3.8, 7, paint);
+    house.kind = SURFACE.tiles;
     house.loft(
       [
         [
@@ -181,13 +187,18 @@ export function createIslandLife(herds, farms, island, heightAt) {
       ],
       () => [0.4, 0.22, 0.18],
     );
+    house.kind = SURFACE.plain;
     house.box(0, 1.1, -3.55, 1.1, 2.2, 0.1, [0.4, 0.26, 0.16]);
-    for (const x of [-2.6, 2.6]) house.box(x, 2.2, -3.55, 1.2, 1.1, 0.1, [0.75, 0.88, 0.95]);
+    // the windows: the light is on in the evening
+    house.kind = SURFACE.window;
+    for (const x of [-2.6, 2.6]) house.box(x, 2.2, -3.55, 1.2, 1.1, 0.1, [1.0, 0.78, 0.42]);
+    for (const z of [-1.6, 1.6]) house.box(4.02, 2.2, z, 0.1, 1.1, 1.2, [1.0, 0.78, 0.42]);
+    house.kind = SURFACE.plaster;
     house.box(2.6, 6.2, 1.5, 0.7, 1.6, 0.7, [0.6, 0.3, 0.24]); // chimney
     place(house, farm.house);
   }
   if (b.positions.length) {
-    const fixed = new THREE.Mesh(b.build(), createLitMaterial({ side: THREE.DoubleSide }));
+    const fixed = new THREE.Mesh(b.build(), createHouseMaterial());
     fixed.matrixAutoUpdate = false;
     group.add(fixed);
   }

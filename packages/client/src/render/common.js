@@ -52,6 +52,9 @@ export function setSun(elevationDeg, azimuthDeg) {
   globals.uSkyZenith.value.setRGB(...mix('zenith', 0.5 + 0.5 * dusk));
   globals.uSkyHorizon.value.setRGB(...mix('horizon', 0.6 + 0.4 * dusk));
   globals.uAmbient.value.setRGB(...mix('ambient', 0.55 + 0.45 * dusk));
+  // people switch the light on when the sun is low
+  const low = Math.min(1, Math.max(0, (30 - elevationDeg) / 10));
+  textures.uWindowGlow.value = low * low * (3 - 2 * low);
 }
 
 // Sets a time of day by its name (see LIGHTS). Returns the sun for the shadows.
@@ -133,22 +136,24 @@ export const textures = {
   uRockTex: { value: grey }, // a cliff face seen from the front, grey, tiles seamlessly
   uShoreLook: { value: 1 }, // lever: clear turquoise shallows and surf (0 - the old opaque sea)
   uLightStrength: { value: 1 }, // lever: how much of the baked light (shadows of the mountains) is used
+  uWallTex: { value: grey }, // a plastered wall, grey, tiles seamlessly
+  uRoofTex: { value: grey }, // rows of roof tiles seen from above, grey, tiles seamlessly
+  uPlankTex: { value: grey }, // a wall of upright boards, grey, tiles seamlessly
+  uHouseTex: { value: 1 }, // lever: how strongly the pictures show on the houses (0 - plain paint)
+  uWindowGlow: { value: 0 }, // 0 by day, 1 when the sun is low: set by setSun
+  uWindowLight: { value: 1 }, // lever: brightness of the lit windows (0 - nobody is at home)
 };
 
 // base: folder of the pictures as the page sees it (the build copies assets/textures there).
 export function loadTextures(base = 'textures/', anisotropy = 4) {
-  new THREE.TextureLoader().load(base + 'ground-detail.webp', (texture) => {
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.anisotropy = anisotropy;
-    textures.uDetailTex.value = texture;
-  });
-  new THREE.TextureLoader().load(base + 'rock.webp', (texture) => {
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.anisotropy = anisotropy;
-    textures.uRockTex.value = texture;
-  });
+  const files = { uDetailTex: 'ground-detail', uRockTex: 'rock', uWallTex: 'wall', uRoofTex: 'roof', uPlankTex: 'planks' };
+  for (const [key, file] of Object.entries(files))
+    new THREE.TextureLoader().load(base + file + '.webp', (texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = anisotropy;
+      textures[key].value = texture;
+    });
 }
 
 export function commonUniforms(extra = {}) {
@@ -197,12 +202,88 @@ export function createLitMaterial({ specular = 0, side = THREE.FrontSide, tint =
   });
 }
 
+// What a face of a building is made of (MeshBuilder.kind, read by createHouseMaterial).
+export const SURFACE = { plain: 0, plaster: 1, tiles: 2, planks: 3, window: 4 };
+
+// Material for buildings: like the lit material, and on top of the paint (the vertex colour) it lays
+// a grey picture of plaster, roof tiles or boards, chosen per face by the `surface` attribute. The
+// picture is laid out from the direction the face looks in: along a wall and up it, along the rows
+// of a roof and up its slope, so no texture coordinates are stored. Faces marked as lit windows
+// shine by themselves when the sun is low.
+export function createHouseMaterial({ side = THREE.DoubleSide } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: commonUniforms({
+      uWallTex: textures.uWallTex,
+      uRoofTex: textures.uRoofTex,
+      uPlankTex: textures.uPlankTex,
+      uHouseTex: textures.uHouseTex,
+      uWindowGlow: textures.uWindowGlow,
+      uWindowLight: textures.uWindowLight,
+    }),
+    vertexColors: true,
+    side,
+    vertexShader: /* glsl */ `
+      attribute float surface;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      varying vec2 vUv;
+      varying float vKind;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        vColor = color;
+        vKind = surface;
+        // "along": level, across the direction the face looks in; "up": up the wall or the slope
+        vec3 along = abs(vNormal.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(vNormal.z, 0.0, -vNormal.x));
+        vec3 up = cross(vNormal, along);
+        vUv = vec2(dot(world.xyz, along), dot(world.xyz, up));
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON_GLSL}
+      uniform sampler2D uWallTex;
+      uniform sampler2D uRoofTex;
+      uniform sampler2D uPlankTex;
+      uniform float uHouseTex;
+      uniform float uWindowGlow;
+      uniform float uWindowLight;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      varying vec2 vUv;
+      varying float vKind;
+      void main() {
+        vec3 n = normalize(vNormal);
+        if (!gl_FrontFacing) n = -n;
+        // one picture is 6 m of plaster, 4.5 m of tiles (rows of 0.7 m: larger than life, to read from the air), 5 m of boards
+        float plaster = texture2D(uWallTex, vUv / 6.0).r;
+        float tiles = texture2D(uRoofTex, vUv / 4.5).r;
+        float planks = texture2D(uPlankTex, vUv / 5.0).r;
+        float grey = vKind < 0.5 || vKind > 3.5 ? 0.5 : vKind < 1.5 ? 0.5 + (plaster - 0.5) * 1.7 : vKind < 2.5 ? tiles : planks;
+        // the pictures are grey around the middle: lighter and darker than the paint
+        vec3 albedo = vColor * mix(1.0, 0.4 + 1.2 * grey, uHouseTex);
+        vec3 col = shade(albedo, n);
+        // a strong low sun must not wash a bright wall out to plain white: above 0.75 the light is squeezed
+        vec3 over = max(col - 0.75, 0.0);
+        col = min(col, 0.75) + over / (1.0 + 2.0 * over);
+        if (vKind > 3.5) col = mix(shade(vec3(0.16, 0.22, 0.3), n), vColor * 1.4 * uWindowLight, uWindowGlow * step(0.01, uWindowLight));
+        gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
+      }`,
+  });
+}
+
 // Small helper to assemble vertex-coloured geometry from flat-shaded triangles.
 export class MeshBuilder {
   constructor() {
     this.positions = [];
     this.normals = [];
     this.colors = [];
+    // what the next faces are made of (see SURFACE); only buildings set it
+    this.kind = 0;
+    this.kinds = [];
+    this.kindsUsed = false;
   }
   tri(a, b, c, color) {
     const ux = b[0] - a[0];
@@ -222,7 +303,9 @@ export class MeshBuilder {
     for (let i = 0; i < 3; i++) {
       this.normals.push(nx, ny, nz);
       this.colors.push(color[0], color[1], color[2]);
+      this.kinds.push(this.kind);
     }
+    if (this.kind) this.kindsUsed = true;
   }
   quad(a, b, c, d, color) {
     this.tri(a, b, c, color);
@@ -276,6 +359,7 @@ export class MeshBuilder {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    if (this.kindsUsed) g.setAttribute('surface', new THREE.Float32BufferAttribute(this.kinds, 1));
     g.computeBoundingSphere();
     return g;
   }

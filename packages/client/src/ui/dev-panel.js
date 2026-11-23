@@ -780,6 +780,22 @@ export function createDevPanel(game, root) {
         () => game.textures.uShoreLook.value,
         (v) => (game.textures.uShoreLook.value = v),
       ),
+      slider(
+        'Дома: фактура стен и крыш (0 — гладкая краска)',
+        0,
+        1.5,
+        0.05,
+        () => game.textures.uHouseTex.value,
+        (v) => (game.textures.uHouseTex.value = v),
+      ),
+      slider(
+        'Дома: свет в окнах при низком солнце (0 — выключить)',
+        0,
+        2,
+        0.05,
+        () => game.textures.uWindowLight.value,
+        (v) => (game.textures.uWindowLight.value = v),
+      ),
       checkbox(
         'Свечение ярких мест (солнце, блики на воде)',
         () => game.glow.enabled,

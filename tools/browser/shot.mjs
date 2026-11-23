@@ -1058,6 +1058,35 @@ if (scenario === 'towns') {
     await shot('town-' + town.i);
   }
 }
+if (scenario === 'houses') {
+  // the houses of every settlement from close by: walls, roofs, windows (--light=day|morning|evening)
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.evaluate(() => window.__fv.game.setAircraft('dragonfly', { grant: true }));
+  const light = (process.argv.find((a) => a.startsWith('--light=')) || '').slice(8);
+  if (light) await page.evaluate((name) => window.__fv.game.setTimeOfDay(name), light);
+  const towns = await page.evaluate(() => window.__fv.game.settlements.map((s, i) => ({ i, name: s.name, houses: s.buildings })));
+  for (const town of towns) {
+    await page.evaluate((i) => {
+      const g = window.__fv.game;
+      const s = g.settlements[i];
+      const north = -s.centre.z - 48;
+      const east = s.centre.x - 14;
+      const ground = Math.max(0, g.world.heightAt(north + 48, east + 14, 5000));
+      g.sim.setState({ north, east, altitude: ground + 21, heading: 0.3, pitch: 0, roll: 0, u: 0, v: 0, w: 0, rpm: 400 });
+      g.sim.setControls({ throttle: 0.56 });
+      g.sim.snapControls();
+      g.input.setLevers({ throttle: 0.5, flaps: 0, parkingBrake: 0, trim: 0 });
+      g.assists.reset();
+      g.rig.setMode('orbit');
+      g.rig.orbitDistance = 20;
+      g.rig.orbitPitch = 0.24;
+      g.rig.orbitYaw = 0.3;
+      g.rig.chaseInitialised = false;
+    }, town.i);
+    await page.waitForTimeout(1300);
+    await shot('houses-' + town.i + (light ? '-' + light : ''));
+  }
+}
 if (scenario === 'moon') {
   // the rocket: on the ground, on the way up beside the Moon, standing on the lunar base
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
