@@ -721,3 +721,50 @@ test('the town on the water: a shoal with houses on stilts, a market and a pier 
     assert.equal(query(m.port.north, m.port.east, 50).type, SURFACE_WATER, `${m.id}: the pier is in the sea`);
   }
 });
+
+test('life: deer live on level meadows (some high in the mountains), farms stand on level ground near the towns', async () => {
+  const { generateHerds, generateFarms } = await import('../src/world/life-gen.js');
+  const home = worldDef.islands.find((i) => i.id === 'home');
+  const terrain = terrains.home;
+  const at = (n, e) => sampleHeight(terrain.heights, terrain.size, terrain.grid, n, e);
+  const herds = generateHerds(home, terrain);
+  assert.ok(herds.length >= 9, `${herds.length} herds on the home island`);
+  assert.ok(herds.filter((h) => h.high).length >= 3, 'three of them on the benches of the mountains');
+  for (const herd of herds) {
+    assert.ok(herd.animals.length >= 4 && herd.animals.length <= 8);
+    const h = at(herd.north, herd.east);
+    assert.ok(h > 8, 'on dry land');
+    if (herd.high) assert.ok(h > 140, `a mountain herd at ${h.toFixed(0)} m`);
+    const rw = home.airfields[0].runway;
+    assert.ok(Math.hypot(herd.north - rw.north, herd.east - rw.east) > 300 || Math.abs(herd.north - rw.north) > 300, 'not on the runway');
+    for (const a of herd.animals) assert.ok(Math.abs(at(a.north, a.east) - h) < 12, 'the herd stands on one meadow');
+  }
+  const farms = generateFarms(home, terrain);
+  assert.equal(farms.length, 4);
+  for (const farm of farms) {
+    const heights = [];
+    for (const a of [-0.5, 0, 0.5])
+      for (const b of [-0.5, 0.5])
+        heights.push(
+          at(
+            farm.north + Math.cos(farm.heading) * a * farm.length - Math.sin(farm.heading) * b * farm.width,
+            farm.east + Math.sin(farm.heading) * a * farm.length + Math.cos(farm.heading) * b * farm.width,
+          ),
+        );
+    assert.ok(Math.max(...heights) - Math.min(...heights) < 6, 'the field is nearly level');
+    assert.ok(Math.min(...heights) > 3, 'and dry');
+    assert.ok(at(farm.barn.north, farm.barn.east) > 3 && at(farm.house.north, farm.house.east) > 3);
+    assert.equal(farm.bales.length, 9);
+    assert.equal(farm.cows.length, 5);
+  }
+  for (let i = 0; i < farms.length; i++)
+    for (let j = i + 1; j < farms.length; j++) assert.ok(Math.hypot(farms[i].north - farms[j].north, farms[i].east - farms[j].east) > 370);
+  // the same island, the same life; the Moon and the shoal have none
+  assert.deepEqual(generateHerds(home, terrain), herds);
+  assert.deepEqual(generateFarms(home, terrain), farms);
+  for (const id of ['moon', 'shoal']) {
+    const island = worldDef.islands.find((i) => i.id === id);
+    assert.equal(generateHerds(island, terrains[id]).length, 0);
+    assert.equal(generateFarms(island, terrains[id]).length, 0);
+  }
+});

@@ -753,6 +753,63 @@ if (scenario === 'crash') {
   await page.keyboard.up('KeyW');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'life') {
+  // farms, people, tractors, deer: pictures from low flight, and the deer run from the aircraft
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return {
+      deer: g.stats.deer,
+      farms: g.stats.farms,
+      islands: g.life.map((l) => `${l.island.id}: ${l.herds.length} herds, ${l.farms.length} farms`),
+    };
+  });
+  const look = async (name, kind, index, back, up) => {
+    const ok = await page.evaluate(
+      ({ kind, index, back, up }) => {
+        const g = window.__fv.game;
+        const life = g.life.find((l) => l.island.id === 'home');
+        const item = (kind === 'farm' ? life.farms : kind === 'high' ? life.herds.filter((h) => h.high) : life.herds.filter((h) => !h.high))[index];
+        if (!item) return false;
+        const n = life.island.north + item.north;
+        const e = life.island.east + item.east;
+        const ground = g.world.heightAt(n, e, 3000);
+        g.reset('cruise');
+        // from the south-west, looking at it
+        g.sim.setState({ north: n - back, east: e - back * 0.6, altitude: ground + up, heading: 0.54, pitch: -0.12, roll: 0, u: 45, v: 0, w: 0 });
+        g.rig.setMode('chase');
+        g.timeScale = 1;
+        return true;
+      },
+      { kind, index, back, up },
+    );
+    if (!ok) return;
+    await page.waitForTimeout(500);
+    await page.evaluate(() => (window.__fv.game.timeScale = 0.001));
+    await page.waitForTimeout(400);
+    await shot('life-' + name);
+  };
+  await look('farm-1', 'farm', 0, 150, 45);
+  await look('farm-2', 'farm', 1, 110, 30);
+  await look('farm-near', 'farm', 2, 70, 16);
+  await look('deer-meadow', 'low', 0, 75, 14);
+  await look('deer-mountain', 'high', 0, 80, 22);
+  // a herd left alone grazes where it stands; an aircraft passing low makes it run
+  result.flee = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const life = g.life.find((l) => l.island.id === 'home');
+    const herd = life.herds.filter((h) => !h.high)[1];
+    const n = life.island.north + herd.north;
+    const e = life.island.east + herd.east;
+    const ground = g.world.heightAt(n, e, 3000);
+    g.timeScale = 1;
+    g.reset('cruise');
+    g.sim.setState({ north: n - 400, east: e, altitude: ground + 30, heading: 0, pitch: 0, roll: 0, u: 50, v: 0, w: 0 });
+    await new Promise((r) => setTimeout(r, 9000));
+    return { crashed: g.sim.getState().crashed };
+  });
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));

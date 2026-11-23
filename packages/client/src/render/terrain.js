@@ -103,6 +103,7 @@ const FRAGMENT = /* glsl */ `
   uniform sampler2D uDetailTex;
   uniform float uDetailStrength;
   uniform sampler2D uRockTex;
+  uniform float uMoss; // 1 on a green island: sloping rock is overgrown
   uniform sampler2D uLightTex;
   uniform float uLightStrength;
   uniform float uSize;
@@ -165,6 +166,9 @@ const FRAGMENT = /* glsl */ `
       float close = 1.0 - smoothstep(200.0, 1500.0, dist);
       float structure = (nearRock - 0.5) * 1.5 * close + (farRock - 0.5) * 1.1;
       vec3 rock = albedo * (1.0 + structure) * mix(vec3(0.94, 0.95, 1.0), vec3(1.08, 1.0, 0.9), farRock);
+      // moss and shrubs on rock that is not a sheer wall, in patches, thinning out towards the top
+      float moss = uMoss * smoothstep(0.4, 0.68, valueNoise(vLocal * 0.03 + vec2(up * 0.017, up * 0.011))) * max(0.3, smoothstep(0.28, 0.7, normal.y)) * (1.0 - smoothstep(620.0, 900.0, up));
+      rock = mix(rock, vec3(0.2, 0.34, 0.13) * (0.75 + 0.5 * nearRock), moss * 0.8);
       albedo = mix(albedo, rock, steep * uDetailStrength);
     }
 
@@ -288,6 +292,7 @@ export class TerrainRenderer {
         uDetailTex: textures.uDetailTex,
         uDetailStrength: textures.uDetailStrength,
         uRockTex: textures.uRockTex,
+        uMoss: { value: ['green', 'floating', 'atoll', 'volcano'].includes(island.look || island.type) ? 1 : 0 },
         uLightTex: this.lightUniform,
         uLightStrength: textures.uLightStrength,
         uSize: { value: size },

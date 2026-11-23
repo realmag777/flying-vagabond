@@ -295,6 +295,7 @@ const PALETTES = {
     low: [0.3, 0.47, 0.19],
     high: [0.26, 0.42, 0.18],
     rock: [0.56, 0.49, 0.41],
+    alpine: [0.43, 0.52, 0.24],
     rockLine: 380,
     tint: [0.12, 0.14, 0.06],
   },
@@ -433,6 +434,10 @@ export function generateIsland(island) {
   }
 
   const palette = PALETTES[look] || PALETTES.green;
+  // an island with mountains is green much higher up: bare rock only on the walls and near the top
+  const rockLine = massifs.length ? Math.max(palette.rockLine, 900) : palette.rockLine;
+  const treeLine = 820;
+  const steepRock = massifs.length ? 0.78 : 0.84; // slopes gentler than this keep their grass
   const vegetation = VEGETATION[look] || VEGETATION.green;
   const colors = new Uint8Array(g1 * g1 * 4);
   const normals = new Uint8Array(g1 * g1 * 4);
@@ -468,7 +473,7 @@ export function generateIsland(island) {
       // a belt of forest around the mountains and on their benches (wherever the ground is level enough)
       for (let q = 0; q < massifs.length; q++) {
         const d = Math.hypot(north - massifs[q].north, east - massifs[q].east) / massifs[q].radius;
-        const belt = (1 - smoothstep(1.0, 1.4, d)) * 0.9 * smoothstep(0.9, 0.97, nu) * smoothstep(120, 380, field.distance);
+        const belt = (1 - smoothstep(1.0, 1.4, d)) * 0.95 * smoothstep(0.84, 0.94, nu) * smoothstep(120, 380, field.distance);
         if (belt > forest) forest = belt;
       }
       let c;
@@ -480,19 +485,24 @@ export function generateIsland(island) {
       } else if (!floating && h < 3.2) {
         c = palette.beach.slice();
         forest = 0;
-      } else if (nu < 0.84 || h > palette.rockLine + tint * 90) {
+      } else if (nu < steepRock || h > rockLine + tint * 90) {
         c = palette.rock.slice();
         forest = 0;
       } else {
         // blend the lowland and the highland colour with height
         const up = smoothstep(40, type === 'snow' ? 180 : 320, h);
+        // high meadows are paler and yellower than the lowland grass
+        const alpine = palette.alpine ? smoothstep(420, 780, h) : 0;
         c = [
           palette.low[0] + (palette.high[0] - palette.low[0]) * up,
           palette.low[1] + (palette.high[1] - palette.low[1]) * up,
           palette.low[2] + (palette.high[2] - palette.low[2]) * up,
         ];
+        if (alpine > 0) for (let q = 0; q < 3; q++) c[q] += (palette.alpine[q] - c[q]) * alpine;
         c[0] += patch * 0.08;
         c[1] += patch * 0.04;
+        // trees thin out towards the tree line of a mountain
+        if (massifs.length) forest *= 1 - smoothstep(treeLine - 180, treeLine, h);
         if (type === 'snow') forest *= 1 - smoothstep(60, 200, h);
         if (type === 'volcano') forest *= 1 - smoothstep(120, 260, h);
         if (type === 'atoll') forest = smoothstep(3.6, 5, h);
@@ -535,9 +545,22 @@ export function generateIsland(island) {
   const rnd = mulberry32(seed ^ 0x9e3779b9);
   const trees = [];
   let guard = 0;
+  // On an island with mountains a share of the trees is planted on the massifs on purpose: their
+  // benches are small, and trees scattered over the whole island would hardly ever land there.
+  const onMassifs = massifs.length ? 0.42 : 0;
   while (trees.length < treeBudget * 5 && guard++ < treeBudget * 80 + 100) {
-    const east = (rnd() * 2 - 1) * half * 0.92;
-    const north = (rnd() * 2 - 1) * half * 0.92;
+    let east;
+    let north;
+    if (trees.length < treeBudget * 5 * onMassifs) {
+      const m = massifs[Math.floor(rnd() * massifs.length)];
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * m.radius * 1.15;
+      north = m.north + Math.cos(a) * r;
+      east = m.east + Math.sin(a) * r;
+    } else {
+      east = (rnd() * 2 - 1) * half * 0.92;
+      north = (rnd() * 2 - 1) * half * 0.92;
+    }
     const scale = 0.75 + rnd() * 0.9;
     const rot = rnd() * Math.PI * 2;
     const chance = rnd();
@@ -547,7 +570,7 @@ export function generateIsland(island) {
     const k = gj * g1 + gi;
     const h = heights[k];
     if (h === NO_GROUND || h < 3.5) continue;
-    if ((normals[k * 4 + 1] / 255) * 2 - 1 < 0.9) continue;
+    if ((normals[k * 4 + 1] / 255) * 2 - 1 < (massifs.length ? 0.86 : 0.9)) continue;
     if (chance > (colors[k * 4 + 3] / 255) * 0.95 + 0.012 * vegetation.density) continue;
     nearestField(rects, north, east, field);
     if (field.distance < (size < 3000 ? 45 : 140)) continue;

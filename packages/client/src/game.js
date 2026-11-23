@@ -48,6 +48,8 @@ import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.j
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
 import { createWreckFire } from './render/wreck-fire.js';
+import { createIslandLife } from './render/life.js';
+import { generateHerds, generateFarms } from './world/life-gen.js';
 import { createSeaLifeView } from './render/sealife.js';
 import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
@@ -108,6 +110,7 @@ export class Game {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1.2, 95000);
+    this.camera.layers.enable(1); // layer 1: what the glow pass skips
 
     this.inputSettings = structuredClone(DEFAULT_INPUT_SETTINGS);
     this.input = new Input(canvas, this.inputSettings);
@@ -157,6 +160,7 @@ export class Game {
     this.truckAt = null; // id of the quarry the truck stands in
     this.quarrySites = new Map(); // quarry id -> { quarry, layout, site, hint, shown }
     this.waterfalls = []; // { name, group, falls, centre }
+    this.life = []; // deer, farms, people of every island: { group, centre, update, reach }
     // piers of the markets by the sea: boats and seaplanes trade there
     this.ports = (data.economy.markets || []).filter((m) => m.port).map((m) => ({ market: m, ...createPort(m.port) }));
     for (const port of this.ports) this.scene.add(port.group);
@@ -260,8 +264,27 @@ export class Game {
     // quarries: no trees on the worked ground
     const quarries = (this.data.economy?.quarries || []).filter((q) => q.island === def.id && q.site);
     for (const q of quarries) clearings.push({ north: q.site.north, east: q.site.east, radius: quarryLayout(q, def).radius + 8 });
+    // deer on the meadows, farms near the towns (no trees on a field)
+    const herds = generateHerds(def, terrain);
+    const farms = generateFarms(def, terrain);
+    for (const farm of farms) clearings.push({ north: farm.north, east: farm.east, radius: 105 });
     const trees = createTrees(terrain.trees, def, clearings);
+    trees.traverse((o) => o.layers.set(1)); // not drawn in the glow pass (see render/post.js)
     this.land.add(renderer.group, trees);
+    if (herds.length || farms.length) {
+      const top = (def.altitude || 0) + 400;
+      const life = createIslandLife(herds, farms, def, (north, east) => this.world.heightAt(north, east, top));
+      life.reach = def.size * 0.75 + 2500;
+      life.herds = herds;
+      life.farms = farms;
+      life.island = def;
+      life.islandCentre = new THREE.Vector3(def.east, def.altitude || 0, -def.north);
+      life.group.traverse((o) => o.layers.set(1));
+      this.land.add(life.group);
+      this.life.push(life);
+      this.stats.deer = (this.stats.deer || 0) + life.counts.deer;
+      this.stats.farms = (this.stats.farms || 0) + life.counts.farms;
+    }
     // streams and waterfalls: the water finds its own way down from every spring of the world file
     for (const spring of def.waterfalls || []) {
       const stream = traceWaterfall(terrain, spring);
@@ -1671,6 +1694,12 @@ export class Game {
     this._showTruck(realDt);
     this._showQuarries();
     this.seaView.update(this._line, this.sealife.sharks, sim.t);
+    // the living things move only on the islands near enough to be seen
+    for (let i = 0; i < this.life.length; i++) {
+      const life = this.life[i];
+      life.group.visible = life.islandCentre.distanceTo(this.camera.position) < life.reach;
+      if (life.group.visible) life.update(now / 1000, this.paused ? 0 : realDt, s.position);
+    }
     for (let i = 0; i < this.ports.length; i++) this.ports[i].group.visible = this.ports[i].centre.distanceTo(this.camera.position) < 9000;
     for (let i = 0; i < this.waterfalls.length; i++) {
       const fall = this.waterfalls[i];

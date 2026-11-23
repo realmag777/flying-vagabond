@@ -393,7 +393,9 @@ try {
   await page.waitForTimeout(400);
   cargo.afterCrash = await mission();
   await page.keyboard.press('KeyL');
-  await page.waitForTimeout(600);
+  // the key is handled on the next frame: wait for the result, not for a fixed time (a slow frame used to fail this)
+  await page.waitForFunction(() => !window.__fv.game.sim.getState().crashed, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(200);
   cargo.afterLoad = await mission();
   await toCircle();
   cargo.delivered = await waitPhase('toPickup', 20000);

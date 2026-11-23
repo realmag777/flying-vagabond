@@ -117,8 +117,11 @@ export function createPost(renderer, scene, camera) {
         wide.setSize(Math.round(w / 2), Math.round(h / 2));
       }
       const r = glow.radius;
+      // things that never glow (trees, animals: layer 1) are left out of this pass: it only needs what is bright
+      camera.layers.disable(1);
       renderer.setRenderTarget(low);
       renderer.render(scene, camera);
+      camera.layers.enable(1);
       pass(low, a, r / w, 0, glow.threshold);
       pass(a, near, 0, r / h, -1);
       pass(near, b, (2 * r) / w, 0, -1);
