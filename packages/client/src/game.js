@@ -22,6 +22,7 @@ import {
   quarryLayout,
   mineStep,
   driveTo,
+  SeaLife,
   Hangar,
   missionView,
   makeSave,
@@ -46,6 +47,7 @@ import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
+import { createSeaLifeView } from './render/sealife.js';
 import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
@@ -144,6 +146,11 @@ export class Game {
     this.hangar = new Hangar(data.shop, data.aircraftList, this.missions);
     this.combat = new Combat({}, data.shop.weapons || []);
     this.economy = new Economy(data.economy, this.missions);
+    this.sealife = new SeaLife(data.sealife || { fish: [] });
+    this.seaView = createSeaLifeView();
+    this.scene.add(this.seaView.group);
+    this._sea = {};
+    this._line = { out: false, bite: false, north: 0, east: 0 };
     this.truck = new Truck();
     this.driving = null; // { id, quarry, layout, site, hint } while the player drives the quarry truck
     this.truckAt = null; // id of the quarry the truck stands in
@@ -622,6 +629,7 @@ export class Game {
       levers: { throttle: input.throttle, flaps: input.flaps, parkingBrake: input.parkingBrake, trim: input.trim },
       savedAt: Date.now(),
     });
+    save.sealife = this.sealife.serialize();
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
@@ -656,6 +664,7 @@ export class Game {
     this._devUnlock();
     this.combat.restore(save.combat);
     this.economy.restore(save.economy);
+    this.sealife.restore(save.sealife);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -731,6 +740,129 @@ export class Game {
     const problem = this.economy.loadFromStore(quarryId, Infinity, this.holdCapacity());
     this.sim.payload = this._payload();
     return problem;
+  }
+
+  // ----- fishing and sharks -----
+
+  // What the sea life needs to know about the craft and the place.
+  _seaState(s) {
+    const v = this._sea;
+    v.north = s.position.north;
+    v.east = s.position.east;
+    v.speed = s.groundSpeed;
+    v.afloat = (s.floatsInWater || 0) >= 6 && !s.crashed;
+    v.depth = -this.world.seabed(v.north, v.east);
+    v.fish = this.economy.hold.fish ? this.economy.hold.fish.kg : 0;
+    // the place decides the fish: a reef or a wreck, the shoal, the deep sea, or the coast of an island
+    let spot = v.depth > 30 ? 'deep' : 'coast';
+    for (const site of this.data.world.diveSites || []) if (Math.hypot(site.north - v.north, site.east - v.east) < 500) spot = 'reef';
+    for (const island of this.data.world.islands)
+      if (island.type === 'shoal' && Math.hypot(island.north - v.north, island.east - v.east) < island.size * 0.36) spot = 'shoal';
+    v.spot = spot;
+    // people keep the sharks away: a pier or a town near by
+    let safe = false;
+    for (const port of this.ports) if (Math.hypot(port.market.port.north - v.north, port.market.port.east - v.east) < 600) safe = true;
+    for (const town of this.map.towns) if (Math.hypot(town.north - v.north, town.east - v.east) < 500) safe = true;
+    v.safe = safe;
+    return v;
+  }
+
+  // The key E on the water: cast the line, or strike when the float dips.
+  fishKey() {
+    const view = this._seaState(this.sim.getState());
+    if (this.sealife.phase === 'idle') {
+      const problem = this.sealife.cast(view);
+      // in the air the key is just the rudder: no nagging there
+      if (problem && view.afloat) this.ui.toast('Рыбалка: ' + problem + '.', 'warn');
+      return;
+    }
+    this.sealife.strike();
+  }
+
+  _updateSea(s, dt) {
+    const sea = this.sealife;
+    const view = this._seaState(s);
+    const events = sea.update(view, dt);
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      switch (e.type) {
+        case 'cast':
+          this.ui.toast('Удочка заброшена. Жди, пока поплавок дёрнется, и жми E.', 'info');
+          break;
+        case 'bite':
+          this.audio.chime(false);
+          this.ui.toast('Клюёт! Жми E!', 'warn');
+          break;
+        case 'early':
+          this.ui.toast('Рано: рыба ушла. Жди поклёвки.', 'info');
+          break;
+        case 'missed':
+          this.ui.toast('Сорвалась. E — забросить снова.', 'info');
+          break;
+        case 'lineLost':
+          this.ui.toast('Леска оборвалась: рыбачат стоя на месте.', 'warn');
+          break;
+        case 'catch': {
+          if (e.junk) {
+            this.ui.toast(`${e.name}. Бывает. E — забросить снова.`, 'info');
+            break;
+          }
+          const stored = this.economy.addCatch(e.kg, this.holdCapacity());
+          this.sim.payload = this._payload();
+          if (e.trophy) {
+            this.missions.coins += e.trophy;
+            this.economy.earned('fishing', e.trophy);
+          }
+          this.audio.chime(!!e.trophy);
+          this.ui.toast(
+            `Поймал: ${e.name}, ${e.kg} кг` +
+              (e.best ? ' — твой рекорд' : '') +
+              (e.trophy ? `. Трофей! +${e.trophy} монет` : '') +
+              (stored < e.kg - 0.05 ? '. Трюм полон: лишнее отпущено' : '') +
+              '.',
+            'good',
+          );
+          break;
+        }
+        case 'shark':
+          this.audio.alarm();
+          this.ui.toast(`Акула! Плавник в ${e.distance} м. Уходи: дай ход или взлетай.`, 'warn');
+          break;
+        case 'sharkAttack':
+          this.ui.toast('Акула идёт на тебя!', 'warn');
+          break;
+        case 'sharkBite': {
+          this.audio.thump(1);
+          const lost = this.economy.lose('fish', e.stolen);
+          this.sim.payload = this._payload();
+          const repair = Math.min(this.missions.coins, sea.config.repairCost);
+          this.missions.coins -= repair;
+          this.ui.toast(`Акула ударила! Ремонт −${repair} монет` + (lost > 0.05 ? `, утащила ${Math.round(lost)} кг рыбы` : '') + '. Уходи!', 'warn');
+          break;
+        }
+        case 'sharkGone':
+          this.ui.toast('Акула ушла.', 'good');
+          break;
+        default:
+      }
+    }
+    events.length = 0;
+    // the float sits off the right side of the craft
+    const line = this._line;
+    line.out = sea.phase !== 'idle';
+    line.bite = sea.phase === 'bite';
+    line.north = view.north + Math.cos(s.heading + 1.1) * 8;
+    line.east = view.east + Math.sin(s.heading + 1.1) * 8;
+    this.ui.showFishing?.(
+      line.bite
+        ? 'КЛЮЁТ! Жми E!'
+        : line.out
+          ? 'Рыбалка: жди, пока поплавок дёрнется (справа от тебя), потом E.'
+          : sea.sharks.length
+            ? 'Акула рядом: дай ход или взлетай.'
+            : '',
+      line.bite || sea.sharks.length > 0,
+    );
   }
 
   // ----- the quarry truck -----
@@ -1425,7 +1557,8 @@ export class Game {
           break;
         case 'KeyE':
         case 'Enter':
-          this.releaseLoad();
+          // a load to drop comes first; otherwise the key is the fishing rod
+          if (!this.releaseLoad()) this.fishKey();
           break;
         case 'KeyU':
           this.hud.metric = !this.hud.metric;
@@ -1499,6 +1632,7 @@ export class Game {
     if (this.recorder.mode !== 'playing' && !this.paused) {
       this._updateMissions(s, steps * DT);
       this._updateCombat(s, steps * DT);
+      if (!this.driving) this._updateSea(s, steps * DT);
       this.economy.tick(steps * DT);
       if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
       if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
@@ -1531,6 +1665,7 @@ export class Game {
     input.wheel = 0;
     this._showTruck(realDt);
     this._showQuarries();
+    this.seaView.update(this._line, this.sealife.sharks, sim.t);
     for (let i = 0; i < this.ports.length; i++) this.ports[i].group.visible = this.ports[i].centre.distanceTo(this.camera.position) < 9000;
     for (let i = 0; i < this.waterfalls.length; i++) {
       const fall = this.waterfalls[i];

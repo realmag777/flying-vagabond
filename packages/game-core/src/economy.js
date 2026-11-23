@@ -49,7 +49,7 @@ export class Economy {
   reset() {
     this.glut = {}; // "market:good" -> kg
     this.hold = {}; // good -> { kg, paid, own }: paid - coins spent on it, own - kg that came from the player's quarries
-    this.ledger = { missions: 0, trade: 0, mining: 0, hunting: 0 }; // coins each way of earning has brought
+    this.ledger = { missions: 0, trade: 0, mining: 0, hunting: 0, fishing: 0 }; // coins each way of earning has brought
     this.owned = {}; // quarry id -> { layer, heaps: [kg left], total, store }
     this.truck = { quarry: null, kg: 0 };
     this.events.length = 0;
@@ -184,7 +184,8 @@ export class Economy {
     this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) + kg;
     // the books: ore of the player's own quarries is "mining", the rest is "trade" (profit, not turnover)
     const mined = revenue * (own / kg);
-    this.ledger.mining += mined;
+    // what the player dug or caught himself: ore is "mining", anything else (fish) is "fishing"
+    this.ledger[this.goodById.get(goodId).ore ? 'mining' : 'fishing'] += mined;
     this.ledger.trade += revenue - mined - paid;
     item.kg -= kg;
     item.paid -= paid;
@@ -200,6 +201,27 @@ export class Economy {
     for (const item of Object.values(this.hold)) lost.paid += item.paid;
     this.hold = {};
     this.ledger.trade -= lost.paid;
+    return lost;
+  }
+
+  // Fish the player caught goes into the hold for nothing. Returns the kg that found room.
+  addCatch(kg, capacity) {
+    const room = Math.max(0, capacity - this.holdMass());
+    const taken = Math.min(kg, room);
+    if (taken > 0) this._put('fish', taken, 0, taken);
+    return taken;
+  }
+
+  // A shark (or anything else) takes a share of one good from the hold. Returns the kg lost.
+  lose(goodId, kg) {
+    const item = this.hold[goodId];
+    if (!item || !(kg > 0)) return 0;
+    const lost = Math.min(kg, item.kg);
+    const share = lost / item.kg;
+    item.paid -= item.paid * share;
+    item.own -= item.own * share;
+    item.kg -= lost;
+    if (item.kg < 0.01) delete this.hold[goodId];
     return lost;
   }
 

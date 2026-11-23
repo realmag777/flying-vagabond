@@ -82,10 +82,14 @@ export function createOverlays(root) {
   );
   let miningShown = '';
 
+  // one line about the fishing (or a shark), above the instruments
+  const fishing = el('div', 'fv-fishing fv-hidden', '');
+  let fishingShown = '';
+
   // short messages at the top of the screen
   const toasts = el('div', 'fv-toasts');
 
-  root.append(start, help, crash, mining, toasts);
+  root.append(start, help, crash, mining, fishing, toasts);
 
   const api = {
     onStart: null,
@@ -156,6 +160,15 @@ export function createOverlays(root) {
       miningLoad.fill.classList.toggle('fv-mining-full', info.load >= info.capacity - 0.5);
       miningLoad.value.textContent = `${Math.round(info.load)} / ${info.capacity} кг`;
       miningHint.textContent = info.hint;
+    },
+    // text: '' hides the line; urgent: a bite or a shark
+    showFishing(text, urgent) {
+      const key = text + (urgent ? '!' : '');
+      if (key === fishingShown) return;
+      fishingShown = key;
+      fishing.classList.toggle('fv-hidden', !text);
+      fishing.classList.toggle('fv-fishing-urgent', !!urgent);
+      fishing.textContent = text;
     },
     hideMining() {
       miningShown = '';

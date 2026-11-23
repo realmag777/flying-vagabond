@@ -610,6 +610,93 @@ if (scenario === 'boats') {
   await shot('water-town-map');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'fishing') {
+  // fishing from the amphibian afloat, then a shark in open water
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = {};
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.sealife.config.sharkPerMinute = 0; // the shark comes when the test calls it
+    g.reset('water');
+    g.rig.setMode('chase');
+  });
+  await page.waitForTimeout(3500);
+  result.spot = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const v = g._seaState(g.sim.getState());
+    return { afloat: v.afloat, depth: Math.round(v.depth), spot: v.spot, safe: v.safe };
+  });
+  let caught = 0;
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('KeyE');
+    await page.waitForTimeout(400);
+    if (i === 0) {
+      result.afterCast = await page.evaluate(() => ({
+        phase: window.__fv.game.sealife.phase,
+        line: document.querySelector('.fv-fishing')?.textContent,
+      }));
+      await shot('fishing-waiting');
+    }
+    await page.waitForFunction(() => window.__fv.game.sealife.phase === 'bite', null, { timeout: 40000 });
+    if (i === 0) {
+      await page.waitForTimeout(150);
+      await shot('fishing-bite');
+    }
+    await page.keyboard.press('KeyE');
+    await page.waitForTimeout(300);
+    caught++;
+  }
+  result.afterFishing = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return {
+      casts: 4,
+      fishKg: +(g.economy.hold.fish?.kg || 0).toFixed(1),
+      payload: +g.sim.payload.toFixed(1),
+      kinds: Object.keys(g.sealife.records),
+      caughtKg: +g.sealife.caught.toFixed(1),
+      coins: g.missions.coins,
+    };
+  });
+  result.caught = caught;
+  // open sea: a shark is called, the craft stays and is bitten, then it runs
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    // moved as it floats: the same height above the sea, so that nothing is dropped
+    const now = g.sim.getState();
+    g.sim.setState({ north: -3000, east: -5500, altitude: now.position.altitude + 0.05, heading: 0, pitch: now.pitch, roll: 0, u: 0, v: 0, w: 0 });
+    g.sealife.config.sharkWarnSeconds = 5;
+  });
+  await page.waitForTimeout(3000);
+  result.openSea = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const v = g._seaState(g.sim.getState());
+    g.sealife.spawnShark(v, 120);
+    return { afloat: v.afloat, depth: Math.round(v.depth), spot: v.spot, safe: v.safe, coins: g.missions.coins, fish: +v.fish.toFixed(1) };
+  });
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => {
+    // look at the shark
+    const g = window.__fv.game;
+    g.rig.setMode('orbit');
+  });
+  await shot('shark-circling');
+  await page.waitForFunction((coins) => window.__fv.game.missions.coins < coins, result.openSea.coins, { timeout: 60000 });
+  await shot('shark-bite');
+  result.afterBite = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return { coins: g.missions.coins, fish: +(g.economy.hold.fish?.kg || 0).toFixed(1), sharks: g.sealife.sharks.length };
+  });
+  // full power away
+  await page.keyboard.press('KeyB');
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(() => window.__fv.game.sealife.sharks.length === 0, null, { timeout: 90000 });
+  await page.keyboard.up('KeyW');
+  result.escaped = await page.evaluate(() => {
+    const s = window.__fv.game.sim.getState();
+    return { sharks: window.__fv.game.sealife.sharks.length, speedKmh: Math.round(s.groundSpeed * 3.6), crashed: s.crashed };
+  });
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));

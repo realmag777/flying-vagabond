@@ -1,0 +1,97 @@
+{
+  "id": "sealife",
+  "notes": "Fishing and sharks. A craft afloat and at rest can cast a line (key E); the fish depend on the place: 'coast' (near an island), 'reef' (by a dive site), 'shoal' (the Pearl Shoal), 'deep' (open sea). Sharks come to a craft that sits in open water. Rules: packages/game-core/src/sealife.js.",
+  "config": {
+    "waitMin": 4,
+    "waitMax": 14,
+    "biteWindow": 2.2,
+    "castSpeed": 2,
+    "lineSpeed": 4,
+    "luck": 1,
+    "sharkPerMinute": 0.35,
+    "sharkFishingFactor": 2,
+    "sharkMinDepth": 8,
+    "sharkWarnSeconds": 12,
+    "sharkSpeed": 11,
+    "sharkSteals": 0.4,
+    "sharkGiveUpDistance": 320,
+    "sharkEscapeSpeed": 9,
+    "repairCost": 45
+  },
+  "fish": [
+    {
+      "id": "sardine",
+      "name": "Сардина",
+      "kg": [0.3, 1.2],
+      "weight": 30,
+      "where": ["coast", "reef", "shoal", "deep"]
+    },
+    {
+      "id": "mackerel",
+      "name": "Скумбрия",
+      "kg": [0.8, 3],
+      "weight": 22,
+      "where": ["coast", "deep"]
+    },
+    {
+      "id": "snapper",
+      "name": "Красный окунь",
+      "kg": [1.5, 6],
+      "weight": 16,
+      "where": ["reef", "shoal"]
+    },
+    {
+      "id": "parrot",
+      "name": "Рыба-попугай",
+      "kg": [1, 4],
+      "weight": 12,
+      "where": ["reef"]
+    },
+    {
+      "id": "flounder",
+      "name": "Камбала",
+      "kg": [0.8, 3.5],
+      "weight": 14,
+      "where": ["shoal", "coast"]
+    },
+    {
+      "id": "tuna",
+      "name": "Тунец",
+      "kg": [12, 60],
+      "weight": 7,
+      "where": ["deep"]
+    },
+    {
+      "id": "marlin",
+      "name": "Марлин",
+      "kg": [40, 160],
+      "weight": 2.5,
+      "where": ["deep"],
+      "trophy": 180
+    },
+    {
+      "id": "grouper",
+      "name": "Каменный окунь",
+      "kg": [8, 45],
+      "weight": 4,
+      "where": ["reef"],
+      "trophy": 90
+    },
+    {
+      "id": "pearlfish",
+      "name": "Жемчужная рыба",
+      "kg": [0.5, 2],
+      "weight": 3,
+      "where": ["shoal"],
+      "trophy": 140
+    },
+    {
+      "id": "boot",
+      "name": "Старый сапог",
+      "kg": [0, 0],
+      "weight": 4,
+      "where": ["coast", "reef", "shoal"],
+      "junk": true
+    }
+  ]
+}

@@ -677,10 +677,33 @@ export function createDevPanel(game, root) {
       (v) => (game.truckAuto = v),
     );
     mining.push(auto);
-    page.append(section('Цены'), ...prices, section('Добыча'), ...mining, section('Быстро'), bar, status);
+    const sc = game.sealife.config;
+    const seaLever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => sc[key],
+        (v) => (sc[key] = v),
+      );
+    const sea = [
+      seaLever('Поклёвки ждать не дольше, с', 2, 60, 1, 'waitMax'),
+      seaLever('Время на подсечку, с', 0.3, 6, 0.1, 'biteWindow'),
+      seaLever('Везение на редкую рыбу (множитель)', 0, 10, 0.25, 'luck'),
+      seaLever('Акул в минуту на стоящего в море', 0, 6, 0.05, 'sharkPerMinute'),
+      seaLever('Акула кружит до нападения, с', 2, 60, 1, 'sharkWarnSeconds'),
+      seaLever('Скорость акулы в броске, м/с', 3, 30, 1, 'sharkSpeed'),
+      seaLever('От акулы уходят на скорости, м/с', 2, 30, 1, 'sharkEscapeSpeed'),
+      seaLever('Ремонт после удара акулы, монет', 0, 500, 5, 'repairCost'),
+    ];
+    const seaBar = el('div', { class: 'fv-bar' });
+    seaBar.append(button('Акула сейчас', () => game.sealife.spawnShark(game._seaState(game.sim.getState()), 170)));
+    page.append(section('Цены'), ...prices, section('Добыча'), ...mining, section('Рыбалка и акулы'), ...sea, seaBar, section('Быстро'), bar, status);
     return () => {
       for (const row of prices) row.sync();
       for (const row of mining) row.sync();
+      for (const row of sea) row.sync();
       const market = game.marketHere();
       const l = eco.ledger;
       status.textContent =

@@ -1050,3 +1050,34 @@ body {
   font-size: 12px;
   color: #8ea5bb;
 }
+
+/* ---------- the line about fishing and sharks ---------- */
+.fv-fishing {
+  position: fixed;
+  left: 50%;
+  bottom: 150px;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 9px 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #dff3ff;
+  background: linear-gradient(180deg, rgba(23, 40, 58, 0.92) 0%, rgba(12, 22, 34, 0.92) 100%);
+  border: 2px solid #2f4d6a;
+  border-left: 6px solid #66d9ff;
+  pointer-events: none;
+}
+.fv-fishing.fv-hidden {
+  display: none;
+}
+.fv-fishing-urgent {
+  color: #1a1408;
+  background: linear-gradient(180deg, #ffe07a 0%, #f0b23c 100%);
+  border-color: #a36d10;
+  animation: fv-pulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes fv-pulse {
+  to {
+    transform: translateX(-50%) scale(1.06);
+  }
+}

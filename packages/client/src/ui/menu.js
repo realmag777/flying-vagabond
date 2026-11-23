@@ -609,7 +609,7 @@ export function createMenu(root, source, actions) {
   // ----- "the business": the ways of earning and the quarries -----
   const drawBusiness = (data) => {
     if (note) body.append(el('div', 'gm-note', note));
-    body.append(el('div', 'gm-text gm-lead', 'Четыре способа заработать. Ни один не обязателен — можно просто летать.'));
+    body.append(el('div', 'gm-text gm-lead', 'Пять способов заработать. Ни один не обязателен — можно просто летать.'));
     const ways = el('div', 'gm-grid');
     const way = (title, coinsEarned, color, lines, button) => {
       const card = el('div', 'gm-card');
@@ -662,6 +662,16 @@ export function createMenu(root, source, actions) {
       KIND_COLOR.hunt,
       ['Награда за каждого сбитого и за задания-охоты. Нужен пулемёт.'],
       ['Оружие', 'weapons'],
+    );
+    way(
+      'Рыбалка',
+      data.ledger.fishing,
+      '#66d9ff',
+      [
+        'Сядь на воду или подойди на лодке, остановись и жми E. Поплавок дёрнулся — снова E. Улов идёт в трюм, продаётся на рынках; за редкую рыбу платят сразу.',
+        `Поймано ${Math.round(data.fishing.caught)} кг, видов ${data.fishing.kinds} из ${data.fishing.of}. В открытом море берегись акул.`,
+      ],
+      ['Где рыба дорога', 'market'],
     );
     body.append(ways, el('div', 'gm-side-head gm-gap', 'Карьеры'));
     const grid = el('div', 'gm-grid');
