@@ -772,6 +772,14 @@ export function createDevPanel(game, root) {
         () => game.textures.uLightStrength.value,
         (v) => (game.textures.uLightStrength.value = v),
       ),
+      slider(
+        'Вода у берега: прозрачность, бирюза, прибой (0 — выключить)',
+        0,
+        1,
+        0.05,
+        () => game.textures.uShoreLook.value,
+        (v) => (game.textures.uShoreLook.value = v),
+      ),
       checkbox(
         'Свечение ярких мест (солнце, блики на воде)',
         () => game.glow.enabled,

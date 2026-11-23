@@ -810,6 +810,46 @@ if (scenario === 'life') {
   });
   console.log(JSON.stringify(result));
 }
+if (scenario === 'water') {
+  // the sea near the shore: beaches, the foot of the sea cliffs, the shoal, the lagoon
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const views = [
+    ['beach-south', 'home', -3300, -300, 120, 20],
+    ['beach-low', 'home', -3050, 300, 35, 290],
+    ['cliff-foot', 'home', 1500, 3900, 90, 250],
+    ['shoal-town', 'shoal', -420, -260, 110, 30],
+    ['shoal-low', 'shoal', -260, 120, 30, 320],
+    ['lagoon', 'lagoon', -900, -900, 260, 45],
+    ['open-sea', 'home', -6000, 3000, 150, 180],
+  ];
+  for (const [name, island, north, east, altitude, headingDeg] of views) {
+    await page.evaluate(
+      ({ island, north, east, altitude, headingDeg }) => {
+        const g = window.__fv.game;
+        const def = g.data.world.islands.find((i) => i.id === island);
+        g.reset('cruise');
+        g.sim.setState({
+          north: def.north + north,
+          east: def.east + east,
+          altitude,
+          heading: (headingDeg * Math.PI) / 180,
+          pitch: -0.08,
+          roll: 0,
+          u: 55,
+          v: 0,
+          w: 0,
+        });
+        g.rig.setMode('chase');
+        g.timeScale = 1;
+      },
+      { island, north, east, altitude, headingDeg },
+    );
+    await page.waitForTimeout(700);
+    await page.evaluate(() => (window.__fv.game.timeScale = 0.001));
+    await page.waitForTimeout(300);
+    await shot('water-' + name);
+  }
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));

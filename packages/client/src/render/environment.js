@@ -2,7 +2,7 @@
 // the only texture is a small noise tile generated at start-up.
 
 import * as THREE from 'three';
-import { COMMON_GLSL, commonUniforms } from './common.js';
+import { COMMON_GLSL, commonUniforms, textures } from './common.js';
 import { WAVES_GLSL } from '../world/waves.js';
 
 // ---------- sky ----------
@@ -75,6 +75,7 @@ export function createOcean(shoreMap) {
       uShoreCenter: { value: new THREE.Vector2(shoreMap.centerEast, shoreMap.centerNorth) },
       uShoreSize: { value: shoreMap.size },
       uCenter: { value: new THREE.Vector2() },
+      uShoreLook: textures.uShoreLook,
     }),
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -95,6 +96,7 @@ export function createOcean(shoreMap) {
       uniform sampler2D uShoreTex;
       uniform vec2 uShoreCenter;
       uniform float uShoreSize;
+      uniform float uShoreLook; // lever: 0 - the old opaque sea, 1 - clear shallows and surf
       varying vec3 vWorld;
       void main() {
         vec2 en = vec2(vWorld.x, -vWorld.z);
@@ -114,10 +116,20 @@ export function createOcean(shoreMap) {
         vec2 suv = (en - uShoreCenter) / uShoreSize + 0.5;
         float shallow = 0.0;
         if (suv.x > 0.0 && suv.y > 0.0 && suv.x < 1.0 && suv.y < 1.0) shallow = texture2D(uShoreTex, suv).r;
-        vec3 body = mix(vec3(0.02, 0.13, 0.24), vec3(0.1, 0.5, 0.52), shallow * shallow);
+        // metres of water here (the map knows the first 14 m; deeper is "deep")
+        float depth = (1.0 - shallow) * 14.0;
+        // the colour of the water itself: navy in the deep, teal over the slope, bright turquoise over the sand
+        vec3 body = mix(vec3(0.02, 0.13, 0.24), vec3(0.04, 0.36, 0.48), smoothstep(0.0, 0.55, shallow));
+        float turquoise = smoothstep(0.22, 0.88, shallow) * uShoreLook; // from about 11 m of water up to the beach
+        body = mix(body, vec3(0.16, 0.72, 0.68), turquoise);
+        // light dancing on the bottom of the shallows
+        float dance = valueNoise(en * 0.22 + vec2(uTime * 0.5, uTime * 0.31)) * valueNoise(en * 0.31 - vec2(uTime * 0.4, 0.0));
+        body *= 1.0 + 0.7 * dance * smoothstep(0.6, 0.95, shallow) * uShoreLook;
 
         float cosT = max(dot(n, v), 0.0);
         float fresnel = 0.03 + 0.97 * pow(1.0 - cosT, 5.0);
+        // over bright sand the colour of the water wins over the mirror of the sky
+        fresnel *= 1.0 - 0.45 * turquoise;
         vec3 r = reflect(-v, n);
         r.y = abs(r.y) + 0.02;
         vec3 reflection = skyColor(normalize(r));
@@ -125,12 +137,30 @@ export function createOcean(shoreMap) {
         // sun glitter
         float glint = pow(max(dot(normalize(r), uSunDir), 0.0), 260.0);
         col += uSunColor * glint * 1.6 * (0.3 + 0.7 * rippleFade);
-        if (uUnderwater > 0.5) col = mix(vec3(0.5, 0.86, 0.92), vec3(0.14, 0.5, 0.62), fresnel) * (0.8 + 0.4 * rippleFade);
-        gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
+        // near the shore the water is clear: the sand and the rocks of the bottom show through it
+        float alpha = mix(1.0, mix(0.34, 1.0, smoothstep(0.2, 4.2, depth)), uShoreLook);
+        alpha = max(alpha, fresnel * 0.9); // at a flat angle water is a mirror, however shallow
+        // surf: lines of foam that run to the shore, and lace at the very edge (also at the foot of a cliff)
+        float near = step(0.004, shallow) * uShoreLook;
+        // waves break where the bottom comes up from the deep, not on a flat bank that is knee-deep all over
+        float surf = smoothstep(0.8, 1.4, depth) * (1.0 - smoothstep(1.8, 3.6, depth)) * near;
+        float line = sin(depth * 2.4 + uTime * 1.2 + valueNoise(en * 0.045) * 7.0);
+        float foam = smoothstep(0.6, 0.97, line) * surf * (0.35 + 0.65 * valueNoise(en * 0.8 + uTime * 0.25));
+        foam += (1.0 - smoothstep(0.0, 0.32, depth)) * near * (0.15 + 0.5 * valueNoise(en * 1.6 - uTime * 0.45));
+        foam = clamp(foam, 0.0, 1.0) * (1.0 - smoothstep(1500.0, 5000.0, dist) * 0.6);
+        col = mix(col, vec3(0.94, 0.97, 1.0) * (uAmbient * 0.9 + uSunColor * 0.6), foam);
+        alpha = max(alpha, foam);
+        if (uUnderwater > 0.5) {
+          col = mix(vec3(0.5, 0.86, 0.92), vec3(0.14, 0.5, 0.62), fresnel) * (0.8 + 0.4 * rippleFade);
+          alpha = 1.0;
+        }
+        gl_FragColor = vec4(applyFog(col, vWorld), alpha);
       }`,
   });
   material.side = THREE.DoubleSide;
+  material.transparent = true; // clear near the shore; drawn after the land, before spray and smoke
   const mesh = new THREE.Mesh(oceanGeometry(), material);
+  mesh.renderOrder = 1;
   mesh.frustumCulled = false;
   mesh.matrixAutoUpdate = false;
   mesh.userData.follow = (camera) => {

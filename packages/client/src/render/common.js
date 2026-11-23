@@ -100,6 +100,7 @@ export const textures = {
   uDetailTex: { value: grey }, // fine structure of the ground, grey, tiles seamlessly
   uDetailStrength: { value: 1 }, // lever: 0 switches the structure off
   uRockTex: { value: grey }, // a cliff face seen from the front, grey, tiles seamlessly
+  uShoreLook: { value: 1 }, // lever: clear turquoise shallows and surf (0 - the old opaque sea)
   uLightStrength: { value: 1 }, // lever: how much of the baked light (shadows of the mountains) is used
 };
 
