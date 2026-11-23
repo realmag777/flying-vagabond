@@ -6,3 +6,4 @@ export * from './combat.js';
 export * from './economy.js';
 export * from './truck.js';
 export * from './sealife.js';
+export * from './residents.js';

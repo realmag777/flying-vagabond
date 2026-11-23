@@ -6,6 +6,10 @@
 // where g is how much the player has sold there lately (kilograms; negative after buying). Selling
 // pushes the price down, buying pushes it up, and g fades back to zero with time. A purchase costs
 // the same price plus the spread of the market, so buying and selling at one place always loses.
+//
+// Everybody who trades has an account: a wallet, a hold and books of their own. The player is one
+// account, the resident traders (residents.js) and, later, outside agents are the others. The prices
+// are common: whoever sells pushes them down for everybody.
 
 export const DEFAULT_ECONOMY_CONFIG = {
   priceFactor: 1, // multiplier of every price
@@ -42,14 +46,48 @@ export class Economy {
       if (!this.marketById.has(q.market)) throw new Error(`quarry "${q.id}": unknown market "${q.market}"`);
     }
     this.wallet = wallet;
+    this.player = { id: 'player', wallet, hold: {}, ledger: {} };
+    this.accounts = new Map(); // id -> { id, wallet: { coins }, hold, ledger }: everybody but the player
     this.events = []; // { type: 'heap' | 'layer' | 'truckFull', quarry, ... } for the screen and the sound
     this.reset();
+  }
+
+  // The hold and the books of the player under their old names.
+  get hold() {
+    return this.player.hold;
+  }
+
+  set hold(value) {
+    this.player.hold = value;
+  }
+
+  get ledger() {
+    return this.player.ledger;
+  }
+
+  set ledger(value) {
+    this.player.ledger = value;
+  }
+
+  get lastSale() {
+    return this.player.lastSale;
+  }
+
+  // The account of somebody who is not the player; opened with `coins` the first time it is asked for.
+  account(id, coins = 0) {
+    let account = this.accounts.get(id);
+    if (!account) {
+      account = { id, wallet: { coins }, hold: {}, ledger: { trade: 0 } };
+      this.accounts.set(id, account);
+    }
+    return account;
   }
 
   reset() {
     this.glut = {}; // "market:good" -> kg
     this.hold = {}; // good -> { kg, paid, own }: paid - coins spent on it, own - kg that came from the player's quarries
     this.ledger = { missions: 0, trade: 0, mining: 0, hunting: 0, fishing: 0 }; // coins each way of earning has brought
+    this.accounts.clear();
     this.owned = {}; // quarry id -> { layer, heaps: [kg left], total, store }
     this.truck = { quarry: null, kg: 0 };
     this.events.length = 0;
@@ -106,6 +144,21 @@ export class Economy {
     return this._nominal(market, goodId) * (1 + this.config.spread) * (this._integral(g, d) - this._integral(g - kg, d));
   }
 
+  // What `kg` of a good cost at a market now, and what they bring there (not rounded; null - not traded).
+  // ahead: kilograms somebody else will have sold there first.
+  cost(marketId, goodId, kg) {
+    const market = this.marketById.get(marketId);
+    return market && this._nominal(market, goodId) !== null ? this._cost(market, goodId, kg) : null;
+  }
+
+  revenue(marketId, goodId, kg, ahead = 0) {
+    const market = this.marketById.get(marketId);
+    if (!market || this._nominal(market, goodId) === null) return null;
+    const g = (this.glut[`${marketId}:${goodId}`] || 0) + ahead;
+    const d = this._depth(market);
+    return this._nominal(market, goodId) * (this._integral(g + kg, d) - this._integral(g, d));
+  }
+
   // Prices come back with time.
   tick(dt) {
     const k = Math.exp(-dt / this.config.recoverSeconds);
@@ -117,9 +170,9 @@ export class Economy {
 
   // ----- the hold -----
 
-  holdMass() {
+  holdMass(who = this.player) {
     let kg = 0;
-    for (const item of Object.values(this.hold)) kg += item.kg;
+    for (const item of Object.values(who.hold)) kg += item.kg;
     return kg;
   }
 
@@ -133,65 +186,67 @@ export class Economy {
     }));
   }
 
-  _put(goodId, kg, paid, own) {
-    const item = this.hold[goodId] || (this.hold[goodId] = { kg: 0, paid: 0, own: 0 });
+  _put(goodId, kg, paid, own, who = this.player) {
+    const item = who.hold[goodId] || (who.hold[goodId] = { kg: 0, paid: 0, own: 0 });
     item.kg += kg;
     item.paid += paid;
     item.own += own;
   }
 
   // ----- trading: each command returns '' or the reason of the refusal -----
+  // who: the account that trades (the player if not given).
 
   // capacity: kg the craft can still take (its hold minus the cargo of a mission).
-  buy(marketId, goodId, kg, capacity) {
+  buy(marketId, goodId, kg, capacity, who = this.player) {
     const market = this.marketById.get(marketId);
     if (!market || this._nominal(market, goodId) === null) return 'здесь этим не торгуют';
     if (!(kg > 0)) return 'нечего покупать';
-    if (this.holdMass() + kg > capacity + 1e-6) return `в трюм влезет ещё ${Math.max(0, Math.floor(capacity - this.holdMass()))} кг`;
+    if (this.holdMass(who) + kg > capacity + 1e-6) return `в трюм влезет ещё ${Math.max(0, Math.floor(capacity - this.holdMass(who)))} кг`;
     const cost = Math.ceil(this._cost(market, goodId, kg));
-    if (cost > this.wallet.coins) return `не хватает ${cost - this.wallet.coins} монет`;
-    this.wallet.coins -= cost;
+    if (cost > who.wallet.coins) return `не хватает ${cost - who.wallet.coins} монет`;
+    who.wallet.coins -= cost;
     this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) - kg;
-    this._put(goodId, kg, cost, 0);
+    this._put(goodId, kg, cost, 0, who);
     return '';
   }
 
   // How many whole kilograms the coins and the free room allow to buy.
-  affordable(marketId, goodId, capacity) {
+  affordable(marketId, goodId, capacity, who = this.player) {
     const market = this.marketById.get(marketId);
     if (!market || this._nominal(market, goodId) === null) return 0;
     let lo = 0;
-    let hi = Math.max(0, Math.floor(capacity - this.holdMass()));
+    let hi = Math.max(0, Math.floor(capacity - this.holdMass(who)));
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (Math.ceil(this._cost(market, goodId, mid)) <= this.wallet.coins) lo = mid;
+      if (Math.ceil(this._cost(market, goodId, mid)) <= who.wallet.coins) lo = mid;
       else hi = mid - 1;
     }
     return lo;
   }
 
-  sell(marketId, goodId, kg) {
+  sell(marketId, goodId, kg, who = this.player) {
     const market = this.marketById.get(marketId);
     if (!market || this._nominal(market, goodId) === null) return 'здесь это не покупают';
-    const item = this.hold[goodId];
+    const item = who.hold[goodId];
     if (!item || !(kg > 0)) return 'нечего продавать';
     kg = Math.min(kg, item.kg);
     const revenue = Math.floor(this._revenue(market, goodId, kg));
     const share = kg / item.kg;
     const paid = item.paid * share;
     const own = item.own * share;
-    this.wallet.coins += revenue;
+    who.wallet.coins += revenue;
     this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) + kg;
     // the books: ore of the player's own quarries is "mining", the rest is "trade" (profit, not turnover)
     const mined = revenue * (own / kg);
     // what the player dug or caught himself: ore is "mining", anything else (fish) is "fishing"
-    this.ledger[this.goodById.get(goodId).ore ? 'mining' : 'fishing'] += mined;
-    this.ledger.trade += revenue - mined - paid;
+    const way = this.goodById.get(goodId).ore ? 'mining' : 'fishing';
+    if (mined) who.ledger[way] = (who.ledger[way] || 0) + mined;
+    who.ledger.trade = (who.ledger.trade || 0) + revenue - mined - paid;
     item.kg -= kg;
     item.paid -= paid;
     item.own -= own;
-    if (item.kg < 0.01) delete this.hold[goodId];
-    this.lastSale = { good: goodId, kg, revenue, profit: Math.round(revenue - paid) };
+    if (item.kg < 0.01) delete who.hold[goodId];
+    who.lastSale = { good: goodId, kg, revenue, profit: Math.round(revenue - paid) };
     return '';
   }
 
@@ -443,7 +498,8 @@ export class Economy {
   // ----- saved games -----
 
   serialize() {
-    return JSON.parse(JSON.stringify({ glut: this.glut, hold: this.hold, ledger: this.ledger, owned: this.owned, truck: this.truck }));
+    const accounts = [...this.accounts.values()].map((a) => ({ id: a.id, coins: a.wallet.coins, hold: a.hold, ledger: a.ledger }));
+    return JSON.parse(JSON.stringify({ glut: this.glut, hold: this.hold, ledger: this.ledger, owned: this.owned, truck: this.truck, accounts }));
   }
 
   restore(data) {
@@ -455,8 +511,14 @@ export class Economy {
     this.ledger = { ...this.ledger, ...(copy.ledger || {}) };
     this.owned = copy.owned || {};
     this.truck = copy.truck || { quarry: null, kg: 0 };
+    for (const a of copy.accounts || []) {
+      const account = this.account(a.id, a.coins || 0);
+      account.hold = a.hold || {};
+      account.ledger = { trade: 0, ...(a.ledger || {}) };
+    }
     // goods and quarries that are no longer in the game are dropped
-    for (const good of Object.keys(this.hold)) if (!this.goodById.has(good)) delete this.hold[good];
+    for (const who of [this.player, ...this.accounts.values()])
+      for (const good of Object.keys(who.hold)) if (!this.goodById.has(good)) delete who.hold[good];
     for (const id of Object.keys(this.owned)) if (!this.quarryById.has(id)) delete this.owned[id];
   }
 }
