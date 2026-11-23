@@ -112,6 +112,11 @@
         "copper": 1.2,
         "crystal": 1.2,
         "moonstone": 1.3
+      },
+      "port": {
+        "north": -2037,
+        "east": 888,
+        "headingDeg": 8
       }
     },
     {
@@ -131,6 +136,11 @@
         "copper": 0.8,
         "iron": 1.3,
         "crystal": 1.3
+      },
+      "port": {
+        "north": 7221,
+        "east": 13390,
+        "headingDeg": 98
       }
     },
     {
@@ -147,6 +157,11 @@
         "fuel": 1.3,
         "timber": 1.4,
         "ice": 1.5
+      },
+      "port": {
+        "north": -11789,
+        "east": 7222,
+        "headingDeg": 165
       }
     },
     {
@@ -164,6 +179,11 @@
         "tools": 1.2,
         "sulfur": 1.5,
         "iron": 1.4
+      },
+      "port": {
+        "north": 15072,
+        "east": -5096,
+        "headingDeg": 308
       }
     },
     {
@@ -180,6 +200,36 @@
         "iron": 1.5,
         "copper": 1.4,
         "spice": 1.2
+      },
+      "port": {
+        "north": -4016,
+        "east": -14016,
+        "headingDeg": 225
+      }
+    },
+    {
+      "id": "shoal",
+      "island": "shoal",
+      "place": "Плавник",
+      "name": "Плавучий рынок Плавника",
+      "depth": 300,
+      "levels": {
+        "fish": 0.5,
+        "pearls": 0.7,
+        "fruit": 1.4,
+        "timber": 1.7,
+        "fuel": 1.5,
+        "tools": 1.5,
+        "medicine": 1.3,
+        "ice": 1.6,
+        "iron": 1.5,
+        "copper": 1.3,
+        "spice": 1.4
+      },
+      "port": {
+        "north": -1135,
+        "east": -8220,
+        "headingDeg": 218
       }
     },
     {

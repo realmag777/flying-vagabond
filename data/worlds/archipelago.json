@@ -502,6 +502,29 @@
           "radius": 90
         }
       ]
+    },
+    {
+      "id": "shoal",
+      "name": "Жемчужная отмель",
+      "type": "shoal",
+      "north": -1500,
+      "east": -8500,
+      "size": 2048,
+      "seed": 4242,
+      "trees": 60,
+      "settlements": [
+        {
+          "id": "fin",
+          "name": "Плавник",
+          "style": "stilts",
+          "north": 0,
+          "east": 0,
+          "radius": 230,
+          "houses": 44,
+          "seed": 21,
+          "search": 120
+        }
+      ]
     }
   ],
   "diveSites": [

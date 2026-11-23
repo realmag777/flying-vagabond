@@ -108,3 +108,43 @@ test('the boat is deterministic and can be saved', () => {
   sail(b, 10, later);
   assert.deepEqual(b.sim.serialize(), a.sim.serialize());
 });
+
+// The boats that stay on the surface: the same hull model without diving planes.
+for (const [file, top] of [
+  ['gull', [20, 27]],
+  ['barge', [8, 12]],
+]) {
+  test(`the ${file} sails, turns without capsizing and cannot be pushed under`, () => {
+    const json = readJson(`data/aircraft/${file}.json`);
+    const sim = createSim({ aircraft: json });
+    const assists = new Assists(sim);
+    sim.setState({ north: SEA_NORTH, east: 0, altitude: 0, heading: 0, pitch: 0, roll: 0, u: 0, v: 0, w: 0, rpm: 0 });
+    sim.setControls({ throttle: 0 });
+    sim.snapControls();
+    const b = { sim, assists };
+    let s = sail(b, 60, () => ({ throttle: 1 }));
+    assert.equal(s.crashed, false, s.crashReason);
+    assert.ok(s.groundSpeed > top[0] && s.groundSpeed < top[1], `top speed ${s.groundSpeed.toFixed(1)} m/s`);
+    assert.equal(s.onWater, true);
+    // the stick fully forward for half a minute: it does not dive
+    s = sail(b, 30, () => ({ throttle: 1, pitch: -1 }));
+    assert.ok(-s.position.altitude < json.hull.radius, `stays on the surface: ${(-s.position.altitude).toFixed(2)} m down`);
+    const heading = s.heading;
+    let worstRoll = 0;
+    s = sail(b, 15, (st) => {
+      worstRoll = Math.max(worstRoll, Math.abs(st.roll));
+      return { throttle: 1, roll: 1 };
+    });
+    let turned = s.heading - heading;
+    while (turned < 0) turned += 2 * Math.PI;
+    assert.ok(turned > 0.5, `turned by ${((turned * 180) / Math.PI).toFixed(0)} deg in 15 s`);
+    assert.ok(worstRoll < 0.5, `heels ${((worstRoll * 180) / Math.PI).toFixed(0)} deg at most`);
+    // stopping
+    s = sail(b, 40, () => ({ throttle: 0 }));
+    assert.ok(s.groundSpeed < 2, `coasts to ${s.groundSpeed.toFixed(1)} m/s in 40 s`);
+    const kit = kitOf(json);
+    assert.equal(kit.dive, false);
+    assert.equal(kit.floats, true);
+    assert.ok(kit.capacity >= 150);
+  });
+}

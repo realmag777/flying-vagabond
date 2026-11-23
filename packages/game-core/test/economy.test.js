@@ -16,7 +16,9 @@ test('the economy file is consistent with the world', () => {
   const goods = new Set(def.goods.map((g) => g.id));
   assert.equal(goods.size, def.goods.length, 'good ids are unique');
   for (const m of def.markets) {
-    assert.ok(airfields.has(m.airfield), `market ${m.id}: airfield ${m.airfield} exists`);
+    if (m.airfield) assert.ok(airfields.has(m.airfield), `market ${m.id}: airfield ${m.airfield} exists`);
+    else assert.ok(m.port && islands.has(m.island), `market ${m.id}: without an airfield it has a pier and an island`);
+    if (m.port) assert.ok(Number.isFinite(m.port.north) && Number.isFinite(m.port.east), `market ${m.id}: the pier has a place`);
     assert.ok(Object.keys(m.levels).length >= 6, `market ${m.id} trades enough goods`);
   }
   for (const q of def.quarries) {

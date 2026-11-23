@@ -45,6 +45,7 @@ import { createMissionMarker, createGateRings, createFire, createDropEffect } fr
 import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
 import { createWaterfall } from './render/waterfall.js';
+import { createPort } from './render/port.js';
 import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
@@ -148,6 +149,9 @@ export class Game {
     this.truckAt = null; // id of the quarry the truck stands in
     this.quarrySites = new Map(); // quarry id -> { quarry, layout, site, hint, shown }
     this.waterfalls = []; // { name, group, falls, centre }
+    // piers of the markets by the sea: boats and seaplanes trade there
+    this.ports = (data.economy.markets || []).filter((m) => m.port).map((m) => ({ market: m, ...createPort(m.port) }));
+    for (const port of this.ports) this.scene.add(port.group);
     this.truckModel = createTruckModel();
     this.truckModel.group.visible = false;
     this.scene.add(this.truckModel.group);
@@ -351,6 +355,10 @@ export class Game {
       this.scene.add(this.model.root);
       if (this.rig) this.rig.eye = this.model.eye;
       this.renderer.compile(this.scene, this.camera);
+    }
+    if (this.rig) {
+      // the camera stands off by the size of the craft
+      this.rig.chaseScale = Math.max(1, (json.visual?.length || 0) / 7.5);
     }
     this.model.setFloats(this.sim.ac.hasFloats);
   }
@@ -685,9 +693,12 @@ export class Game {
     if (!this.started || this.hangarLocked()) return null;
     const s = this.sim.getState();
     if (s.crashed) return null;
+    const afloat = (s.floatsInWater || 0) >= 6;
     for (const market of this.economy.markets) {
-      const airfield = this.world.airfields.find((a) => a.id === market.airfield);
+      const airfield = market.airfield ? this.world.airfields.find((a) => a.id === market.airfield) : null;
       if (airfield && Math.hypot(s.position.north - airfield.runway.north, s.position.east - airfield.runway.east) < 1800) return market;
+      // on the water by the pier of the market
+      if (afloat && market.port && Math.hypot(s.position.north - market.port.north, s.position.east - market.port.east) < 450) return market;
     }
     return null;
   }
@@ -1520,6 +1531,7 @@ export class Game {
     input.wheel = 0;
     this._showTruck(realDt);
     this._showQuarries();
+    for (let i = 0; i < this.ports.length; i++) this.ports[i].group.visible = this.ports[i].centre.distanceTo(this.camera.position) < 9000;
     for (let i = 0; i < this.waterfalls.length; i++) {
       const fall = this.waterfalls[i];
       fall.group.visible = fall.centre.distanceTo(this.camera.position) < 12000;

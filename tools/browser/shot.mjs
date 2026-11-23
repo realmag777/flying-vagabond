@@ -534,6 +534,82 @@ if (scenario === 'mountains') {
     await shot('mountains-' + island + '-' + name);
   }
 }
+if (scenario === 'boats') {
+  // the boats and the town on the water: sail to the pier of the shoal, trade there
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = {};
+  for (const craft of ['gull', 'barge']) {
+    result[craft] = await page.evaluate((id) => {
+      const g = window.__fv.game;
+      const problem = g.chooseAircraft(id);
+      const port = g.economy.marketById.get('shoal').port;
+      // 300 m off the pier, heading for it
+      const h = (port.headingDeg * Math.PI) / 180;
+      g.sim.setState({
+        north: port.north - Math.cos(h) * 300,
+        east: port.east - Math.sin(h) * 300,
+        altitude: -0.3,
+        heading: h,
+        pitch: 0,
+        roll: 0,
+        u: 0,
+        v: 0,
+        w: 0,
+      });
+      g.rig.setMode('chase');
+      return { problem, aircraft: g.aircraftId, capacity: g.kit.capacity };
+    }, craft);
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(craft === 'gull' ? 9000 : 16000);
+    await page.keyboard.up('KeyW');
+    await shot('boat-' + craft + '-sailing');
+    await page.keyboard.down('KeyS');
+    await page.waitForTimeout(2500);
+    await page.keyboard.up('KeyS');
+    await page.waitForFunction(() => window.__fv.game.sim.getState().groundSpeed < 1.8, null, { timeout: 90000 });
+    const at = await page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      const port = g.economy.marketById.get('shoal').port;
+      return {
+        crashed: s.crashed,
+        reason: s.crashReason,
+        toPier: Math.round(Math.hypot(s.position.north - port.north, s.position.east - port.east)),
+        market: g.marketHere()?.name || null,
+        floats: s.floatsInWater,
+      };
+    });
+    Object.assign(result[craft], at);
+    await shot('boat-' + craft + '-at-pier');
+  }
+  // trade from the barge: a full hold of fish, and the weight is felt
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  await shot('boat-market');
+  result.trade = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const problem = g.buyGoods('fish', Infinity);
+    return { problem, hold: Math.round(g.economy.holdMass()), payload: Math.round(g.sim.payload), coins: g.missions.coins };
+  });
+  await page.keyboard.press('Escape');
+  // the town from above
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.chooseAircraft('vagabond');
+    const def = g.data.world.islands.find((i) => i.id === 'shoal');
+    g.reset('cruise');
+    g.sim.setState({ north: def.north - 520, east: def.east - 300, altitude: 150, heading: 0.5, pitch: 0, roll: 0, u: 55, v: 0, w: 0 });
+    g.rig.setMode('chase');
+  });
+  await page.waitForTimeout(900);
+  await page.evaluate(() => (window.__fv.game.timeScale = 0.001));
+  await page.waitForTimeout(300);
+  await shot('water-town');
+  await page.keyboard.press('KeyJ');
+  await page.waitForTimeout(300);
+  await shot('water-town-map');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));

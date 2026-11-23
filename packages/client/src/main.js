@@ -7,6 +7,8 @@ import falcon from '../../../data/aircraft/falcon.json';
 import dragonfly from '../../../data/aircraft/dragonfly.json';
 import comet from '../../../data/aircraft/comet.json';
 import nautilus from '../../../data/aircraft/nautilus.json';
+import gull from '../../../data/aircraft/gull.json';
+import barge from '../../../data/aircraft/barge.json';
 import surfaces from '../../../data/surfaces.json';
 import world from '../../../data/worlds/archipelago.json';
 import missions from '../../../data/missions/cargo.json';
@@ -29,7 +31,7 @@ const ui = createOverlays(document.getElementById('ui'));
 const dev = new URLSearchParams(location.search).has('nodev') ? null : { unlockAll: true, coins: 20000 };
 const data = {
   dev,
-  aircraftList: [vagabond, trainer, mule, swift, dragonfly, nautilus, falcon, comet],
+  aircraftList: [vagabond, trainer, mule, swift, dragonfly, gull, barge, nautilus, falcon, comet],
   surfaces,
   world,
   missions,
@@ -68,7 +70,7 @@ const held =
     return problem;
   };
 // the name of the place of a market: its airfield
-const placeOf = (airfieldId) => game.world.airfields.find((a) => a.id === airfieldId)?.name || airfieldId;
+const placeOf = (airfieldId, market) => market?.place || game.world.airfields.find((a) => a.id === airfieldId)?.name || airfieldId;
 const marketNow = () => {
   const m = game.marketHere();
   return m ? { id: m.id, name: m.name, quote: game.economy.quote(m.id) } : null;
@@ -91,10 +93,13 @@ ui.menu = createMenu(
       // the economy
       market: marketNow(),
       hold: { list: game.economy.holdList(), mass: game.economy.holdMass(), capacity: game.holdCapacity(), capacityAll: game.kit.capacity },
-      prices: { markets: game.economy.markets.map((m) => ({ id: m.id, place: placeOf(m.airfield) })), rows: game.economy.priceTable() },
+      prices: { markets: game.economy.markets.map((m) => ({ id: m.id, place: placeOf(m.airfield, m) })), rows: game.economy.priceTable() },
       routes: game.economy.routes(3),
       ledger: game.economy.ledger,
-      quarries: game.economy.quarryList().map((q) => ({ ...q, place: placeOf(q.market), ...game.quarryInfo(q.id) })),
+      ports: game.economy.markets.filter((m) => m.port).map((m) => ({ name: m.name, north: m.port.north, east: m.port.east })),
+      quarries: game.economy
+        .quarryList()
+        .map((q) => ({ ...q, place: placeOf(game.economy.marketById.get(q.market).airfield), ...game.quarryInfo(q.id) })),
     };
   },
   {

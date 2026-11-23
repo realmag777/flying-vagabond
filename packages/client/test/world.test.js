@@ -36,7 +36,9 @@ test('every island is different and has land above the sea', () => {
   const peaks = {};
   for (const island of worldDef.islands) {
     const t = terrains[island.id];
-    assert.ok(t.maxHeight > 5, `${island.id}: highest point ${t.maxHeight.toFixed(0)} m`);
+    // a shoal is knee-deep water with a few sand bars: its town stands on stilts
+    const least = island.type === 'shoal' ? 0.3 : 5;
+    assert.ok(t.maxHeight > least, `${island.id}: highest point ${t.maxHeight.toFixed(1)} m`);
     peaks[island.id] = t.maxHeight;
   }
   assert.ok(peaks.ember > 600, `the volcano is tall: ${peaks.ember.toFixed(0)} m`);
@@ -693,4 +695,29 @@ test('waterfalls: from every spring of the world file the water finds its way do
   const sea = traceWaterfall(generateIsland(home), home.waterfalls[0]);
   assert.equal(sea.reachesSea, true, 'the sea waterfall of the home island ends in the sea');
   assert.equal(traceWaterfall(generateIsland(home), { north: 0, east: 4090 }), null, 'a spring in the sea gives nothing');
+});
+
+test('the town on the water: a shoal with houses on stilts, a market and a pier in deep water', async () => {
+  const { generateSettlements } = await import('../src/world/settlement-gen.js');
+  const eco = readJson('data/economy.json');
+  const shoal = worldDef.islands.find((i) => i.type === 'shoal');
+  assert.ok(shoal && !shoal.airfields, 'there is a shoal, and it has no runway');
+  const terrain = terrains[shoal.id];
+  const town = generateSettlements(shoal, terrain)[0];
+  assert.ok(town.buildings.length >= 30, `${town.buildings.length} houses`);
+  let overWater = 0;
+  for (const b of town.buildings) {
+    const h = sampleHeight(terrain.heights, terrain.size, terrain.grid, b.north, b.east);
+    if (h < 0) overWater++;
+    assert.ok(b.y > 1.2, 'every floor is above the waves');
+  }
+  assert.ok(overWater / town.buildings.length > 0.6, `${overWater} of ${town.buildings.length} houses stand over water`);
+  const market = eco.markets.find((m) => m.island === shoal.id);
+  assert.ok(market && market.port && !market.airfield, 'its market is reached by water only');
+  // every pier of the world stands in water deep enough for the cargo boat, and near its market
+  for (const m of eco.markets.filter((x) => x.port)) {
+    const bed = world.seabed(m.port.north, m.port.east);
+    assert.ok(bed < -3, `${m.id}: ${(-bed).toFixed(1)} m of water at the pier`);
+    assert.equal(query(m.port.north, m.port.east, 50).type, SURFACE_WATER, `${m.id}: the pier is in the sea`);
+  }
 });

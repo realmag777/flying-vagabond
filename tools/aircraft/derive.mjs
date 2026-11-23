@@ -85,7 +85,11 @@ function derive(spec) {
   Object.assign(a.limits, spec.limits);
   a.speeds = spec.speeds;
   delete a.water;
-  a.game = { capacity: spec.capacity, ...(spec.id === 'comet' ? { space: true } : {}), ...(spec.hull ? { dive: true, floats: true } : {}) };
+  a.game = {
+    capacity: spec.capacity,
+    ...(spec.id === 'comet' ? { space: true } : {}),
+    ...(spec.hull ? { dive: spec.hull.steerPitch > 0, floats: true } : {}),
+  };
   if (spec.rotor) a.rotor = spec.rotor;
   if (spec.hull) a.hull = spec.hull;
   if (spec.water) a.water = spec.water;
@@ -406,4 +410,82 @@ derive({
   speeds: { rotate: 0, climb: 4, approach: 3, cruise: 7 },
   capacity: 300,
   visual: { kind: 'sub', body: [0.92, 0.72, 0.12], accent: [0.14, 0.2, 0.3], eye: [0, 0.9, -1.2] },
+});
+
+// ---------------------------------------------------------------- boats that stay on the surface
+// The same hull model as the Nautilus, but no diving planes (steerPitch 0): they cannot go under.
+derive({
+  id: 'gull',
+  name: 'Чайка',
+  description:
+    'A fast motor boat: stays on the surface, quick and light. It cannot fly or dive. Uses the hull force model. Not a model of a real craft.',
+  mass: 1100,
+  inertia: [600, 2600, 2600],
+  wingArea: 0.001,
+  span: 1,
+  chord: 1,
+  aeroRef: [0, 0, 0],
+  standHeight: 0,
+  CD0: 0.03,
+  oswald: 0.8,
+  slipstream: 0,
+  stallWarningAlpha: 9,
+  controls: { throttleRatePerSec: 0.9, noseSteerMaxDeg: 0, trimAuthority: 0 },
+  loadLimit: { elevatorQ: 1e9, lateralQ: 1e9 },
+  engine: { thrustMaxN: 0, idleThrustFraction: 0, spoolTime: 1, idleDragArea: 0, rpmMax: 900, rpmIdle: 0, inertia: 0.01 },
+  propeller: { diameter: 0.1, position: [0, 0, 0], pFactor: 0, spiralSlipstream: 0 },
+  hull: {
+    radius: 0.75,
+    reserve: 1.35,
+    thrustMax: 26000,
+    dragArea: [0.1, 5, 6],
+    steer: 3200,
+    steerPitch: 0,
+    rollStiffness: 9000,
+    pitchStiffness: 4200,
+    damping: [3200, 7500, 7000],
+  },
+  gear: [structure('belly', [0, 0, 0.8]), structure('bow', [2.6, 0, 0.2]), structure('stern', [-2.6, 0, 0.2])],
+  limits: { touchdownVsMax: 4, structureImpactMax: 2, gearLoadMax: 200000, gPositive: 6, gNegative: -6, vne: 60 },
+  speeds: { rotate: 0, climb: 12, approach: 6, cruise: 20 },
+  capacity: 150,
+  visual: { kind: 'boat', length: 6.4, beam: 2.2, body: [0.95, 0.95, 0.92], accent: [0.85, 0.2, 0.16], cabin: 'open', eye: [0, 1.5, -0.4] },
+});
+
+derive({
+  id: 'barge',
+  name: 'Баржа',
+  description:
+    'A slow cargo boat with a big hold: carries ten times what a light aircraft does, on the surface only. Uses the hull force model. Not a model of a real craft.',
+  mass: 9000,
+  inertia: [9000, 62000, 62000],
+  wingArea: 0.001,
+  span: 1,
+  chord: 1,
+  aeroRef: [0, 0, 0],
+  standHeight: 0,
+  CD0: 0.03,
+  oswald: 0.8,
+  slipstream: 0,
+  stallWarningAlpha: 9,
+  controls: { throttleRatePerSec: 0.6, noseSteerMaxDeg: 0, trimAuthority: 0 },
+  loadLimit: { elevatorQ: 1e9, lateralQ: 1e9 },
+  engine: { thrustMaxN: 0, idleThrustFraction: 0, spoolTime: 1, idleDragArea: 0, rpmMax: 500, rpmIdle: 0, inertia: 0.01 },
+  propeller: { diameter: 0.1, position: [0, 0, 0], pFactor: 0, spiralSlipstream: 0 },
+  hull: {
+    radius: 1.3,
+    reserve: 1.3,
+    thrustMax: 85000,
+    dragArea: [2.5, 40, 40],
+    steer: 60000,
+    steerPitch: 0,
+    rollStiffness: 190000,
+    pitchStiffness: 90000,
+    damping: [60000, 190000, 170000],
+  },
+  gear: [structure('belly', [0, 0, 1.35]), structure('bow', [6.5, 0, 0.3]), structure('stern', [-6.5, 0, 0.3])],
+  limits: { touchdownVsMax: 4, structureImpactMax: 2, gearLoadMax: 400000, gPositive: 6, gNegative: -6, vne: 40 },
+  speeds: { rotate: 0, climb: 6, approach: 3, cruise: 9 },
+  capacity: 1200,
+  visual: { kind: 'boat', length: 15, beam: 4.6, body: [0.2, 0.32, 0.42], accent: [0.9, 0.55, 0.12], cabin: 'aft', eye: [0, 4.2, 4.6] },
 });

@@ -110,6 +110,11 @@ export function createOverlays(root) {
         const a = list.find((x) => x.id === id) || list[0];
         const about = a.id === 'vagabond' ? 'лёгкий и быстрый' : a.id === 'trainer' ? 'как настоящая Cessna 172' : '';
         choice.append(el('span', 'fv-pick-note', about));
+        if (a.hull && !a.hull.steerPitch) {
+          tip.textContent =
+            'Катер: W — ход, S — сбавить, стрелки ← → — руль. Не летает и не ныряет. Торгует у причалов: остановись у пирса и открой рынок (O).';
+          return;
+        }
         if (a.hull) {
           tip.textContent = 'Лодка: W — ход, стрелки ← → — руль, ↑ — нырять (нос вниз), ↓ — всплывать. Отпустил — держит глубину. У дна сбавляй ход.';
           return;

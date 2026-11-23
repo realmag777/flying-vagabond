@@ -166,6 +166,14 @@ const RECIPES = {
     const outside = -4 - 26 * smoothstep(0, 500, r - ringRadius - width);
     return ring * (3.2 + bumps) + (1 - ring) * (r < ringRadius ? lagoon : outside);
   },
+  // a shoal: knee-deep water over white sand, a few sand bars, deep sea around - a place for a town on stilts
+  shoal(n, e, size, seed) {
+    const r = Math.hypot(n, e) + (fbm(e / 300, n / 300, 3, seed + 7) - 0.5) * 160;
+    const bank = 1 - smoothstep(size * 0.16, size * 0.3, r);
+    const ripples = (fbm(e / 60, n / 60, 3, seed + 3) - 0.5) * 0.5;
+    const bars = smoothstep(0.62, 0.72, fbm(e / 170 + 4, n / 170 + 9, 3, seed + 13)) * 2.4 * smoothstep(size * 0.07, size * 0.12, r);
+    return bank * (-0.75 + ripples + bars) + (1 - bank) * (-3 - 28 * smoothstep(0, size * 0.2, r - size * 0.2));
+  },
   // a handful of sea stacks, no room for a runway
   rocks(n, e, size, seed) {
     const rnd = mulberry32(seed);
@@ -330,6 +338,14 @@ const PALETTES = {
     rockLine: 5000,
     tint: [0.06, 0.06, 0.06],
   },
+  shoal: {
+    beach: [0.95, 0.92, 0.78],
+    low: [0.93, 0.9, 0.74],
+    high: [0.9, 0.86, 0.7],
+    rock: [0.7, 0.68, 0.6],
+    rockLine: 5000,
+    tint: [0.04, 0.04, 0.03],
+  },
   rocks: { beach: [0.5, 0.5, 0.48], low: [0.46, 0.46, 0.44], high: [0.52, 0.52, 0.5], rock: [0.38, 0.38, 0.38], rockLine: 60, tint: [0.1, 0.1, 0.1] },
   floating: {
     beach: [0.45, 0.42, 0.36],
@@ -349,6 +365,7 @@ export const VEGETATION = {
   snow: { density: 0.22, tint: [0.7, 0.85, 0.9] },
   atoll: { density: 1.3, tint: [1.15, 1.3, 0.75] },
   rocks: { density: 0, tint: [1, 1, 1] },
+  shoal: { density: 0.3, tint: [1.15, 1.3, 0.75] },
   moon: { density: 0, tint: [1, 1, 1] },
   floating: { density: 0.8, tint: [1.05, 1.2, 0.85] },
 };
@@ -361,6 +378,7 @@ export const GROUND_SURFACE = {
   snow: 'snow',
   atoll: 'sand',
   rocks: 'grass',
+  shoal: 'sand',
   floating: 'grass',
   moon: 'sand',
 };
@@ -456,7 +474,7 @@ export function generateIsland(island) {
       let c;
       if (!floating && h < 0.2) {
         const d = Math.min(1, -h / 22);
-        const shallow = type === 'atoll' ? [0.8, 0.9, 0.74] : palette.beach;
+        const shallow = type === 'atoll' || type === 'shoal' ? [0.8, 0.9, 0.74] : palette.beach;
         c = [shallow[0] - 0.5 * d, shallow[1] - 0.38 * d, shallow[2] - 0.12 * d];
         forest = 0;
       } else if (!floating && h < 3.2) {

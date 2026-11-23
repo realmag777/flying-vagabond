@@ -585,6 +585,63 @@ function createSubModel(json) {
   };
 }
 
+// A boat that stays on the surface: a hull with a pointed bow, a wheelhouse (open, or aft on a cargo
+// boat with crates on its deck), a screw. Forward is -z.
+function createBoatModel(json) {
+  const v = json.visual;
+  const root = new THREE.Group();
+  const material = createLitMaterial({ specular: 0.3 });
+  const body = new MeshBuilder();
+  const L = v.length;
+  const B = v.beam;
+  const r = json.hull.radius;
+  const deck = r * 0.75;
+  // the hull: narrow at the bow, full amidships, a flat transom
+  body.loft(
+    [
+      section(-L / 2, 0.12, deck - 0.1, deck + 0.12),
+      section(-L * 0.3, B * 0.75, -r * 0.7, deck),
+      section(L * 0.1, B, -r, deck),
+      section(L / 2, B * 0.9, -r * 0.8, deck),
+    ],
+    (s) => (s === 0 ? v.accent : v.body),
+  );
+  body.box(0, deck + 0.04, L * 0.08, B * 0.86, 0.08, L * 0.72, [0.62, 0.5, 0.36]); // planks of the deck
+  if (v.cabin === 'aft') {
+    // a wheelhouse at the stern, the hold forward of it full of crates
+    body.box(0, deck + 1.5, L * 0.33, B * 0.7, 2.9, L * 0.16, [0.93, 0.93, 0.9]);
+    body.box(0, deck + 2.2, L * 0.33 - L * 0.081, B * 0.6, 0.9, 0.06, GLASS);
+    body.box(0, deck + 3.05, L * 0.33, B * 0.78, 0.14, L * 0.19, v.accent);
+    body.box(B * 0.2, deck + 3.9, L * 0.37, 0.5, 1.5, 0.5, DARK); // funnel
+    for (let i = 0; i < 6; i++) {
+      const z = -L * 0.3 + (i % 3) * L * 0.15;
+      const x = (i < 3 ? -1 : 1) * B * 0.2;
+      body.box(x, deck + 0.55, z, B * 0.32, 1.0, L * 0.12, i % 2 ? [0.55, 0.38, 0.22] : v.accent);
+    }
+    for (const x of [-B * 0.46, B * 0.46]) body.box(x, deck + 0.35, -L * 0.05, 0.08, 0.6, L * 0.66, v.accent); // rails
+  } else {
+    // an open boat: a windscreen, a seat, an engine cover
+    body.box(0, deck + 0.5, -L * 0.1, B * 0.7, 0.7, 0.06, GLASS);
+    body.box(0, deck + 0.3, L * 0.08, B * 0.5, 0.5, L * 0.12, v.accent);
+    body.box(0, deck + 0.35, L * 0.36, B * 0.55, 0.6, L * 0.16, DARK);
+    for (const x of [-B * 0.43, B * 0.43]) body.box(x, deck + 0.14, L * 0.05, 0.1, 0.2, L * 0.7, v.accent);
+  }
+  const hullMesh = mesh(body, material);
+  root.add(hullMesh);
+  const screw = buildProp(Math.min(1.4, B * 0.3), 3, material, 0.22);
+  screw.group.position.set(0, -r * 0.6, L / 2 + 0.2);
+  root.add(screw.group);
+  return {
+    root,
+    eye: new THREE.Vector3(...(v.eye || [0, 1.6, 0])),
+    setFloats() {},
+    setCockpitView() {},
+    update(state, dt) {
+      screw.spin(state.rpm, dt, 500);
+    },
+  };
+}
+
 // The model for an aircraft file; null if the file has no `visual` section (the classic model is used).
 export function createShapeModel(json) {
   const kind = json.visual?.kind;
@@ -592,5 +649,6 @@ export function createShapeModel(json) {
   if (kind === 'heli') return createHelicopterModel(json);
   if (kind === 'rocket') return createRocketModel(json);
   if (kind === 'sub') return createSubModel(json);
+  if (kind === 'boat') return createBoatModel(json);
   return null;
 }

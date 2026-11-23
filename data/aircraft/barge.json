@@ -1,0 +1,302 @@
+{
+  "id": "barge",
+  "name": "Баржа",
+  "units": "SI",
+  "axes": "body: x forward, y right, z down; origin at the centre of gravity; angles in radians unless the key ends with Deg",
+  "mass": {
+    "total": 9000,
+    "inertia": {
+      "Ixx": 9000,
+      "Iyy": 62000,
+      "Izz": 62000,
+      "Ixz": 0
+    }
+  },
+  "geometry": {
+    "wingArea": 0.001,
+    "span": 1,
+    "chord": 1,
+    "aeroRef": [0, 0, 0],
+    "halfWingArm": 0.21,
+    "standHeight": 0
+  },
+  "controls": {
+    "elevator": {
+      "minDeg": -28,
+      "maxDeg": 23,
+      "rateDegPerSec": 110
+    },
+    "aileron": {
+      "maxDeg": 17.5,
+      "rateDegPerSec": 140
+    },
+    "rudder": {
+      "maxDeg": 16,
+      "rateDegPerSec": 110
+    },
+    "flapsDeg": [0, 10, 20, 30],
+    "flapRateDegPerSec": 12,
+    "throttleRatePerSec": 0.6,
+    "trimAuthority": 0,
+    "noseSteerMaxDeg": 0,
+    "rigging": {
+      "aileronDeg": 0,
+      "rudderDeg": 0
+    },
+    "loadLimit": {
+      "elevatorQ": 1000000000,
+      "lateralQ": 1000000000
+    }
+  },
+  "aero": {
+    "CL_alpha_table": [
+      [-3.1416, 0],
+      [-2.3562, 0.43],
+      [-1.5708, 0],
+      [-0.7854, -0.62],
+      [-0.4363, -0.8],
+      [-0.2443, -0.95],
+      [-0.09, -0.22],
+      [0, 0.25],
+      [0.09, 0.73],
+      [0.14, 0.995],
+      [0.19, 1.25],
+      [0.23, 1.445],
+      [0.26, 1.575],
+      [0.28, 1.63],
+      [0.3, 1.6],
+      [0.33, 1.45],
+      [0.36, 1.22],
+      [0.4363, 1],
+      [0.5236, 0.9],
+      [0.7854, 0.75],
+      [1.0472, 0.56],
+      [1.5708, 0],
+      [2.3562, -0.43],
+      [3.1416, 0]
+    ],
+    "CL_alpha_stalled_table": [
+      [0.09, 0.73],
+      [0.1, 0.78],
+      [0.14, 0.81],
+      [0.21, 0.86],
+      [0.28, 0.92],
+      [0.32, 0.99],
+      [0.36, 1.22]
+    ],
+    "stallHysteresis": {
+      "setAlpha": 9,
+      "resetAlpha": 8
+    },
+    "CL_linearSlope": 5.3,
+    "stallWarningAlpha": 9,
+    "CD0": 0.03,
+    "oswald": 0.8,
+    "dCD_alpha_table": [
+      [-3.1416, 0.1],
+      [-1.5708, 1.24],
+      [-0.7854, 0.62],
+      [-0.4363, 0.2],
+      [-0.2443, 0],
+      [0.28, 0],
+      [0.36, 0.06],
+      [0.5236, 0.3],
+      [0.7854, 0.62],
+      [1.0472, 0.93],
+      [1.5708, 1.24],
+      [3.1416, 0.1]
+    ],
+    "derivatives": {
+      "CL_q": 3.9,
+      "CL_alphaDot": 1.7,
+      "CL_de": 0.43,
+      "CD_de": 0.02,
+      "CD_beta": 0.17,
+      "CY_beta": -0.393,
+      "CY_dr": 0.187,
+      "CY_p": -0.11,
+      "CY_r": 0.24,
+      "Cl_beta": -0.08,
+      "Cl_p": -0.45,
+      "Cl_r0": 0.0798,
+      "Cl_r_alpha": 1.139,
+      "Cl_da": 0.22,
+      "Cl_dr": 0.0147,
+      "Cm_0": 0.03,
+      "Cm_alpha": -0.9,
+      "Cm_q": -9.5,
+      "Cm_alphaDot": -7.27,
+      "Cm_de": -1.122,
+      "Cn_beta": 0.075,
+      "Cn_p": -0.0278,
+      "Cn_r": -0.11,
+      "Cn_da": -0.0216,
+      "Cn_dr": -0.043
+    },
+    "flaps": [
+      {
+        "deg": 0,
+        "dCL": 0,
+        "dCD": 0,
+        "dCm": 0
+      },
+      {
+        "deg": 10,
+        "dCL": 0.25,
+        "dCD": 0.02,
+        "dCm": -0.05
+      },
+      {
+        "deg": 20,
+        "dCL": 0.48,
+        "dCD": 0.05,
+        "dCm": -0.08
+      },
+      {
+        "deg": 30,
+        "dCL": 0.7,
+        "dCD": 0.1,
+        "dCm": -0.1
+      }
+    ],
+    "groundEffect": {
+      "model": "table",
+      "h_b": [0, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1],
+      "kCDi": [0.48, 0.515, 0.629, 0.709, 0.815, 0.882, 0.928, 0.962, 0.988, 1, 1, 1, 1],
+      "kCL": [1.203, 1.127, 1.09, 1.073, 1.046, 1.028, 1.019, 1.013, 1.008, 1.006, 1.003, 1.002, 1]
+    },
+    "slipstreamTailFactor": 0
+  },
+  "engine": {
+    "type": "turbine",
+    "thrustMaxN": 0,
+    "idleThrustFraction": 0,
+    "spoolTime": 1,
+    "altitudeExponent": 0.7,
+    "idleDragArea": 0,
+    "rpmMax": 500,
+    "rpmIdle": 0,
+    "inertia": 0.01
+  },
+  "propeller": {
+    "diameter": 0.1,
+    "position": [0, 0, 0],
+    "sense": 1,
+    "ctScale": 1,
+    "cpScale": 1,
+    "CT_J": [
+      [0, 0.0937],
+      [0.1, 0.0927],
+      [0.2, 0.0906],
+      [0.3, 0.088],
+      [0.4, 0.0825],
+      [0.5, 0.0722],
+      [0.6, 0.0635],
+      [0.7, 0.056],
+      [0.8, 0.0451],
+      [0.9, 0.027],
+      [1, 0.008],
+      [1.1, -0.012],
+      [1.2, -0.03],
+      [1.3, -0.045],
+      [1.4, -0.056],
+      [1.6, -0.068],
+      [2, -0.073],
+      [5, -0.073]
+    ],
+    "CP_J": [
+      [0, 0.0615],
+      [0.1, 0.065],
+      [0.2, 0.0652],
+      [0.3, 0.062],
+      [0.4, 0.057],
+      [0.5, 0.0515],
+      [0.6, 0.0495],
+      [0.7, 0.0469],
+      [0.8, 0.0426],
+      [0.9, 0.034],
+      [1, 0.021],
+      [1.1, 0.006],
+      [1.2, -0.01],
+      [1.3, -0.024],
+      [1.5, -0.04],
+      [2, -0.05],
+      [5, -0.05]
+    ],
+    "pFactor": 0,
+    "spiralSlipstream": 0
+  },
+  "gear": [
+    {
+      "name": "belly",
+      "type": "structure",
+      "pos": [0, 0, 1.35],
+      "k": 291878,
+      "c": 29188
+    },
+    {
+      "name": "bow",
+      "type": "structure",
+      "pos": [6.5, 0, 0.3],
+      "k": 291878,
+      "c": 29188
+    },
+    {
+      "name": "stern",
+      "type": "structure",
+      "pos": [-6.5, 0, 0.3],
+      "k": 291878,
+      "c": 29188
+    }
+  ],
+  "tire": {
+    "stiffness": 150000,
+    "damping": 3000,
+    "relaxationLength": 0.25
+  },
+  "limits": {
+    "touchdownVsMax": 4,
+    "structureImpactMax": 2,
+    "gearLoadMax": 400000,
+    "gPositive": 6,
+    "gNegative": -6,
+    "gUltimateFactor": 1.5,
+    "vne": 40
+  },
+  "sources": {
+    "general": "Game aircraft, not a model of a real one. Derived from the Vagabond file by tools/aircraft/derive.mjs: the shape of the lift curve (scaled by 1), the drag rise at high angles, the ground effect and the stability derivatives not listed below are inherited from it (and through it from the Trainer).",
+    "design": "Mass, inertia, wing size, zero-lift drag, thrust, landing gear, control load limits, structural limits and speeds are OUR DESIGN CHOICE, tuned with the test-pilot tools until the measured performance matched the intent written in `description`."
+  },
+  "description": "A slow cargo boat with a big hold: carries ten times what a light aircraft does, on the surface only. Uses the hull force model. Not a model of a real craft.",
+  "speeds": {
+    "rotate": 0,
+    "climb": 6,
+    "approach": 3,
+    "cruise": 9
+  },
+  "game": {
+    "capacity": 1200,
+    "dive": false,
+    "floats": true
+  },
+  "hull": {
+    "radius": 1.3,
+    "reserve": 1.3,
+    "thrustMax": 85000,
+    "dragArea": [2.5, 40, 40],
+    "steer": 60000,
+    "steerPitch": 0,
+    "rollStiffness": 190000,
+    "pitchStiffness": 90000,
+    "damping": [60000, 190000, 170000]
+  },
+  "visual": {
+    "kind": "boat",
+    "length": 15,
+    "beam": 4.6,
+    "body": [0.2, 0.32, 0.42],
+    "accent": [0.9, 0.55, 0.12],
+    "cabin": "aft",
+    "eye": [0, 4.2, 4.6]
+  }
+}

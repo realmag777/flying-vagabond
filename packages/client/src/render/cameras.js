@@ -16,6 +16,7 @@ export class CameraRig {
     this.eye = eye;
     this.tower = towerPosition;
     this.mode = 'chase';
+    this.chaseScale = 1;
     this.headYaw = 0;
     this.headPitch = 0;
     this.orbitYaw = 0.6;
@@ -60,8 +61,9 @@ export class CameraRig {
       while (dh < -Math.PI) dh += Math.PI * 2;
       const k = 1 - Math.exp(-dt * 3.2);
       this.chaseHeading = this.chaseInitialised ? this.chaseHeading + dh * k : heading;
-      const back = 15;
-      _v.set(-Math.sin(this.chaseHeading) * back, 3.6, Math.cos(this.chaseHeading) * back).add(position);
+      // a big craft is followed from further back and higher (chaseScale is set with the model)
+      const back = 15 * this.chaseScale;
+      _v.set(-Math.sin(this.chaseHeading) * back, 3.6 * this.chaseScale, Math.cos(this.chaseHeading) * back).add(position);
       if (this.chaseInitialised) this.chasePosition.lerp(_v, 1 - Math.exp(-dt * 6));
       else this.chasePosition.copy(_v);
       this.chaseInitialised = true;
