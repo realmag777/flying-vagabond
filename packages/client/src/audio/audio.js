@@ -8,6 +8,7 @@ export class GameAudio {
     this.volume = 0.6;
     this.prevWheels = 0;
     this.prevOnGround = false;
+    this.windLevel = 1; // lever: loudness of the rushing air (1 = as designed)
   }
 
   // Must be called from a user gesture (click or key press).
@@ -74,6 +75,7 @@ export class GameAudio {
     this.propWash = noiseVoice('bandpass', 180, 1.0);
     this.rumble = noiseVoice('lowpass', 90, 0.7);
     this.squeal = noiseVoice('bandpass', 1900, 9);
+    this.crackle = noiseVoice('bandpass', 900, 0.5); // a burning wreck
     this.scrape = noiseVoice('bandpass', 2300, 1.6); // the blade of the quarry truck in a heap of ore
 
     // --- stall horn: a reedy tone ---
@@ -101,6 +103,14 @@ export class GameAudio {
 
   resume() {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
+  // A wreck burning: level 0..1, time in seconds (the flames flicker).
+  setFire(level, time) {
+    if (!this.ctx) return;
+    const flicker = 0.75 + 0.18 * Math.sin(time * 13) + 0.12 * Math.sin(time * 31.7);
+    this.crackle.gain.gain.setTargetAtTime(level * 0.12 * flicker, this.ctx.currentTime, 0.05);
+    this.crackle.filter.frequency.setTargetAtTime(700 + 500 * Math.sin(time * 7.3), this.ctx.currentTime, 0.05);
   }
 
   // The blade of the quarry truck scraping ore: level 0..1.
@@ -194,16 +204,19 @@ export class GameAudio {
     const load = 0.35 + 0.65 * s.controls.throttle;
     smooth(this.engineFilter.frequency, 220 + s.rpm * 0.32 * load);
     smooth(this.engineGain.gain, (0.1 + 0.2 * load) * (cockpit ? 0.8 : 1) * (s.crashed ? 0 : 1), 0.1);
-    smooth(this.propWash.gain.gain, Math.min(0.25, (s.rpm / 2700) ** 2 * 0.2) * (s.crashed ? 0 : 1));
+    // after a crash nothing of the flight is heard any more: no engine, no wash, no wind, no wheels
+    const alive = s.crashed ? 0 : 1;
+    smooth(this.propWash.gain.gain, Math.min(0.12, (s.rpm / 2700) ** 2 * 0.1) * alive);
     smooth(this.propWash.filter.frequency, 90 + s.rpm * 0.09);
 
     const v = s.tas;
-    smooth(this.wind.gain.gain, Math.min(0.5, (v / 70) ** 2 * 0.28) * (cockpit ? 0.7 : 1));
+    // the rush of the air: kept quiet (Ross: five times quieter), so that the music and the birds are heard
+    smooth(this.wind.gain.gain, Math.min(0.1, (v / 70) ** 2 * 0.056) * this.windLevel * (cockpit ? 0.7 : 1) * alive);
     smooth(this.wind.filter.frequency, 300 + v * 14);
 
     // rolling: deeper and louder on grass
     const rolling = s.wheelsOnGround > 0 ? Math.min(1, s.groundSpeed / 30) : 0;
-    smooth(this.rumble.gain.gain, rolling * (surfaceIsGrass ? 0.7 : 0.3));
+    smooth(this.rumble.gain.gain, rolling * (surfaceIsGrass ? 0.7 : 0.3) * alive);
     smooth(this.rumble.filter.frequency, surfaceIsGrass ? 140 : 80);
 
     smooth(this.hornGain.gain, s.stallWarning && !s.crashed ? 0.12 : 0, 0.02);

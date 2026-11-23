@@ -47,6 +47,7 @@ import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
+import { createWreckFire } from './render/wreck-fire.js';
 import { createSeaLifeView } from './render/sealife.js';
 import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
@@ -199,6 +200,10 @@ export class Game {
     this.marker = createMissionMarker();
     this.gates = createGateRings();
     this.fire = createFire();
+    // a crashed craft burns
+    this.wreckFire = createWreckFire();
+    this.scene.add(this.wreckFire.group);
+    this._wreck = { x: 0, y: 0, z: 0, strength: 1 };
     this.dropEffect = createDropEffect();
     this.pirateView = createPirates(data.aircraftList.find((a) => a.id === 'swift'));
     this.scene.add(this.pirateView.group);
@@ -1684,6 +1689,16 @@ export class Game {
       this.shadow.material.uniforms.uStrength.value = 0.45 * Math.max(0, 1 - above / 120);
     }
 
+    // a wreck on land burns and smokes (in the sea it just sinks); the clock of the fire is the wall clock,
+    // because the time of the flight stands still after a crash
+    const burning = s.crashed && this._surf.type !== SURFACE_WATER;
+    if (burning) {
+      this._wreck.x = this.position.x;
+      this._wreck.y = groundY;
+      this._wreck.z = this.position.z;
+    }
+    this.wreckFire.update(burning ? this._wreck : null, now / 1000, this.renderer.domElement.height);
+    this.audio.setFire(burning ? 1 : 0, now / 1000);
     // below the surface the light changes, and the sea floor and its sights appear
     const under = this.camera.position.y < waveHeight(-this.camera.position.z, this.camera.position.x, sim.t) + 0.15;
     globals.uUnderwater.value = under ? 1 : 0;
@@ -1744,7 +1759,9 @@ export class Game {
           s.agl < 250 &&
           s.ias > (sim.ac.json.speeds?.approach || 30) * 1.5
             ? 'Закрылки — F (три раза): сядешь медленнее'
-            : '',
+            : sim.ac.hull && !sim.ac.hull.steerPitch && s.controls.throttle > 0.9
+              ? 'Это судно: оно ходит по воде и не взлетает. Самолёт — в ангаре (G)'
+              : '',
         lever: sim.ac.hull ? 'ХОД' : sim.ac.rotor ? (sim.ac.rotor.vacuum ? 'ТЯГА' : 'ШАГ') : 'ГАЗ',
         depth: sim.ac.hull ? Math.max(0, waveHeight(s.position.north, s.position.east, sim.t) - s.position.altitude) : -1,
         rpmMax: sim.ac.json.engine.rpmMax,

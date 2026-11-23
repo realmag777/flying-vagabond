@@ -1001,6 +1001,14 @@ export function createDevPanel(game, root) {
         (v) => game.audio.setVolume(v),
       ),
       slider(
+        'Шум набегающего воздуха (1 — как задумано)',
+        0,
+        5,
+        0.1,
+        () => game.audio.windLevel,
+        (v) => (game.audio.windLevel = v),
+      ),
+      slider(
         'Музыка',
         0,
         1,

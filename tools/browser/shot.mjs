@@ -697,6 +697,62 @@ if (scenario === 'fishing') {
   });
   console.log(JSON.stringify(result));
 }
+if (scenario === 'crash') {
+  // a crash on land: the wreck burns, the rush of the air and the engine fall silent
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.keyboard.press('KeyC');
+  const sound = () =>
+    page.evaluate(() => {
+      const a = window.__fv.game.audio;
+      const s = window.__fv.game.sim.getState();
+      const r = (x) => +x.toFixed(4);
+      return {
+        crashed: s.crashed,
+        kmh: Math.round(s.tas * 3.6),
+        wind: r(a.wind.gain.gain.value),
+        wash: r(a.propWash.gain.gain.value),
+        engine: r(a.engineGain.gain.value),
+        fire: r(a.crackle.gain.gain.value),
+      };
+    });
+  const result = {};
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('cruise');
+    g.rig.setMode('chase');
+  });
+  await page.waitForTimeout(2500);
+  result.cruise = await sound();
+  // nose down into the island
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.sim.setState({ north: -600, east: -900, altitude: 260, heading: 1.2, pitch: -0.6, roll: 0, u: 70, v: 0, w: 0 });
+  });
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.__fv.game.sim.getState().crashed, null, { timeout: 30000 });
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(2500);
+  result.wreck = await sound();
+  result.fireShown = await page.evaluate(() => window.__fv.game.wreckFire.group.visible);
+  await page.evaluate(() => {
+    window.__fv.game.ui.hideCrash();
+    window.__fv.game.rig.setMode('orbit');
+  });
+  await page.waitForTimeout(600);
+  await shot('crash-fire');
+  // again: the fire is out, the sounds are back
+  await page.keyboard.press('KeyR');
+  await page.waitForTimeout(1500);
+  result.after = { ...(await sound()), fireShown: await page.evaluate(() => window.__fv.game.wreckFire.group.visible) };
+  // a boat at full throttle says what it is
+  await page.evaluate(() => window.__fv.game.chooseAircraft('barge'));
+  await page.waitForTimeout(800);
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(3500);
+  await shot('barge-hint');
+  await page.keyboard.up('KeyW');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'hangar') {
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.evaluate(() => (window.__fv.game.missions.coins = 3000));
