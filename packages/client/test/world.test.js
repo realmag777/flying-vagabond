@@ -793,3 +793,35 @@ test('the forest is thick: tens of thousands of trees on the home island, many o
   // the same island, the same forest
   assert.deepEqual(generateIsland(home).trees.slice(0, 500), t.trees.slice(0, 500));
 });
+
+test('baked light follows the sun: a low evening sun throws far longer shadows than a high one, on the other side', async () => {
+  const { bakeLight } = await import('../src/world/terrain-gen.js');
+  const t = terrains.home;
+  const g1 = t.grid + 1;
+  const shaded = (light) => {
+    let n = 0;
+    for (let k = 0; k < light.length; k += 2) if (t.heights[k / 2] > 0 && light[k] < 100) n++;
+    return n;
+  };
+  const day = bakeLight(t, { elevationDeg: 38, azimuthDeg: 135 });
+  const evening = bakeLight(t, { elevationDeg: 19, azimuthDeg: 238 });
+  // open flat ground far from the mountains and the forest is lit either way: the runway
+  const home = worldDef.islands.find((i) => i.id === 'home');
+  const rw = home.airfields[0].runway;
+  const cell = Math.round((rw.north + t.size / 2) / 8) * g1 + Math.round((rw.east + t.size / 2) / 8);
+  assert.ok(day[cell * 2] > 240 && evening[cell * 2] > 240, 'the runway is in the sun');
+  assert.ok(shaded(evening) > shaded(day) * 1.25, `evening shades ${shaded(evening)} cells, noon ${shaded(day)}`);
+  // behind the eastern range, seen from the sun: north-east of it in the evening (the sun is in the south-west)
+  const m = home.mountains[0];
+  const at = (north, east) => (Math.round((north + t.size / 2) / 8) * g1 + Math.round((east + t.size / 2) / 8)) * 2;
+  let eveningDark = 0;
+  let dayDark = 0;
+  for (let d = 200; d <= 900; d += 100) {
+    const k = at(m.north + d * 0.55, m.east + d * 0.83);
+    if (t.heights[k / 2] <= 0) continue;
+    if (evening[k] < 100) eveningDark++;
+    if (day[k] < 100) dayDark++;
+  }
+  assert.ok(eveningDark >= dayDark, 'the lee of the range is darker in the evening');
+  assert.deepEqual(bakeLight(t, { elevationDeg: 19, azimuthDeg: 238 }).slice(0, 4000), evening.slice(0, 4000));
+});

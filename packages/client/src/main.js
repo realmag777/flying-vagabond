@@ -23,6 +23,7 @@ import hardcore from '../../../data/presets/hardcore.json';
 import { Game } from './game.js';
 import { createOverlays } from './ui/overlays.js';
 import { createMenu } from './ui/menu.js';
+import { LIGHTS, DEFAULT_LIGHT } from './render/common.js';
 import { createDevPanel } from './ui/dev-panel.js';
 
 const t0 = performance.now();
@@ -202,4 +203,6 @@ worker.onmessage = (event) => {
   setTimeout(build, 250);
 };
 worker.onerror = (event) => ui.setStatus('Ошибка генерации островов: ' + event.message);
-worker.postMessage({ islands: world.islands });
+// the worker bakes the shadows for the sun of the chosen time of day
+const light = LIGHTS[world.light] || LIGHTS[DEFAULT_LIGHT];
+worker.postMessage({ islands: world.islands, sun: { elevationDeg: light.elevationDeg, azimuthDeg: light.azimuthDeg } });

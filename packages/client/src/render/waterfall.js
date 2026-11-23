@@ -156,7 +156,7 @@ export function createWaterfall(stream, island, width = 14) {
           void main() {
             float d = length(gl_PointCoord - 0.5) * 2.0;
             float soft = (1.0 - smoothstep(0.2, 1.0, d)) * sin(vLife * 3.1416) * 0.42;
-            vec3 col = vec3(0.95, 0.97, 1.0) * (uAmbient * 0.9 + uSunColor * 0.55);
+            vec3 col = min(vec3(0.95, 0.97, 1.0) * (uAmbient * 0.95 + uSunColor * 0.3), vec3(0.92));
             gl_FragColor = vec4(applyFog(col, vWorld), soft);
           }`,
       }),

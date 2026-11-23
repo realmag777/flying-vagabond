@@ -54,7 +54,8 @@ import { createSeaLifeView } from './render/sealife.js';
 import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
-import { globals, setSun, textures, loadTextures } from './render/common.js';
+import { globals, setLight, sun, DEFAULT_LIGHT, LIGHTS, textures, loadTextures } from './render/common.js';
+import { bakeLight } from './world/terrain-gen.js';
 import { createPost, DEFAULT_GLOW } from './render/post.js';
 import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
 import { Hud } from './ui/hud.js';
@@ -118,7 +119,8 @@ export class Game {
     this.audio = new GameAudio();
     this.soundtrack = new Soundtrack(this.audio, data.audio || {});
     this._sound = {};
-    setSun(38, 135);
+    this.light = data.world.light || DEFAULT_LIGHT; // the time of day: 'morning' | 'day' | 'evening'
+    setLight(this.light);
 
     this.position = new THREE.Vector3();
     this.quaternion = new THREE.Quaternion();
@@ -243,6 +245,28 @@ export class Game {
     this.renderer.compile(this.scene, this.camera);
   }
 
+  // Another time of day: the sun, the sky and the haze change at once; the shadows of the land are
+  // worked out again, one island after another, so that the game does not freeze.
+  setTimeOfDay(name) {
+    if (!LIGHTS[name]) return;
+    this.light = name;
+    setLight(name);
+    this.rebakeLight();
+  }
+
+  // The shadows for the sun as it stands now (after the sliders of the sun were moved too).
+  rebakeLight() {
+    const now = { elevationDeg: sun.elevationDeg, azimuthDeg: sun.azimuthDeg };
+    const run = (this._bakeRun = (this._bakeRun || 0) + 1);
+    const next = (i) => {
+      if (run !== this._bakeRun || i >= this.islands.length) return; // a newer request took over
+      const island = this.islands[i];
+      island.renderer.setLight(bakeLight(island.terrain, now));
+      setTimeout(() => next(i + 1), 30);
+    };
+    next(0);
+  }
+
   // The baked light of an island (shadows of its mountains): it comes after the island itself.
   setIslandLight(id, data) {
     const island = this.islands.find((x) => x.def.id === id);
@@ -319,7 +343,7 @@ export class Game {
       this.settlements.push(town);
     }
     this.map.towns.push(...towns.map((town) => ({ name: town.name, north: -town.centre.z, east: town.centre.x })));
-    this.islands.push({ def, renderer, trees });
+    this.islands.push({ def, renderer, trees, terrain });
     for (const airfield of this.world.airfields) {
       if (airfield.islandId !== def.id) continue;
       const buildings = createAirfieldBuildings(airfield, this.world);

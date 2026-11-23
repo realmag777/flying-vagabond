@@ -14,7 +14,7 @@ self.onmessage = (event) => {
     // the light is worked out before the island is sent, so that none shows without its shadows.
     const bake = (source) => {
       const l0 = performance.now();
-      const data = bakeLight(source);
+      const data = bakeLight(source, event.data.sun);
       return { id: island.id, data, ms: performance.now() - l0 };
     };
     const light = first ? null : bake(terrain);

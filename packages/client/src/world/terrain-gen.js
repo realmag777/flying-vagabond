@@ -608,6 +608,8 @@ export function bakeLight(terrain, sun = DEFAULT_SUN) {
   const stepN = Math.cos(az) / CELL; // cells per metre towards the sun
   const stepE = Math.sin(az) / CELL;
   const rise = Math.tan(el);
+  // how far a shadow can fall: a low sun throws the shadow of a mountain over kilometres
+  const reach = Math.min(5200, 1300 / Math.max(0.12, rise) + 300);
   const DIRS = 8;
   const dirN = [];
   const dirE = [];
@@ -623,7 +625,7 @@ export function bakeLight(terrain, sun = DEFAULT_SUN) {
       if (h === NO_GROUND || h < -3) continue; // the sea floor is not seen
       // the sun: walk towards it; anything that stands above the ray shades the cell
       let lit = 1;
-      for (let d = CELL * 1.5; d < 1700; d *= 1.13) {
+      for (let d = CELL * 1.5; d < reach; d *= 1.13) {
         const ii = Math.round(i + stepE * d);
         const jj = Math.round(j + stepN * d);
         if (ii < 0 || jj < 0 || ii > grid || jj > grid) break;

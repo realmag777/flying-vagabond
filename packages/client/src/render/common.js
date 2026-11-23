@@ -18,18 +18,48 @@ export const globals = {
   uUnderwater: { value: 0 }, // 1 while the camera is below the surface of the sea // how much air is around the camera: 1 at sea level, 0 in space
 };
 
-// Places the sun and derives the sky colours from its elevation. Angles in degrees;
-// azimuth is measured from north towards east.
+// Times of day: where the sun stands and how hazy the air is. The baked shadows of the land are
+// worked out for the same sun (world/terrain-gen.js: bakeLight).
+export const LIGHTS = {
+  morning: { name: 'Утро', elevationDeg: 17, azimuthDeg: 105, haze: 0.00007 },
+  day: { name: 'День', elevationDeg: 38, azimuthDeg: 135, haze: 0.000055 },
+  evening: { name: 'Вечер', elevationDeg: 19, azimuthDeg: 238, haze: 0.000075 },
+};
+export const DEFAULT_LIGHT = 'evening';
+export const sun = { elevationDeg: 38, azimuthDeg: 135 }; // what setSun was last called with
+
+// Colours of a high sun and of a low one; setSun blends between them by the height of the sun.
+const DAY = { sun: [1.0, 0.96, 0.86], zenith: [0.2, 0.42, 0.78], horizon: [0.7, 0.81, 0.92], ambient: [0.42, 0.47, 0.55] };
+// golden hour: the sun is warm and strong (it is brighter than white on purpose: lit walls glow),
+// the shade is cool and bluish, the sky deepens and the horizon turns peach
+const GOLDEN = { sun: [1.5, 1.02, 0.58], zenith: [0.17, 0.28, 0.6], horizon: [0.98, 0.74, 0.56], ambient: [0.43, 0.44, 0.6] };
+
+// Places the sun and derives the colours of the light and the sky from its elevation. Angles in
+// degrees; azimuth is measured from north towards east.
 export function setSun(elevationDeg, azimuthDeg) {
+  sun.elevationDeg = elevationDeg;
+  sun.azimuthDeg = azimuthDeg;
   const el = (elevationDeg * Math.PI) / 180;
   const az = (azimuthDeg * Math.PI) / 180;
   globals.uSunDir.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
-  const day = Math.min(1, Math.max(0, el / 0.5)); // 0 at the horizon, 1 above ~30 degrees
-  const warm = 1 - day;
-  globals.uSunColor.value.setRGB(1.0, 0.96 - 0.3 * warm, 0.86 - 0.5 * warm);
-  globals.uSkyZenith.value.setRGB(0.2 - 0.08 * warm, 0.42 - 0.18 * warm, 0.78 - 0.3 * warm);
-  globals.uSkyHorizon.value.setRGB(0.7 + 0.2 * warm, 0.81 - 0.2 * warm, 0.92 - 0.4 * warm);
-  globals.uAmbient.value.setRGB(0.42 - 0.1 * warm, 0.47 - 0.15 * warm, 0.55 - 0.15 * warm);
+  // 0 - a low sun (golden light), 1 - a high one
+  const t = Math.min(1, Math.max(0, (elevationDeg - 12) / 20));
+  const day = t * t * (3 - 2 * t);
+  // close to the horizon the light fades into dusk
+  const dusk = Math.min(1, Math.max(0.25, elevationDeg / 9));
+  const mix = (key, k = 1) => [0, 1, 2].map((i) => (GOLDEN[key][i] + (DAY[key][i] - GOLDEN[key][i]) * day) * k);
+  globals.uSunColor.value.setRGB(...mix('sun', dusk));
+  globals.uSkyZenith.value.setRGB(...mix('zenith', 0.5 + 0.5 * dusk));
+  globals.uSkyHorizon.value.setRGB(...mix('horizon', 0.6 + 0.4 * dusk));
+  globals.uAmbient.value.setRGB(...mix('ambient', 0.55 + 0.45 * dusk));
+}
+
+// Sets a time of day by its name (see LIGHTS). Returns the sun for the shadows.
+export function setLight(name) {
+  const light = LIGHTS[name] || LIGHTS[DEFAULT_LIGHT];
+  setSun(light.elevationDeg, light.azimuthDeg);
+  globals.uFogDensity.value = light.haze;
+  return { elevationDeg: light.elevationDeg, azimuthDeg: light.azimuthDeg };
 }
 
 export const COMMON_GLSL = /* glsl */ `
@@ -51,7 +81,8 @@ vec3 skyColor(vec3 d) {
   vec3 col = mix(uSkyHorizon, uSkyZenith, 1.0 - pow(1.0 - up, 2.6));
   float sun = max(dot(d, uSunDir), 0.0);
   // warm haze around the sun, stronger near the horizon
-  col += uSunColor * (0.22 * pow(sun, 6.0) + 0.5 * pow(sun, 60.0)) * (1.0 - 0.6 * up);
+  // (the colour of the sun without its extra strength: a strong low sun must not turn half the sky white)
+  col += uSunColor / max(1.0, uSunColor.r) * (0.22 * pow(sun, 6.0) + 0.5 * pow(sun, 60.0)) * (1.0 - 0.6 * up);
   // high up the blue thins out into the black of space
   return mix(vec3(0.004, 0.006, 0.014), col, uAir);
 }

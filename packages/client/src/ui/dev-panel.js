@@ -8,7 +8,7 @@
 //   Weather   wind, turbulence, clouds, sun
 
 import { ASSIST_KEYS } from '../../../flight-core/src/index.js';
-import { globals, setSun } from '../render/common.js';
+import { globals, setSun, sun } from '../render/common.js';
 
 const ASSIST_LABELS = {
   autoCoordination: 'Автокоординация разворота (руль направления сам)',
@@ -988,7 +988,7 @@ export function createDevPanel(game, root) {
   });
 
   // ---------- weather ----------
-  const weather = { windSpeed: 0, windFrom: 90, sunElevation: 38, sunAzimuth: 135 };
+  const weather = { windSpeed: 0, windFrom: 90, sunElevation: sun.elevationDeg, sunAzimuth: sun.azimuthDeg };
   const applyWind = () => {
     const a = (weather.windFrom * Math.PI) / 180;
     game.sim.setWind(-weather.windSpeed * Math.cos(a), -weather.windSpeed * Math.sin(a));
@@ -1136,6 +1136,22 @@ export function createDevPanel(game, root) {
         () => game.clouds.material.uniforms.uCoverage.value,
         (v) => (game.clouds.material.uniforms.uCoverage.value = v),
       ),
+      (() => {
+        const bar = el('div', { class: 'fv-bar' });
+        const pick = (name, label) =>
+          button(label, () => {
+            game.setTimeOfDay(name);
+            weather.sunElevation = sun.elevationDeg;
+            weather.sunAzimuth = sun.azimuthDeg;
+          });
+        bar.append(
+          pick('morning', 'Утро'),
+          pick('day', 'День'),
+          pick('evening', 'Вечер'),
+          button('Пересчитать тени под ползунки', () => game.rebakeLight()),
+        );
+        return bar;
+      })(),
       slider(
         'Высота солнца, °',
         2,
