@@ -268,8 +268,21 @@ export class Game {
     const herds = generateHerds(def, terrain);
     const farms = generateFarms(def, terrain);
     for (const farm of farms) clearings.push({ north: farm.north, east: farm.east, radius: 105 });
-    const trees = createTrees(terrain.trees, def, clearings);
-    trees.traverse((o) => o.layers.set(1)); // not drawn in the glow pass (see render/post.js)
+    // The forest of the first island is planted a moment after the scene is up: sixty thousand trees
+    // take a third of a second, and the start screen should not wait for them.
+    const trees = new THREE.Group();
+    trees.userData.count = 0;
+    trees.userData.update = () => {};
+    const plant = () => {
+      const forest = createTrees(terrain.trees, def, clearings);
+      forest.traverse((o) => o.layers.set(1)); // not drawn in the glow pass (see render/post.js)
+      trees.add(forest);
+      trees.userData.count = forest.userData.count;
+      trees.userData.update = forest.userData.update;
+      this.stats.trees = (this.stats.trees || 0) + forest.userData.count;
+    };
+    if (this.islands.length === 0) setTimeout(plant, 60);
+    else plant();
     this.land.add(renderer.group, trees);
     if (herds.length || farms.length) {
       const top = (def.altitude || 0) + 400;
@@ -329,7 +342,6 @@ export class Game {
       this.farBodies.push(ball);
     }
     this.stats.islands = this.islands.length;
-    this.stats.trees = (this.stats.trees || 0) + trees.userData.count;
     if (compile) this.renderer.compile(this.scene, this.camera);
   }
 
@@ -344,6 +356,8 @@ export class Game {
       chunks += island.renderer.visibleChunks;
       // trees are too small to see from far away
       island.trees.visible = island.renderer.distance < island.def.size * 0.71 + 7000;
+      // near cells of the forest are solid trees, far ones flat cards
+      if (island.trees.visible) island.trees.userData.update(this.camera);
     }
     this.stats.chunks = chunks;
   }

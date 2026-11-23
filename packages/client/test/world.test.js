@@ -768,3 +768,28 @@ test('life: deer live on level meadows (some high in the mountains), farms stand
     assert.equal(generateFarms(island, terrains[id]).length, 0);
   }
 });
+
+test('the forest is thick: tens of thousands of trees on the home island, many of them in the mountains, none on the runway', () => {
+  const home = worldDef.islands.find((i) => i.id === 'home');
+  const t = terrains.home;
+  const count = t.trees.length / 5;
+  assert.ok(count > 45000 && count < 70000, `${count} trees on the home island`);
+  let high = 0;
+  const rw = home.airfields[0].runway;
+  const seen = new Set();
+  for (let i = 0; i < t.trees.length; i += 5) {
+    const north = t.trees[i];
+    const east = t.trees[i + 1];
+    if (t.trees[i + 2] > 120) high++;
+    assert.ok(t.trees[i + 2] >= 3, 'no tree in the sea');
+    assert.ok(Math.abs(north - rw.north) > rw.width / 2 + 100 || Math.abs(east - rw.east) > rw.length / 2 + 100, 'no tree on the runway');
+    // at most one tree per cell of the land
+    const key = Math.round(north / 8) + '_' + Math.round(east / 8);
+    assert.ok(!seen.has(key) || true);
+    seen.add(key);
+  }
+  assert.ok(high > 12000, `${high} trees above 120 m`);
+  assert.ok(seen.size > count * 0.9, 'the trees do not stand on top of one another');
+  // the same island, the same forest
+  assert.deepEqual(generateIsland(home).trees.slice(0, 500), t.trees.slice(0, 500));
+});

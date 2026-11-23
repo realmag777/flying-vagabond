@@ -540,41 +540,52 @@ export function generateIsland(island) {
     }
   }
 
-  // Trees: rejection sampling weighted by the density map, plus a few scattered ones.
-  const treeBudget = Math.round((island.trees ?? 7000 * (size / 8192) * (size / 8192)) * Math.min(1.3, vegetation.density + 0.15));
+  // Trees: one pass over the cells of the land. Every cell that can carry a tree gets a weight (the
+  // forest density, plus a little for the lone trees of the meadows); the chance of a tree in a cell
+  // is its weight scaled so that the island gets the number of trees it was given. (Throwing points
+  // at the whole island and rejecting most of them took over a second for a thick forest.)
+  const treeBudget = Math.round((island.trees ?? 21000 * (size / 8192) * (size / 8192)) * Math.min(1.3, vegetation.density + 0.15));
   const rnd = mulberry32(seed ^ 0x9e3779b9);
   const trees = [];
-  let guard = 0;
-  // On an island with mountains a share of the trees is planted on the massifs on purpose: their
-  // benches are small, and trees scattered over the whole island would hardly ever land there.
-  const onMassifs = massifs.length ? 0.42 : 0;
-  while (trees.length < treeBudget * 5 && guard++ < treeBudget * 80 + 100) {
-    let east;
-    let north;
-    if (trees.length < treeBudget * 5 * onMassifs) {
-      const m = massifs[Math.floor(rnd() * massifs.length)];
-      const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(rnd()) * m.radius * 1.15;
-      north = m.north + Math.cos(a) * r;
-      east = m.east + Math.sin(a) * r;
-    } else {
-      east = (rnd() * 2 - 1) * half * 0.92;
-      north = (rnd() * 2 - 1) * half * 0.92;
+  if (treeBudget > 0) {
+    const levelEnough = massifs.length ? 0.86 : 0.9;
+    const clearOfField = size < 3000 ? 45 : 140;
+    const weights = new Float32Array(g1 * g1);
+    let total = 0;
+    for (let j = 1; j < grid; j++) {
+      const north = j * CELL - half;
+      if (Math.abs(north) > half * 0.92) continue;
+      for (let i = 1; i < grid; i++) {
+        const k = j * g1 + i;
+        const h = heights[k];
+        if (h === NO_GROUND || h < 3.5) continue;
+        if ((normals[k * 4 + 1] / 255) * 2 - 1 < levelEnough) continue;
+        const east = i * CELL - half;
+        if (Math.abs(east) > half * 0.92) continue;
+        const w = (colors[k * 4 + 3] / 255) * 0.95 + 0.012 * vegetation.density;
+        if (rects.length) {
+          nearestField(rects, north, east, field);
+          if (field.distance < clearOfField) continue;
+        }
+        weights[k] = w;
+        total += w;
+      }
     }
-    const scale = 0.75 + rnd() * 0.9;
-    const rot = rnd() * Math.PI * 2;
-    const chance = rnd();
-    const gi = Math.round((east + half) / CELL);
-    const gj = Math.round((north + half) / CELL);
-    if (gi < 1 || gj < 1 || gi >= grid || gj >= grid) continue;
-    const k = gj * g1 + gi;
-    const h = heights[k];
-    if (h === NO_GROUND || h < 3.5) continue;
-    if ((normals[k * 4 + 1] / 255) * 2 - 1 < (massifs.length ? 0.86 : 0.9)) continue;
-    if (chance > (colors[k * 4 + 3] / 255) * 0.95 + 0.012 * vegetation.density) continue;
-    nearestField(rects, north, east, field);
-    if (field.distance < (size < 3000 ? 45 : 140)) continue;
-    trees.push(north, east, sampleHeight(heights, size, grid, north, east), scale, rot);
+    // at most one tree per cell: a cell is 8 m, which is as thick as a forest gets
+    const scale = total > 0 ? treeBudget / total : 0;
+    for (let k = 0; k < weights.length; k++) {
+      const w = weights[k];
+      if (w <= 0) continue;
+      if (rnd() >= w * scale) continue;
+      const i = k % g1;
+      const j = (k - i) / g1;
+      // somewhere in the cell, not on its corner: no rows are seen from the air
+      const east = (i + rnd() - 0.5) * CELL - half;
+      const north = (j + rnd() - 0.5) * CELL - half;
+      const ground = sampleHeight(heights, size, grid, north, east);
+      if (ground === NO_GROUND || ground < 3.2) continue; // not on the wet edge of the beach
+      trees.push(north, east, ground, 0.75 + rnd() * 0.9, rnd() * Math.PI * 2);
+    }
   }
 
   return { id: island.id, type, size, grid, heights, under, colors, normals, trees: new Float32Array(trees), maxHeight };
