@@ -22,6 +22,10 @@ import {
   residentPlaces,
   Crew,
   Discoveries,
+  Trials,
+  VoxelTrial,
+  voxelBot,
+  DEFAULT_VOXEL_CONFIG,
   quarryLayout,
   mineStep,
   driveTo,
@@ -50,6 +54,7 @@ import { createMissionMarker, createGateRings, createFire, createDropEffect } fr
 import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
 import { createSecretsView } from './render/secrets.js';
+import { createVoxelView, createTrialGate } from './render/voxel.js';
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
 import { createWreckFire } from './render/wreck-fire.js';
@@ -69,6 +74,17 @@ import { Soundtrack } from './audio/soundtrack.js';
 
 const MAX_STEPS_PER_FRAME = 16;
 const SAVE_SLOTS = ['quick', 'auto'];
+const QUIET = {
+  rpm: 0,
+  controls: { throttle: 0 },
+  crashed: true,
+  stallWarning: false,
+  verticalSpeed: 0,
+  onGround: true,
+  wheelsOnGround: 0,
+  tas: 0,
+  groundSpeed: 0,
+};
 const TRUCK_SEEN = 3000; // m: the trucks of the quarries are drawn this near to the camera
 const SAVE_KEY = (slot) => 'fv.save.' + slot;
 const TRUCK_KEYS = new Set(['KeyJ', 'KeyG', 'KeyO', 'KeyI', 'KeyH', 'KeyP', 'KeyK', 'KeyZ', 'F2']);
@@ -121,6 +137,10 @@ export class Game {
 
     this.inputSettings = structuredClone(DEFAULT_INPUT_SETTINGS);
     this.input = new Input(canvas, this.inputSettings);
+    // in a cube world a click takes the mouse for looking around
+    canvas.addEventListener('click', () => {
+      if (this.trial && !this.trial.bot) canvas.requestPointerLock?.();
+    });
     this.hud = new Hud(hudCanvas);
     this.audio = new GameAudio();
     this.soundtrack = new Soundtrack(this.audio, data.audio || {});
@@ -169,6 +189,14 @@ export class Game {
     // every quarry of the player has a truck; a hired driver or the player works with it
     this.crew = new Crew(this.economy, data.world.islands);
     this.truck = null; // the truck the player drives now (it belongs to the crew)
+    // the worlds made of cubes: games inside the game, entered through the gates beside some airfields
+    this.trials = new Trials(data.trials || { trials: [] }, this.missions);
+    this.voxelConfig = { ...DEFAULT_VOXEL_CONFIG }; // the levers of the walker, shared by every level
+    this.trial = null; // { def, game, view, yaw, pitch, bot, result } while the player is in a cube world
+    this.trialBot = false; // developer lever: the bot that knows the way plays
+    this.trialGates = []; // { id, group, update } beside the airfields
+    this._gateSaid = '';
+    this._gateTime = 0;
     // the hidden things of the world and the journal of what has been found
     this.discoveries = new Discoveries(data.secrets || { secrets: [] }, this.missions);
     this.discoveries.ground = (secret, north, east) =>
@@ -372,6 +400,22 @@ export class Game {
       const buildings = createAirfieldBuildings(airfield, this.world);
       this.land.add(buildings);
       this.towers.push({ position: buildings.userData.tower, north: airfield.runway.north, east: airfield.runway.east });
+      // the gate of a cube world stands on the side of the buildings, further along the runway
+      for (const trial of this.trials.defs) {
+        if (trial.airfield !== airfield.id) continue;
+        const rw = airfield.runway;
+        const course = (rw.headingDeg * Math.PI) / 180;
+        const big = rw.length >= 900;
+        const along = big ? -80 : 55;
+        const right = rw.width / 2 + (big ? 150 : 45);
+        const north = rw.north + Math.cos(course) * along - Math.sin(course) * right;
+        const east = rw.east + Math.sin(course) * along + Math.cos(course) * right;
+        const gate = createTrialGate(trial.theme);
+        gate.group.position.set(east, this.world.heightAt(north, east, airfield.elevation + 60) + 2.4, -north);
+        gate.group.rotation.y = Math.PI / 2 - course;
+        this.land.add(gate.group);
+        this.trialGates.push({ id: trial.id, north, east, ...gate });
+      }
     }
     this.map.islands.push({
       name: def.name,
@@ -746,6 +790,7 @@ export class Game {
     save.residents = this.residents.serialize();
     save.crew = this.crew.serialize();
     save.discoveries = this.discoveries.serialize();
+    save.trials = this.trials.serialize();
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
@@ -785,6 +830,8 @@ export class Game {
     if (this.driving) this.leaveTruck(true);
     this.crew.restore(save.crew);
     this.discoveries.restore(save.discoveries);
+    if (this.trial) this.leaveTrial(true);
+    this.trials.restore(save.trials);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -1035,6 +1082,143 @@ export class Game {
 
   dismissDriver(quarryId) {
     return this.crew.dismiss(quarryId);
+  }
+
+  // ----- the cube worlds -----
+
+  // The airfield the craft is parked at (standing on the ground near its runway), or null.
+  _parkedAirfield(s) {
+    if (s.crashed || !s.onGround || s.groundSpeed > 3) return null;
+    for (const a of this.world.airfields) if (Math.hypot(s.position.north - a.runway.north, s.position.east - a.runway.east) < 1800) return a;
+    return null;
+  }
+
+  // What the menu says about a cube world besides its records.
+  trialInfo(id) {
+    const def = this.trials.byId.get(id);
+    const airfield = this.world.airfields.find((a) => a.id === def.airfield);
+    const here = this._parkedAirfield(this.sim.getState())?.id === def.airfield && !this.driving;
+    return {
+      place: airfield?.name || def.airfield,
+      canEnter: here,
+      hint: here ? 'Ворота рядом: можно входить.' : `Сядь и остановись на аэродроме «${airfield?.name || def.airfield}»: ворота стоят у полосы.`,
+    };
+  }
+
+  // Into a cube world. force: from anywhere (the developer panel). '' or the reason of the refusal.
+  enterTrial(id, force = false) {
+    const def = this.trials.byId.get(id);
+    if (!def) return 'такого мира нет';
+    if (this.driving) return 'сначала выйди из грузовика';
+    if (this.sim.getState().crashed) return 'после аварии не до игр';
+    if (!force && !this.trialInfo(id).canEnter) return this.trialInfo(id).hint;
+    if (this.trial) this.leaveTrial(true);
+    const game = new VoxelTrial(def);
+    game.config = this.voxelConfig; // the levers of the developer panel act at once
+    const view = createVoxelView(game, def.theme);
+    this.trial = { def, game, view, yaw: 0, pitch: 0, bot: this.trialBot ? {} : null, result: null, input: {} };
+    this.input.throttle = 0;
+    this.input.parkingBrake = 1;
+    this.input.freeLook = true;
+    this.input.lookDX = 0;
+    this.input.lookDY = 0;
+    this.hud.clear();
+    this.ui.showSense?.('');
+    this.ui.toast(`${def.name}. Дойди до ворот в конце. Щёлкни мышью, чтобы оглядываться.`, 'info');
+    return '';
+  }
+
+  leaveTrial(quiet = false) {
+    if (!this.trial) return;
+    this.trial.view.dispose();
+    this.trial = null;
+    this.input.freeLook = false;
+    this.input.lookDX = 0;
+    this.input.lookDY = 0;
+    document.exitPointerLock?.();
+    this.ui.hideTrial?.();
+    this.lastFrame = 0;
+    if (!quiet) this.ui.toast('Ты снова у самолёта.', 'info');
+  }
+
+  // One frame inside a cube world: the big world stands still meanwhile.
+  _trialFrame(realDt) {
+    const tr = this.trial;
+    const k = this.input.keys;
+    for (const code of this.input.takePressed()) {
+      this.audio.start();
+      this.soundtrack.start();
+      if (code === 'KeyE' || (code === 'Enter' && tr.result)) {
+        this.leaveTrial();
+        return;
+      }
+      if (code === 'KeyR') {
+        tr.game.reset();
+        tr.yaw = 0;
+        tr.pitch = 0;
+        tr.result = null;
+        tr.bot = this.trialBot ? {} : null;
+      } else if (code === 'KeyP') this.togglePause();
+      else if (code === 'F2') this.ui.toggleDevPanel?.();
+    }
+    const input = tr.input;
+    // looking around: the mouse, or the arrows left and right
+    tr.yaw -= this.input.lookDX * 0.0026 + ((k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0)) * 2.4 * realDt;
+    tr.pitch = Math.max(-1.45, Math.min(1.45, tr.pitch - this.input.lookDY * 0.0026));
+    this.input.lookDX = 0;
+    this.input.lookDY = 0;
+    this.input.wheel = 0;
+    if (tr.bot && !tr.game.state.finished) {
+      voxelBot(tr.game, tr.bot, input);
+      tr.yaw = input.yaw;
+      tr.pitch = -0.25;
+      input.pitch = tr.pitch;
+    } else {
+      input.forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+      input.strafe = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+      input.jump = k.has('Space');
+      input.sprint = k.has('ShiftLeft') || k.has('ShiftRight');
+      input.yaw = tr.yaw;
+      input.pitch = tr.pitch;
+    }
+    tr.game.setInput(input);
+    if (!this.paused) tr.game.advance(realDt * this.timeScale);
+    const s = tr.game.state;
+    for (const event of tr.game.events) {
+      if (event === 'land') this.audio.thump(0.2);
+      else if (event === 'death') {
+        this.audio.thump(0.7);
+        this.ui.toast('Упал. Начинай с последней золотой площадки.', 'warn');
+      } else if (event === 'checkpoint') this.audio.chime(false);
+      else if (event === 'crystal') {
+        this.audio.chime(false);
+        let coins = 0;
+        s.crystals.forEach((taken, i) => (coins += taken ? this.trials.collect(tr.def.id, i) : 0));
+        this.ui.toast(coins ? `Кристалл! +${coins} монет.` : 'Кристалл (этот у тебя уже есть).', 'good');
+      } else if (event === 'finish') {
+        tr.result = { ...this.trials.finish(tr.def.id, s.t), deaths: s.deaths, crystals: s.crystals.filter(Boolean).length, bot: !!tr.bot };
+        this.audio.chime(true);
+        tr.view.celebrate();
+        this.saveGame('auto');
+      }
+    }
+    tr.game.events.length = 0;
+    tr.view.update(this.paused ? 0 : realDt);
+    this.renderer.info.reset();
+    this.renderer.render(tr.view.scene, tr.view.camera);
+    this.audio.update(QUIET, false, false);
+    this.audio.setScrape(0);
+    this.ui.showTrial?.({
+      title: tr.def.name,
+      time: s.t,
+      checkpoint: s.checkpoint,
+      of: tr.game.level.checkpoints.length,
+      crystals: s.crystals.filter(Boolean).length,
+      deaths: s.deaths,
+      bot: !!tr.bot,
+      result: tr.result,
+      times: this.trials.list().find((x) => x.id === tr.def.id).times,
+    });
   }
 
   // The hidden things: has the craft come upon one, is one near.
@@ -1658,6 +1842,7 @@ export class Game {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
+    this.trial?.view.resize(window.innerWidth / window.innerHeight);
     this.hud.resize();
   }
 
@@ -1792,6 +1977,10 @@ export class Game {
     const frameStart = performance.now();
     const realDt = this.lastFrame ? Math.min(0.1, (now - this.lastFrame) / 1000) : 1 / 60;
     this.lastFrame = now;
+    if (this.trial) {
+      this._trialFrame(realDt);
+      return;
+    }
     const sim = this.sim;
     const input = this.input;
 
@@ -1840,6 +2029,16 @@ export class Game {
       this.crew.tick(steps * DT);
       if (this.crew.events.length) this._crewNews();
       this._updateDiscoveries(s, steps * DT);
+      // parked beside the gate of a cube world: say so once
+      this._gateTime -= steps * DT;
+      if (this._gateTime <= 0) {
+        this._gateTime = 1;
+        const airfield = this._parkedAirfield(s);
+        const trial = airfield && this.trials.defs.find((t) => t.airfield === airfield.id);
+        if (trial && this._gateSaid !== trial.id && this.worldReady)
+          this.ui.toast(`У полосы стоят ворота в кубический мир «${trial.name}». Меню (J) → вкладка «Миры».`, 'info');
+        this._gateSaid = trial ? trial.id : '';
+      }
       this._traderWorld.ready = !!this.worldReady;
       this._traderWorld.cruiseHeight = this.residents.config.cruiseHeight;
       this.traderView.update(this.residents.view(), sim.t, steps * DT, this._ground, this._traderWorld);
@@ -1876,6 +2075,7 @@ export class Game {
     this._showQuarries();
     this.seaView.update(this._line, this.sealife.sharks, sim.t);
     this.secretView.update(this.discoveries, sim.t, this.paused ? 0 : realDt, this.camera, this._waveAt);
+    for (const gate of this.trialGates) gate.update(sim.t);
     // the living things move only on the islands near enough to be seen
     for (let i = 0; i < this.life.length; i++) {
       const life = this.life[i];

@@ -58,7 +58,9 @@ export class Soundtrack {
     this.started = true;
     this.filter = ctx.createBiquadFilter();
     this.filter.type = 'lowpass';
-    this.filter.frequency.value = 20000;
+    // "wide open": as high as the sound card allows (half of its sample rate)
+    this.open = Math.min(20000, ctx.sampleRate / 2 - 200);
+    this.filter.frequency.value = this.open;
     this.filter.connect(this.audio.master);
     this.musicGain = ctx.createGain();
     this.musicGain.gain.value = this.config.musicVolume;
@@ -217,6 +219,6 @@ export class Soundtrack {
     follow(this.birds.gain, want.birds * (this.def.ambience?.birds?.volume ?? 1), 0.6);
     follow(this.surf.gain, want.surf * 0.5, 0.6);
     follow(this.falls.gain, want.falls * 1.1, 0.4);
-    follow(this.filter.frequency, want.muffled ? 420 : 20000, 0.15);
+    follow(this.filter.frequency, want.muffled ? 420 : this.open, 0.15);
   }
 }

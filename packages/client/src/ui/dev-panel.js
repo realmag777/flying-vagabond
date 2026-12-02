@@ -744,6 +744,35 @@ export function createDevPanel(game, root) {
         }),
       ),
     );
+    const vc = game.voxelConfig;
+    const voxLever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => vc[key],
+        (v) => (vc[key] = v),
+      );
+    const voxel = [
+      voxLever('Шаг пешехода, м/с', 2, 10, 0.1, 'walk'),
+      voxLever('Бег пешехода, м/с', 3, 14, 0.1, 'sprint'),
+      voxLever('Прыжок: скорость вверх, м/с', 5, 14, 0.1, 'jump'),
+      voxLever('Тяжесть, м/с²', 8, 50, 1, 'gravity'),
+      voxLever('Мигающая плита: период, с', 1.5, 10, 0.1, 'blinkPeriod'),
+      voxLever('Мигающая плита: сколько из этого она на месте, с', 0.8, 8, 0.1, 'blinkOn'),
+      checkbox(
+        'Бот проходит мир сам (включить до входа)',
+        () => !!game.trialBot,
+        (v) => (game.trialBot = v),
+      ),
+    ];
+    const voxelBar = el('div', { class: 'fv-bar' });
+    voxelBar.append(
+      ...game.trials.defs.map((t) => button('Войти: ' + t.name, () => game.enterTrial(t.id, true))),
+      button('Выйти из мира', () => game.leaveTrial()),
+      button('Забыть рекорды миров', () => game.trials.reset()),
+    );
     const sc = game.sealife.config;
     const seaLever = (label, min, max, step, key) =>
       slider(
@@ -776,6 +805,9 @@ export function createDevPanel(game, root) {
       section('Находки (кнопки — перенос на километр южнее находки)'),
       ...finds,
       findBar,
+      section('Кубические миры'),
+      ...voxel,
+      voxelBar,
       section('Рыбалка и акулы'),
       ...sea,
       seaBar,
@@ -788,6 +820,7 @@ export function createDevPanel(game, root) {
       for (const row of traders) row.sync();
       for (const row of mining) row.sync();
       for (const row of finds) row.sync();
+      for (const row of voxel) row.sync();
       for (const row of sea) row.sync();
       const market = game.marketHere();
       const l = eco.ledger;

@@ -97,10 +97,34 @@ export function createOverlays(root) {
   find.append(findHead, findTitle, findText, findReward);
   let findTimer = 0;
 
+  // inside a cube world: the clock and the counters at the top, the keys at the bottom, the result card
+  const trial = el('div', 'fv-trial fv-hidden');
+  const trialTitle = el('div', 'fv-trial-title', '');
+  const trialClock = el('div', 'fv-trial-clock', '');
+  const trialStats = el('div', 'fv-trial-stats', '');
+  const trialTop = el('div', 'fv-trial-top');
+  trialTop.append(trialTitle, trialClock, trialStats);
+  const trialKeys = el(
+    'div',
+    'fv-trial-keys',
+    'W A S D или стрелки — идти и поворачивать · пробел — прыжок · Shift — бег · мышь — оглядеться · R — заново · E — выйти',
+  );
+  const trialCross = el('div', 'fv-trial-cross', '+');
+  const trialResult = el('div', 'fv-find fv-trial-result fv-hidden');
+  const resultHead = el('div', 'fv-find-head', 'Мир пройден');
+  const resultTitle = el('div', 'fv-find-title', '');
+  const resultText = el('div', 'fv-find-text', '');
+  const resultKeys = el('div', 'fv-find-reward', 'Enter или E — к самолёту · R — пройти ещё раз');
+  trialResult.append(resultHead, resultTitle, resultText, resultKeys);
+  trial.append(trialTop, trialCross, trialKeys, trialResult);
+  let trialShown = '';
+  const mmss = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}.${Math.floor((seconds * 10) % 10)}`;
+  const MEDALS = { gold: 'Золотая медаль', silver: 'Серебряная медаль', bronze: 'Бронзовая медаль', '': 'Без медали' };
+
   // short messages at the top of the screen
   const toasts = el('div', 'fv-toasts');
 
-  root.append(start, help, crash, mining, fishing, sense, find, toasts);
+  root.append(start, help, crash, mining, fishing, sense, find, trial, toasts);
 
   const api = {
     onStart: null,
@@ -200,6 +224,29 @@ export function createOverlays(root) {
         find.classList.add('fv-find-out');
         findTimer = setTimeout(() => find.classList.add('fv-hidden'), 900);
       }, 11000);
+    },
+    // info: { title, time, checkpoint, of, crystals, deaths, bot, result, times }
+    showTrial(info) {
+      const key = `${info.title}|${Math.floor(info.time * 10)}|${info.checkpoint}|${info.crystals}|${info.deaths}|${info.result ? 1 : 0}`;
+      if (key === trialShown) return;
+      trialShown = key;
+      trial.classList.remove('fv-hidden');
+      trialTitle.textContent = info.title + (info.bot ? ' · идёт бот' : '');
+      trialClock.textContent = mmss(info.time);
+      trialStats.textContent = `площадка ${info.checkpoint + 1} из ${info.of} · кристаллы ${info.crystals} из 3 · падений ${info.deaths}`;
+      trialResult.classList.toggle('fv-hidden', !info.result);
+      if (info.result) {
+        const r = info.result;
+        resultTitle.textContent = `${mmss(r.time)} — ${MEDALS[r.medal]}`;
+        resultText.textContent =
+          (r.first ? `Первое прохождение: +${r.reward} монет. ` : r.best ? 'Новый личный рекорд. ' : '') +
+          `Падений: ${r.deaths}. Кристаллы: ${r.crystals} из 3. ` +
+          `Золото — до ${mmss(info.times.gold)}, серебро — до ${mmss(info.times.silver)}, бронза — до ${mmss(info.times.bronze)}.`;
+      }
+    },
+    hideTrial() {
+      trialShown = '';
+      trial.classList.add('fv-hidden');
     },
     hideMining() {
       miningShown = '';

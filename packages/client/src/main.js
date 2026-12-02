@@ -18,6 +18,7 @@ import residents from '../../../data/residents.json';
 import audio from '../../../data/audio.json';
 import sealife from '../../../data/sealife.json';
 import secrets from '../../../data/secrets.json';
+import trials from '../../../data/trials.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -45,6 +46,7 @@ const data = {
   audio,
   sealife,
   secrets,
+  trials,
   presets: [arcade, easy, realistic, hardcore],
 };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
@@ -134,6 +136,7 @@ ui.menu = createMenu(
       ledger: game.economy.ledger,
       fishing: { caught: game.sealife.caught, kinds: Object.keys(game.sealife.records).length, of: sealife.fish.filter((f) => !f.junk).length },
       finds: { list: game.discoveries.list(), sets: game.discoveries.setList(), count: game.discoveries.count, earned: game.discoveries.earned },
+      worlds: game.trials.list().map((t) => ({ ...t, ...game.trialInfo(t.id) })),
       ports: game.economy.markets.filter((m) => m.port).map((m) => ({ name: m.name, north: m.port.north, east: m.port.east })),
       quarries: game.economy
         .quarryList()
@@ -153,6 +156,7 @@ ui.menu = createMenu(
     buyQuarry: held((id) => game.economy.buyQuarry(id)),
     buyLayer: held((id) => game.buyLayer(id)),
     driveTruck: (id) => game.driveTruck(id),
+    enterTrial: (id) => game.enterTrial(id),
     hireDriver: held((id) => game.hireDriver(id)),
     dismissDriver: held((id) => game.dismissDriver(id)),
     onOpen: () => {

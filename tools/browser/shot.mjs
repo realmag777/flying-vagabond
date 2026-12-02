@@ -558,6 +558,109 @@ if (scenario === 'secrets') {
     console.log(JSON.stringify(result));
   }
 }
+if (scenario === 'voxel') {
+  // the cube worlds: the gates beside the airfields, the menu, a walk by the keys, the bot through
+  // a whole level, the result card.   --level=green-path|lava-pillars|sky-ladder
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(800);
+  const id = arg('level', 'green-path');
+  const result = {};
+  // the gate of the home airfield seen from the parked craft's side
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g._rigUpdate = g.rig.update.bind(g.rig);
+    g.rig.update = (...args) => {
+      const look = window.__look;
+      if (!look) return g._rigUpdate(...args);
+      const gate = g.trialGates.find((x) => x.id === look.id);
+      const y = gate.group.position.y;
+      g.camera.position.set(gate.east + look.east, y + look.up, -(gate.north + look.north));
+      g.camera.lookAt(gate.east, y + 7, -gate.north);
+      g.camera.updateMatrixWorld(true);
+    };
+  });
+  for (const gate of ['green-path', 'lava-pillars', 'sky-ladder']) {
+    await page.evaluate((look) => (window.__look = look), { id: gate, east: -60, north: -45, up: 16 });
+    await page.waitForTimeout(1200);
+    await shot('voxel-gate-' + gate);
+  }
+  await page.evaluate(() => (window.__look = null));
+  await page.waitForTimeout(1500); // the "gate beside the runway" message
+  await shot('voxel-gate-message');
+  await page.keyboard.press('KeyJ');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => [...document.querySelectorAll('.gm-tab')].find((b) => b.textContent === 'Миры')?.click());
+  await page.waitForTimeout(300);
+  await shot('voxel-menu');
+  // in through the menu (the craft stands on the home runway), a few steps by the keys
+  result.enter = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.gm-btn')].find((x) => x.textContent === 'Войти' && !x.disabled);
+    b?.click();
+    return { clicked: !!b, inTrial: !!window.__fv.game.trial };
+  });
+  await page.waitForTimeout(700);
+  await shot('voxel-start');
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(900);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(250);
+  await shot('voxel-walk');
+  result.byHand = await page.evaluate(() => {
+    const s = window.__fv.game.trial.game.state;
+    return { z: +s.z.toFixed(2), yaw: +window.__fv.game.trial.yaw.toFixed(2), t: +s.t.toFixed(2) };
+  });
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(400);
+  result.left = await page.evaluate(() => !window.__fv.game.trial);
+  // the bot plays the chosen level to the end
+  result.bot = await page.evaluate((level) => {
+    const g = window.__fv.game;
+    g.trialBot = true;
+    return g.enterTrial(level, true);
+  }, id);
+  for (const [name, seconds] of [
+    ['a', 5],
+    ['b', 9],
+    ['c', 9],
+  ]) {
+    await page.waitForTimeout(seconds * 1000);
+    await shot(`voxel-${id}-${name}`);
+  }
+  // a look back and down from above the walker, to see the course as a whole
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const view = g.trial.view;
+    const update = view.update.bind(view);
+    view.update = (dt) => {
+      update(dt);
+      const s = g.trial.game.state;
+      view.camera.position.set(s.x + 9, s.y + 9, s.z + 12);
+      view.camera.lookAt(s.x, s.y + 1, s.z - 6);
+    };
+  });
+  await page.waitForTimeout(600);
+  await shot(`voxel-${id}-above`);
+  await page.waitForFunction(() => window.__fv.game.trial?.result, null, { timeout: 180000 });
+  await page.waitForTimeout(1500);
+  await shot(`voxel-${id}-finish`);
+  result.finish = await page.evaluate(() => {
+    const g = window.__fv.game;
+    return {
+      result: g.trial.result,
+      coins: g.missions.coins,
+      list: g.trials.list().map((t) => ({ id: t.id, done: t.done, best: +t.best.toFixed(1), medal: t.medal })),
+    };
+  });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  result.back = await page.evaluate(() => ({ inTrial: !!window.__fv.game.trial, saved: !!window.__fv.game.latestSave()?.save.trials }));
+  await shot('voxel-back');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'sound') {
   // music and nature: the files are there and are not silent, the mood follows the situation
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });

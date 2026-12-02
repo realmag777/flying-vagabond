@@ -19,6 +19,7 @@ const TABS = [
   ['market', 'Рынок'],
   ['business', 'Дело'],
   ['finds', 'Находки'],
+  ['worlds', 'Миры'],
   ['hangar', 'Ангар'],
   ['weapons', 'Оружие'],
 ];
@@ -809,6 +810,55 @@ export function createMenu(root, source, actions) {
     body.append(grid);
   };
 
+  // ----- the cube worlds: games inside the game -----
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  const WORLD_MEDAL = { gold: 'золото', silver: 'серебро', bronze: 'бронза', '': 'без медали' };
+  const drawWorlds = (data) => {
+    if (note) body.append(el('div', 'gm-note', note));
+    body.append(
+      el(
+        'div',
+        'gm-text gm-lead',
+        'Кубические миры — маленькие игры внутри игры. У некоторых аэродромов стоят ворота из кубов: сядь, остановись и входи. Внутри ты идёшь пешком по полосе препятствий над лавой до ворот в конце. На время, с медалями; в каждом мире спрятаны три кристалла.',
+      ),
+    );
+    const grid = el('div', 'gm-grid');
+    for (const w of data.worlds || []) {
+      const card = el('div', 'gm-card' + (w.done ? ' gm-active' : ''));
+      card.style.setProperty('--accent', '#c58cff');
+      const top = el('div', 'gm-card-top');
+      top.append(
+        el('span', 'gm-kind', `${w.place} · сложность ${'★'.repeat(w.difficulty)}`),
+        el('span', 'gm-reward', w.done ? 'пройден' : `${w.reward} монет`),
+      );
+      card.append(
+        top,
+        el('div', 'gm-card-title', w.name),
+        el('div', 'gm-text', w.text),
+        el('div', 'gm-route', `Медали: золото до ${clock(w.times.gold)} · серебро до ${clock(w.times.silver)} · бронза до ${clock(w.times.bronze)}`),
+        el(
+          'div',
+          'gm-route',
+          w.done ? `Твоё лучшее время ${clock(w.best)} — ${WORLD_MEDAL[w.medal]} · кристаллы ${w.crystals} из 3` : `Кристаллы ${w.crystals} из 3`,
+        ),
+        el('div', 'gm-text', w.hint),
+      );
+      const bottom = el('div', 'gm-card-bottom');
+      bottom.append(el('span', 'gm-state', ''));
+      const b = el('button', 'gm-btn', w.done ? 'Пройти ещё раз' : 'Войти');
+      b.disabled = !w.canEnter;
+      b.addEventListener('click', () => {
+        const problem = actions.enterTrial(w.id);
+        if (problem) say(problem, '');
+        else api.close();
+      });
+      bottom.append(b);
+      card.append(bottom);
+      grid.append(card);
+    }
+    body.append(grid);
+  };
+
   function render() {
     const data = source();
     coins.textContent = `● ${data.coins}`;
@@ -821,6 +871,7 @@ export function createMenu(root, source, actions) {
     else if (tab === 'market') drawMarket(data);
     else if (tab === 'business') drawBusiness(data);
     else if (tab === 'finds') drawFinds(data);
+    else if (tab === 'worlds') drawWorlds(data);
     else if (tab === 'hangar') drawHangar(data);
     else drawWeapons(data);
     body.scrollTop = scrolled;

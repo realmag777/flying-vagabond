@@ -104,7 +104,7 @@ export class Input {
       if (document.pointerLockElement === element && this.mouseYoke) {
         this.mouseRoll = clamp(this.mouseRoll + e.movementX * this.settings.mouseSensitivity, -1, 1);
         this.mousePitch = clamp(this.mousePitch + e.movementY * this.settings.mouseSensitivity, -1, 1);
-      } else if (this.dragging) {
+      } else if (this.dragging || (this.freeLook && document.pointerLockElement === element)) {
         this.lookDX += e.movementX;
         this.lookDY += e.movementY;
       }

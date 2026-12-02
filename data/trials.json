@@ -1,0 +1,40 @@
+{
+  "id": "trials",
+  "notes": "Worlds made of cubes: obstacle courses to get through on foot. Rules and the generator: packages/game-core/src/voxel.js. A level is built from its seed and the list of its sections; `airfield` is where its gate stands (the craft has to be parked there to go in). Medal times are the time of the bot that knows the way, multiplied.",
+  "config": { "medals": { "gold": 1.5, "silver": 2.2, "bronze": 3.5 }, "crystalReward": 60 },
+  "trials": [
+    {
+      "id": "green-path",
+      "name": "Кубическая тропа",
+      "airfield": "home",
+      "theme": "meadow",
+      "seed": 11,
+      "difficulty": 1,
+      "reward": 300,
+      "sections": ["walk", "gaps", "stairs", "zigzag", "beam", "pillars", "drop", "gaps"],
+      "text": "Первая полоса препятствий: провалы в один кубик, лестница, узкая доска. Упал — начнёшь с последней золотой площадки."
+    },
+    {
+      "id": "lava-pillars",
+      "name": "Лавовые столбы",
+      "airfield": "ember",
+      "theme": "basalt",
+      "seed": 23,
+      "difficulty": 2,
+      "reward": 600,
+      "sections": ["gaps", "pillars", "blink", "climb", "beam", "zigzag", "drop", "pillars", "blink", "gaps"],
+      "text": "Над лавой Уголька. Столбы в один кубик, мигающие плиты — они исчезают, дождись, пока появятся."
+    },
+    {
+      "id": "sky-ladder",
+      "name": "Небесная лестница",
+      "airfield": "skyhaven",
+      "theme": "cloud",
+      "seed": 37,
+      "difficulty": 3,
+      "reward": 1000,
+      "sections": ["gaps", "climb", "pillars", "blink", "beam", "gaps", "climb", "zigzag", "blink", "pillars", "drop", "gaps"],
+      "text": "Самая трудная: провалы в три кубика берутся только с разбега (Shift), столбы далеко друг от друга."
+    }
+  ]
+}
