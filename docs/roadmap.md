@@ -1,85 +1,85 @@
-# Порядок работ по зависимостям (с 23.11.2026)
+# Work order by dependencies (from 23 Nov 2026)
 
-Росс попросил идти так, чтобы следующая фича не заставляла переделывать предыдущую. Ниже две независимые цепочки. Внутри цепочки каждый шаг опирается на предыдущий, поэтому порядок менять нельзя. Между цепочками порядок свободный.
+Ross asked to go in an order where the next feature does not force a rework of the previous one. Below are two independent chains. Inside a chain each step builds on the previous one, so the order must not change. Between the chains the order is free.
 
-## Цепочка «Картинка»: от формы земли к мелочам
+## Chain "Picture" («Картинка»): from the shape of the land to small details
 
-| № | Шаг | Почему именно здесь | Что от него зависит |
+| No. | Step | Why it goes here | What depends on it |
 |---|---|---|---|
-| 1 | **Форма земли: горы и скалы.** Массивы задаются в файле мира, генератор их добавляет. | Любое изменение высот сдвигает всё, что стоит на земле. Делать это надо один раз и первым. | Расстановка, материалы, тени, водопады, лес |
-| 2 | **Перепроверка расстановки:** полосы, посёлки, карьеры, площадки заданий, кольца трасс. | Сразу после шага 1, пока ничего нового не поставлено. | Все будущие задания и постройки ставятся уже на окончательный рельеф |
-| 3 | **Материалы по склону и высоте:** скала на крутом, трава на пологом, песок, снег. Текстуры из ChatGPT. | Скале нужна своя проекция текстуры (сбоку), иначе на обрывах она растянется. Без шага 1 обрывов нет и проверить не на чем. | Вид скал у водопадов, вид карьеров |
-| 4 | **Свет, запечённый в рельеф:** тень от гор и затенение в складках считаются один раз при создании острова. | Зависит от окончательных высот (шаг 1) и ложится поверх материалов (шаг 3). В кадре ничего не стоит. | Объём скал, вид леса у подножия |
-| 5 | **Водопады.** Вода сама находит путь вниз по рельефу от заданной точки. | Нужны обрывы (1), скала под водой (3) и тени (4), иначе белая лента висит на плоском. | Звук воды, задания у водопадов |
-| 6 | **Лес на склонах и вода у берега** (густота, бирюза на мелководье). | Последние штрихи, зависят от всего выше. | — |
-| 7 | Тени от отдельных предметов (деревья, дома) в движении, облака-тени. | Самое дорогое по скорости и наименее нужное после шага 4. Только если останется запас кадра. | — |
+| 1 | **Shape of the land: mountains and cliffs.** Massifs are set in the world file, the generator adds them. | Any change of heights moves everything that stands on the ground. This must be done once, and first. | Placement, materials, shadows, waterfalls, forest |
+| 2 | **Recheck of placement:** runways, towns, quarries, mission pads, race-course rings. | Right after step 1, while nothing new is placed yet. | All future missions and buildings are placed on the final terrain |
+| 3 | **Materials by slope and height:** rock on steep ground, grass on gentle ground, sand, snow. Textures from ChatGPT. | Rock needs its own texture projection (from the side), otherwise it stretches on cliffs. Without step 1 there are no cliffs and nothing to test on. | Look of the rocks at waterfalls, look of quarries |
+| 4 | **Light baked into the terrain:** the shadow of mountains and the shading in folds are computed once when an island is created. | Depends on the final heights (step 1) and lies on top of the materials (step 3). Nothing stands in the frame. | Volume of the rocks, look of the forest at the foot |
+| 5 | **Waterfalls.** Water finds its own way down the terrain from a given point. | Needs cliffs (1), rock under the water (3) and shadows (4), otherwise a white ribbon hangs on flat ground. | Sound of water, missions at waterfalls |
+| 6 | **Forest on slopes and water at the shore** (density, turquoise in shallows). | Final touches, depend on everything above. | — |
+| 7 | Shadows from single objects (trees, houses) in motion, cloud shadows. | The most expensive in speed and the least needed after step 4. Only if there is a spare frame budget. | — |
 
-## Цепочка «Жизнь мира»: от действующих лиц к ботам
+## Chain "Life of the world" («Жизнь мира»): from actors to bots
 
-| № | Шаг | Почему именно здесь |
+| No. | Step | Why it goes here |
 |---|---|---|
-| A | **Общий слой «действующих лиц»:** у каждого свой кошелёк, трюм и учёт. Сейчас экономика знает одного игрока, пираты живут отдельно. | Боты, наёмные рабочие, торговцы и акулы — это всё «лица». Сделать их на одном слое один раз. |
-| B | **Свои жители:** торговцы на самолётах, наёмные водители в карьерах (автомат уже есть). Цены двигает не только игрок. | Проверяет слой A без сети и без чужих программ. |
-| C | **Вход для агентов через MCP:** тот же интерфейс, что у своих жителей, только снаружи. | Агент — это житель, которым управляют извне. Без B пришлось бы отлаживать правила и сеть разом. |
-| D | **Рыбалка и акулы.** | Акула — «лицо» с простым поведением (слой A). Рыба — товар экономики. |
+| A | **Common layer of "actors":** each has its own wallet, hold and ledger. Now the economy knows one player, and the pirates live separately. | Bots, hired workers, traders and sharks are all "actors". Build them on one layer, once. |
+| B | **Own residents:** traders on aircraft, hired drivers in quarries (the autopilot already exists). Prices are moved not only by the player. | Tests layer A without a network and without outside programs. |
+| C | **Entry for agents through MCP:** the same interface as for own residents, only from outside. | An agent is a resident controlled from outside. Without B, rules and network would have to be debugged at the same time. |
+| D | **Fishing and sharks.** | A shark is an "actor" with simple behaviour (layer A). Fish is a commodity of the economy. |
 
-## Что сознательно в конце
+## What is deliberately left for the end
 
-- Баланс цен и наград: его проигрывают, когда готовы все источники дохода (после B и D).
-- Выключение режима разработки, первый заход новичка, обучение.
-- Культуры островов, репутация, комнаты, сервер-судья из большого замысла.
+- Balance of prices and rewards: it is played through when all sources of income are ready (after B and D).
+- Turning off the developer mode, the first entry of a beginner, tutorials.
+- Cultures of the islands, reputation, rooms, the judge server from the big concept.
 
-## Состояние на 23.11.2026 (метка `sealife-v1`)
+## State on 23 Nov 2026 (tag `sealife-v1`)
 
-Цепочка «Картинка»: шаги 1–6 сделаны (горы, перепроверка расстановки, скала, запечённый свет, водопады, лес поясом). Шаг 7 (тени от отдельных предметов в движении) не начат. Дальше по этой цепочке — мелочи из `docs/backlog.md`: свои текстуры для песка и снега (стены и крыши домов — сделано 23.11, метка `houses-v1`), густой лес плашками (сделано), озёра под водопадами, горы на остальных островах.
+Chain "Picture": steps 1–6 are done (mountains, recheck of placement, rock, baked light, waterfalls, forest belt). Step 7 (shadows from single objects in motion) is not started. Next in this chain are small things from `docs/backlog.md`: own textures for sand and snow (walls and roofs of houses — done 23 Nov, tag `houses-v1`), dense forest with cards (done), lakes under waterfalls, mountains on the other islands.
 
-Цепочка «Жизнь мира»: сделано то, что Росс попросил отдельно и что не требовало слоя A, — суда и причалы, город на воде, рыбалка и акулы (шаг D, пока в своём модуле). **Шаг A сделан** 23.11 (метка `traders-v1`): у экономики счета — кошелёк, трюм и книга на каждого. **Шаг B сделан наполовину**: соседи-торговцы на самолётах и лодках возят товар и двигают цены; наёмных водителей в карьерах ещё нет (у экономики один грузовик на всех — его надо привязать к счёту). **Шаг C не начат**: вход для агентов через MCP. Дальше: наёмные водители, потом C.
+Chain "Life of the world": done is what Ross asked for separately and what did not need layer A — vessels and piers, the city on water, fishing and sharks (step D, so far in its own module). **Step A is done** on 23 Nov (tag `traders-v1`): the economy has accounts — a wallet, a hold and a ledger for each. **Step B is half done**: neighbour traders on aircraft and boats carry goods and move prices; hired drivers in quarries do not exist yet (the economy has one truck for everybody — it must be tied to an account). **Step C is not started**: entry for agents through MCP. Next: hired drivers, then C.
 
-Журнал по-прежнему в `docs/plan-step2.md`. Этот файл — только порядок.
+The journal is still in `docs/plan-step2.md`. This file is only the order.
 
-## Состояние на 02.12.2026 (метка `coach-v1`)
+## State on 2 Dec 2026 (tag `coach-v1`)
 
-Цепочка «Жизнь мира»: **A и B сделаны полностью** (счета, соседи-торговцы, наёмные водители в карьерах — метка `crew-v1`). **C не начат**: вход для агентов через MCP.
+Chain "Life of the world": **A and B are fully done** (accounts, neighbour traders, hired drivers in quarries — tag `crew-v1`). **C is not started**: entry for agents through MCP.
 
-Сверх цепочек, по слову Росса «улучшай игру сам, подсмотри идеи у других» (разведка — `docs/research-ideas.md`), 02.12 сделано:
+Beyond the chains, on Ross's words "improve the game yourself, look for ideas in others" (the scouting is in `docs/research-ideas.md`), this was done on 2 Dec:
 
-| Что | Метка | Где |
+| What | Tag | Where |
 |---|---|---|
-| Находки: 23 спрятанные вещи, журнал, подсказки, наборы | `secrets-v1` | `game-core/src/discoveries.js`, `data/secrets.json`, `render/secrets.js` |
-| Кубические миры: три полосы препятствий пешком | `voxel-v1` | `game-core/src/voxel.js`, `data/trials.json`, `render/voxel.js` |
-| Ночь, круг суток, огни полос, фейерверк и сияние за находки | `night-v1` | `render/common.js`, `render/nightlife.js`, `world/light-worker.js` |
-| Подсказки «Первый полёт», ограничитель крена на лёгких режимах | `coach-v1` | `game-core/src/coach.js`, `flight-core/src/assists.js` |
+| Finds («Находки»): 23 hidden things, a journal, hints, sets | `secrets-v1` | `game-core/src/discoveries.js`, `data/secrets.json`, `render/secrets.js` |
+| Cube worlds: three obstacle courses on foot | `voxel-v1` | `game-core/src/voxel.js`, `data/trials.json`, `render/voxel.js` |
+| Night, the day cycle, runway lights, fireworks and aurora for finds | `night-v1` | `render/common.js`, `render/nightlife.js`, `world/light-worker.js` |
+| "First flight" («Первый полёт») hints, a bank limiter on easy modes | `coach-v1` | `game-core/src/coach.js`, `flight-core/src/assists.js` |
 
-**Дальше, по порядку зависимостей:**
+**Next, in the order of dependencies:**
 
-1. Шаг C — вход для агентов через MCP (агент — счёт экономики, которым управляют снаружи). Нужен отдельный процесс, игра остаётся статической страницей; это решение Росса.
-2. Баланс цен и наград: источников дохода теперь семь (задания, торговля, добыча с водителями, охота, рыбалка, находки, кубические миры), человеком не проигран ни один.
-3. Выключение режима разработки. Подсказки первого полёта для него уже есть.
-4. Из разведки: явления только ночью (светящиеся кольца на море, падающая звезда, призрак у маяка), редкая белая акула, второй вид мини-игры, новые кубические миры.
+1. Step C — entry for agents through MCP (an agent is an economy account controlled from outside). It needs a separate process, the game stays a static page; this is Ross's decision.
+2. Balance of prices and rewards: there are now seven sources of income (missions, trade, mining with drivers, hunting, fishing, finds, cube worlds), and none of them has been played through by a human.
+3. Turning off the developer mode. The first-flight hints for it already exist.
+4. From the scouting: night-only phenomena (glowing rings on the sea, a falling star, a ghost at the lighthouse), a rare white shark, a second kind of mini-game, new cube worlds.
 
-## Наёмные водители в карьерах (вторая половина шага B) — сделано 02.12, метка `crew-v1`
+## Hired drivers in quarries (second half of step B) — done 2 Dec, tag `crew-v1`
 
-Ниже — заготовка, по которой шла работа (оставлена как запись решений).
+Below is the draft the work followed (kept as a record of decisions).
 
-**Что есть сейчас**
+**What exists now**
 
-- Правила грузовика чистые и лежат в `packages/game-core/src/truck.js`: класс `Truck` (езда), `quarryLayout` (кучи, склад, ограда), `mineStep` (шаг: едет, сгребает, высыпает на складе), `driveTo` (руление к точке). Тест «a driver works a whole layer out» уже гоняет автомат без экрана: первый пласт Железного карьера за 343 с, 9 ходок.
-- В игре автомат включается только рычагом разработчика `game.truckAuto` («Грузовик работает сам»): `game.js`, функции `_autoDrive` и рядом (поиск по `truckAuto`). Он рулит тем же единственным грузовиком, в котором сидит игрок.
-- Экономика знает **один кузов на всех**: `economy.truck = { quarry, kg }`; им пользуются `dig(id, index, dt)` и `unloadTruck(id)`. Карьеры игрока — `economy.owned[id] = { layer, heaps, total, store, paidBonus }`. У склада нет предела.
-- На экране один грузовик: `game.truck` (правила) и `game.truckModel` (`createTruckModel` в `render/quarry.js`).
+- The truck rules are pure and live in `packages/game-core/src/truck.js`: class `Truck` (driving), `quarryLayout` (heaps, store, fence), `mineStep` (a step: drives, scoops, dumps at the store), `driveTo` (steering to a point). The test "a driver works a whole layer out" already runs the autopilot without a screen: the first layer of the Iron Quarry in 343 s, 9 trips.
+- In the game the autopilot is turned on only by the developer lever `game.truckAuto` ("Truck works by itself", «Грузовик работает сам»): `game.js`, function `_autoDrive` and the ones next to it (search for `truckAuto`). It drives the same single truck the player sits in.
+- The economy knows **one truck bed for everybody**: `economy.truck = { quarry, kg }`; it is used by `dig(id, index, dt)` and `unloadTruck(id)`. The player's quarries are `economy.owned[id] = { layer, heaps, total, store, paidBonus }`. The store has no limit.
+- On the screen there is one truck: `game.truck` (rules) and `game.truckModel` (`createTruckModel` in `render/quarry.js`).
 
-**Что сделать, по порядку**
+**What to do, in order**
 
-1. Кузов — у карьера, а не один на экономику: `owned[id].truck = { kg }` (или отдельная таблица по карьерам). `dig` и `unloadTruck` работают с кузовом своего карьера. Старое сохранение с `truck: { quarry, kg }` переложить при загрузке.
-2. Новый модуль правил (по образцу `residents.js`): наёмный водитель на карьер. Нанять можно только в своём карьере; у водителя свой `Truck`, он идёт через `mineStep` и `driveTo`, пока в пласте есть руда. Плата — рычаг: доля стоимости добытого или монеты в минуту, списывается у игрока и уходит в книгу «добыча» со знаком минус. Состояние (где грузовик, что в кузове, нанят ли) — в сохранение. Никакого `Math.random`.
-3. Проверить шаг времени: игрок считается 240 раз в секунду; пять водителей с таким шагом могут оказаться дорогими. Попробовать крупный шаг для тех, кого не видно, и доказать тестом, что итог тот же или близкий.
-4. Когда игрок сам садится в грузовик этого карьера, наёмный водитель ждёт (один грузовик на карьер).
-5. Экран: по грузовику на каждый работающий карьер (видно вблизи), в меню «Дело» у карьера — «Нанять водителя / Рассчитать», сколько он добыл и сколько получил.
-6. Рычаги в F2 → «Экономика» → «Добыча»: плата водителю, его скорость, предел склада (если появится).
-7. Тесты: водитель вырабатывает пласт и это детерминировано; плата списывается; нельзя нанять в чужом карьере; сохранение посередине продолжает ту же историю; игрок за рулём останавливает наёмного.
+1. The truck bed belongs to the quarry, not one for the whole economy: `owned[id].truck = { kg }` (or a separate table by quarry). `dig` and `unloadTruck` work with the bed of their own quarry. An old save with `truck: { quarry, kg }` is moved over on load.
+2. A new rules module (modelled on `residents.js`): a hired driver per quarry. Hiring is possible only in your own quarry; the driver has his own `Truck`, he goes through `mineStep` and `driveTo` while there is ore in the layer. Pay is a lever: a share of the value of what was mined, or coins per minute; it is taken from the player and goes into the "mining" («добыча») ledger with a minus sign. The state (where the truck is, what is in the bed, hired or not) goes into the save. No `Math.random`.
+3. Check the time step: the player is computed 240 times a second; five drivers with such a step may turn out to be expensive. Try a coarse step for those who are not seen, and prove by a test that the result is the same or close.
+4. When the player himself gets into the truck of this quarry, the hired driver waits (one truck per quarry).
+5. Screen: a truck for each working quarry (visible up close); in the "Business" («Дело») menu, at the quarry, "Hire driver / Settle" («Нанять водителя / Рассчитать»), how much he mined and how much he received.
+6. Levers in F2 → "Economy" («Экономика») → "Mining" («Добыча»): the driver's pay, his speed, the store limit (if it appears).
+7. Tests: the driver works a layer out and it is deterministic; the pay is deducted; hiring in a foreign quarry is impossible; a save in the middle continues the same story; the player at the wheel stops the hired one.
 
-**О чём подумать до кода**
+**What to think about before code**
 
-- Наёмный водитель превращает добычу в доход без участия игрока. Плата должна это уравновешивать, иначе карьер станет печатным станком. Цифры подобрать прогоном без экрана, как для торговцев (`tools/economy/traders-sim.mjs` — образец).
-- Руда со склада по-прежнему вывозится игроком (`loadFromStore`). Могут ли соседи-торговцы покупать руду со склада игрока — отдельный вопрос, в этот шаг не входит.
-- После этого шага — C: вход для внешних агентов через MCP (агент — это счёт экономики, которым управляют снаружи).
+- A hired driver turns mining into income without the player. The pay must balance this, otherwise the quarry becomes a money printer. Pick the numbers by a run without a screen, as for the traders (`tools/economy/traders-sim.mjs` is the model).
+- Ore from the store is still carried out by the player (`loadFromStore`). Whether neighbour traders may buy ore from the player's store is a separate question, not part of this step.
+- After this step — C: entry for outside agents through MCP (an agent is an economy account controlled from outside).

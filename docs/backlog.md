@@ -1,270 +1,270 @@
-# Найдено, не сделано
+# Found, not done
 
-Сюда попадает всё, что выходит за рамки шага 1 или отложено. Ничего из списка не делается без решения Росса.
+Everything that falls outside step 1 or is postponed goes here. Nothing from the list is done without Ross's decision.
 
-## Рендер и движок
+## Render and engine
 
-- **WebGPU.** Новый рендер three.js на WebGPU пока экспериментальный и в независимом тесте медленнее классического. Вернуться, когда созреет; откат на WebGL2 нужен в любом случае (WebGPU нет примерно у 11% пользователей). Найдено, не сделано.
-- **Замер на дискретной MX450 и на WebGPU.** В бенчмарке не получилось чистых прогонов / не входило в сравнение. Найдено, не сделано.
-- **Причина торможения окон теста до 1 кадра в секунду** на ноутбуке Росса не установлена (блокировка экрана и отключение дисплея исключены). Обвязка такие прогоны бракует, но серию приходится повторять. Найдено, не сделано.
-- **Сжатие текстур KTX2** стоит около 256 КБ на распаковщик. Решить на фазе клиента, нужен ли он при наших почти бестекстурных ассетах. Найдено, не сделано.
+- **WebGPU.** The new three.js render on WebGPU is still experimental and in an independent test it is slower than the classic one. Come back when it matures; a fallback to WebGL2 is needed in any case (about 11% of users have no WebGPU). Found, not done.
+- **Measurement on the discrete MX450 and on WebGPU.** The benchmark did not get clean runs / it was not part of the comparison. Found, not done.
+- **The cause of test windows slowing down to 1 frame per second** on Ross's laptop is not established (screen lock and display off are ruled out). The harness rejects such runs, but the series has to be repeated. Found, not done.
+- **KTX2 texture compression** costs about 256 KB for the decoder. Decide in the client phase whether it is needed with our almost texture-free assets. Found, not done.
 
-## Физика
+## Physics
 
-- **Поэлементная модель крыла** (как в X-Plane) для честного штопора. В шаге 1 штопор условный. Найдено, не сделано.
-- **Моменты инерции для 2550 фунтов**: точного значения нет ни в одном источнике. В шаге 1 взята наша оценка по данным изготовителя с добавкой от загрузки; сверить, если найдутся данные. Найдено, не сделано.
-- **Колебания по рысканию и крену («голландский шаг»)**: данные лётных испытаний NASA есть (период 2.6–4.3 с), автотест не написан. Найдено, не сделано.
-- **Таблица поправок указателя скорости** из руководства: показывать в кабине скорость «по прибору» с ошибкой, как на настоящем самолёте. Сейчас прибор показывает калиброванную скорость. Найдено, не сделано.
-- **Уклон рельефа под колёсами**: сила реакции считается как на горизонтальной земле. Понадобится для посадок на склоны. Найдено, не сделано.
-- **Взлёт и посадка на траве и на высоте** по таблицам руководства как автотесты. Найдено, не сделано.
+- **A per-element wing model** (as in X-Plane) for an honest spin. In step 1 the spin is conditional. Found, not done.
+- **Moments of inertia for 2550 pounds**: the exact value is in no source. In step 1 our own estimate from the manufacturer's data is used, with an addition for the load; check it if data turns up. Found, not done.
+- **Yaw and roll oscillations ("Dutch roll")**: NASA flight test data exists (period 2.6–4.3 s), the autotest is not written. Found, not done.
+- **The airspeed indicator correction table** from the manual: show the speed "by the instrument" in the cockpit, with an error, as on a real plane. Now the instrument shows calibrated speed. Found, not done.
+- **Terrain slope under the wheels**: the reaction force is computed as on level ground. It will be needed for landings on slopes. Found, not done.
+- **Takeoff and landing on grass and at altitude** by the manual's tables, as autotests. Found, not done.
 
-## Клиент
+## Client
 
-- **Кабина с шестью приборами.** Сейчас приборы — плоский слой поверх экрана, кабина простая. Найдено, не сделано.
-- **Объёмные облака.** Сейчас два шумовых слоя: дёшево, но при пролёте сквозь слой видно, что он плоский. Найдено, не сделано.
-- **Конвейер glTF (Meshopt, KTX2).** Не понадобился: модель самолёта собрана кодом. Понадобится для ассетов от художника или сторонних миров. Найдено, не сделано.
-- **Замер производительности в обычном окне браузера.** На машине разработки окно теста вне переднего плана получает 1 кадр в секунду; цифры сняты в скрытом режиме. Найдено, не сделано.
-- **Автотест остановки рендера на скрытой вкладке.** Поведение сделано, тестом не покрыто. Найдено, не сделано.
-- **Проверка геймпада на реальном устройстве** и проверка звука на слух. Найдено, не сделано.
-- **Клавиатура на высоком реализме.** Клавиша даёт ручку до упора; на «Хардкоре» это неудобно. Возможное решение — отдельная кривая для клавиатуры. Найдено, не сделано.
-- **Тени от рельефа и построек.** Есть только тень самолёта. Найдено, не сделано.
-- **Сохранение настроек управления** (геймпад, чувствительность) между запусками; сейчас запоминается только значение реализма и свои пресеты. Найдено, не сделано.
+- **A cockpit with six instruments.** Now the instruments are a flat layer over the screen, the cockpit is simple. Found, not done.
+- **Volumetric clouds.** Now two noise layers: cheap, but when you fly through a layer you can see it is flat. Found, not done.
+- **The glTF pipeline (Meshopt, KTX2).** It was not needed: the plane model is built in code. It will be needed for assets from an artist or third-party worlds. Found, not done.
+- **Performance measurement in an ordinary browser window.** On the development machine a test window that is not in the foreground gets 1 frame per second; the numbers were taken in hidden mode. Found, not done.
+- **An autotest for stopping the render on a hidden tab.** The behaviour is built, not covered by a test. Found, not done.
+- **A gamepad check on a real device** and a by-ear check of the sound. Found, not done.
+- **Keyboard at high realism.** A key gives the stick all the way; on "Hardcore" («Хардкор») this is awkward. A possible solution is a separate curve for the keyboard. Found, not done.
+- **Shadows from terrain and buildings.** There is only the plane's shadow. Found, not done.
+- **Saving the control settings** (gamepad, sensitivity) between launches; now only the realism value and your own presets are remembered. Found, not done.
 
-## Тест-пилот
+## Test pilot
 
-- **Посадка на минимальной скорости.** Сейчас автопилот касается полосы на 55–59 узлах. Найдено, не сделано.
-- **Боковой ветер сильнее 6 м/с** в автотестах не проверялся. Найдено, не сделано.
+- **Landing at minimum speed.** Now the autopilot touches the runway at 55–59 knots. Found, not done.
+- **Crosswind stronger than 6 m/s** was not checked in the autotests. Found, not done.
 
-## После первого облёта
+## After the first flight
 
-- **Своя модель для Vagabond.** Сейчас у него картинка Trainer; размах по физике и на картинке расходится. Найдено, не сделано.
-- **Свой звук для Vagabond** (сейчас звучит поршневой мотор). Найдено, не сделано.
-- **Полный круг тест-пилота на Vagabond.** Автопилот настроен под Trainer. Найдено, не сделано.
-- **Сжимаемость воздуха.** На 375 узлах (0.57 скорости звука) она уже заметна у настоящих самолётов; в модели её нет. Найдено, не сделано.
-- ~~Остров мал для Vagabond~~ — сделан архипелаг 30 × 30 км из девяти островов (отчёт, раздел 11).
+- **A separate model for Vagabond.** Now it has the Trainer picture; the wingspan in the physics and in the picture differs. Found, not done.
+- **A separate sound for Vagabond** (now it sounds like a piston engine). Found, not done.
+- **A full test pilot circuit on Vagabond.** The autopilot is tuned for the Trainer. Found, not done.
+- **Air compressibility.** At 375 knots (0.57 of the speed of sound) it is already noticeable on real planes; the model does not have it. Found, not done.
+- ~~The island is too small for Vagabond~~ — an archipelago of 30 × 30 km made of nine islands has been built (report, section 11).
 
-## После архипелага и поплавков
+## After the archipelago and floats
 
-- **Разброс времени видеокарты.** Одна и та же сборка даёт от 5.6 до 14 мс на кадр в одинаковых прогонах; причина не найдена. Нужен замер в живом окне на машине Росса. Найдено, не сделано.
-- **Брызги, след на воде, звук воды.** Найдено, не сделано.
-- **Волна и ветер не сносят самолёт на воде;** течений нет. Найдено, не сделано.
-- **Твёрдые деревья и постройки.** Сейчас сквозь них можно пролететь. Найдено, не сделано.
-- **Посадка тест-пилота на летающий остров и на воду.** Автопилот летает только круг на плоском аэродроме. Найдено, не сделано.
-- **Своя модель и свои поплавки для Vagabond** (сейчас корпус Trainer с пристроенными поплавками). Найдено, не сделано.
-- **Подгрузка островов по мере приближения.** Сейчас все девять строятся при старте (около 3 с в фоне, 59 МБ памяти); для мира больше нужна подгрузка и выгрузка. Найдено, не сделано.
-- **Причалы и гидроаэродромы** у островов, буи на воде. Найдено, не сделано.
-- **Рыбалка и акулы** из видения проекта — теперь есть на что опереться (посадка на воду работает). Найдено, не сделано.
+- **The spread of GPU time.** The same build gives from 5.6 to 14 ms per frame in identical runs; the cause is not found. A measurement in a live window on Ross's machine is needed. Found, not done.
+- **Spray, a wake on the water, the sound of water.** Found, not done.
+- **Waves and wind do not push the plane on the water;** there are no currents. Found, not done.
+- **Solid trees and buildings.** Now you can fly through them. Found, not done.
+- **The test pilot landing on a flying island and on water.** The autopilot flies only a circuit on a flat airfield. Found, not done.
+- **A separate model and separate floats for Vagabond** (now a Trainer hull with floats attached). Found, not done.
+- **Loading islands as you get closer.** Now all nine are built at start (about 3 s in the background, 59 MB of memory); a larger world needs loading and unloading. Found, not done.
+- **Piers and seaplane bases** at the islands, buoys on the water. Found, not done.
+- **Fishing and sharks** from the project vision — now there is something to build on (landing on water works). Found, not done.
 
-## После жалобы на жёсткую посадку на воду
+## After the complaint about a hard landing on water
 
-- **Подсказка про закрылки.** Новичок не знает, что медленно сесть можно только с закрылками (F). Возможное решение — подсказка на экране, когда газ убран, а скорость большая. Найдено, не сделано.
-- **Помощь при посадке не видит рельеф впереди** — только высоту под самолётом. Найдено, не сделано.
-- **Взмывание от позднего рывка «на себя»** с полными закрылками: твёрдое касание до 6 м/с. Нужна защита по запасу скорости, а не только по углу атаки. Найдено, не сделано.
-- **Автовыпуск закрылков** на «Аркаде». Найдено, не сделано.
+- **A hint about flaps.** A beginner does not know that you can land slowly only with flaps (F). A possible solution is a hint on the screen when the throttle is closed and the speed is high. Found, not done.
+- **Landing help does not see the terrain ahead** — only the height under the plane. Found, not done.
+- **Ballooning from a late pull on the stick** with full flaps: a hard touchdown of up to 6 m/s. A protection by speed margin is needed, not only by angle of attack. Found, not done.
+- **Automatic flap extension** on "Arcade" («Аркада»). Found, not done.
 
-## После грузовых рейсов
+## After cargo flights
 
-- **Трата монет:** покупка самолётов, топлива, улучшений. Найдено, не сделано.
-- **Репутация у каждого острова** (из видения проекта) вместо одних монет. Найдено, не сделано.
-- **Рейсы на время, хрупкий груз** (штраф за жёсткую посадку), случайные заказы. Найдено, не сделано.
-- **Причал и пристань** вместо лодки в открытом море; люди у грузовика и на лодке. Найдено, не сделано.
-- **Несколько именованных слотов сохранения** и перенос сохранения файлом. Найдено, не сделано.
-- **Топливо:** сейчас бесконечное; для дальних рейсов это был бы первый расчёт. Найдено, не сделано.
-- **Рейс, пройденный тест-пилотом целиком** (взлёт, перелёт, посадка в круг) как автотест. Найдено, не сделано.
-- **Смещение центра тяжести от груза:** сейчас груз добавляется в центр тяжести, моменты инерции не меняются. Найдено, не сделано.
+- **Spending coins:** buying planes, fuel, upgrades. Found, not done.
+- **Reputation with each island** (from the project vision) instead of coins alone. Found, not done.
+- **Timed flights, fragile cargo** (a penalty for a hard landing), random orders. Found, not done.
+- **A pier and a quay** instead of a boat in open sea; people by the truck and on the boat. Found, not done.
+- **Several named save slots** and moving a save as a file. Found, not done.
+- **Fuel:** now it is infinite; for long flights this would be the first calculation. Found, not done.
+- **A flight passed by the test pilot from start to finish** (takeoff, transfer, landing into the circuit) as an autotest. Found, not done.
+- **A centre of gravity shift from the cargo:** now the cargo is added at the centre of gravity, the moments of inertia do not change. Found, not done.
 
-## После шага 2 (магазин, аппараты, задания, поселения, Луна, пираты, подводный мир)
+## After step 2 (shop, machines, missions, settlements, the Moon, pirates, the underwater world)
 
-- **Подводный склон островов глубже 6 м не рисуется** — из-под воды у берега видна «дыра». Найдено, не сделано.
-- **Твёрдые здания, машины, кораллы, корабли.** Сейчас всё проходимо насквозь. Найдено, не сделано.
-- **Звук вертолёта, ракеты, лодки, воды под водой.** Найдено, не сделано.
-- **Текстуры, тени от предметов, свечение (bloom)** — то, чем берёт «Kill Gennady» на том же three.js. Найдено, не сделано.
-- **Баланс экономики:** цены и награды поставлены на глаз, путь до дорогих аппаратов не проигрывался. Найдено, не сделано.
-- **Пираты: сбитый игрок, пираты на воде и на Луне, уклонение от огня манёвром** (сейчас попадания зависят только от дистанции и угла). Найдено, не сделано.
-- **Вертолёт: авторотация, «вихревое кольцо», падение оборотов.** Найдено, не сделано.
-- **«Сокол»: сжимаемость воздуха, форсаж, тормозной парашют.** Найдено, не сделано.
-- **Ракета: расход топлива, вход в атмосферу.** Найдено, не сделано.
-- **Лодка: течения, давление на глубине, балластные цистерны, фонарь.** Найдено, не сделано.
-- **Точная посадка с очками, фотография достопримечательностей, пассажиры с требованием плавности, планёр** — из разведки по другим играм (`docs/research-games.md`). Найдено, не сделано.
-- **Улицы и дома не подстраиваются под рельеф** (дом ставится на самую низкую точку участка), у причалов нет лодок. Найдено, не сделано.
-- **Причина разброса времени кадра видеокарты (8–20 мс)** по-прежнему не найдена. Найдено, не сделано.
-- **«Новичок» садится на воду долго: 91 секунда до касания и 101 до остановки** (замер 19.11 в браузере: убрал газ, толкнул нос вниз на 2,5 с и отпустил на высоте 150 м; касание мягкое, 0,9 м/с). Раньше тест давал на это 90 секунд и поэтому то проходил, то нет — теперь даёт 180 и пишет оба времени в отчёт. Сама полутораминутная посадка — повод подкрутить помощник (он бережёт от удара, но не торопит вниз). Найдено, не сделано.
+- **The underwater slope of the islands deeper than 6 m is not drawn** — a "hole" is visible from under the water near the shore. Found, not done.
+- **Solid buildings, cars, corals, ships.** Now everything can be passed through. Found, not done.
+- **The sound of the helicopter, the rocket, the boat, water underwater.** Found, not done.
+- **Textures, shadows from objects, glow (bloom)** — what "Kill Gennady" wins with on the same three.js. Found, not done.
+- **Economy balance:** prices and rewards are set by eye, the path to the expensive machines was not played. Found, not done.
+- **Pirates: a shot-down player, pirates on water and on the Moon, dodging fire with a manoeuvre** (now hits depend only on distance and angle). Found, not done.
+- **Helicopter: autorotation, "vortex ring", rotor RPM drop.** Found, not done.
+- **Falcon: air compressibility, afterburner, brake parachute.** Found, not done.
+- **Rocket: fuel use, atmospheric entry.** Found, not done.
+- **Boat: currents, pressure at depth, ballast tanks, canopy.** Found, not done.
+- **Precision landing with points, photographing landmarks, passengers who demand smoothness, a glider** — from the research on other games (`docs/research-games.md`). Found, not done.
+- **Streets and houses do not adapt to the terrain** (a house is put on the lowest point of the plot), the piers have no boats. Found, not done.
+- **The cause of the spread of GPU frame time (8–20 ms)** is still not found. Found, not done.
+- **"Rookie" («Новичок») takes long to land on water: 91 seconds to touchdown and 101 to a stop** (measured 19 Nov in the browser: I closed the throttle, pushed the nose down for 2.5 s and let go at a height of 150 m; the touchdown is soft, 0.9 m/s). Before, the test allowed 90 seconds for this and so it passed sometimes and failed sometimes — now it allows 180 and writes both times into the report. The minute-and-a-half landing itself is a reason to tune the helper (it protects from impact but does not hurry the descent). Found, not done.
 
-## После игрового меню (19.11)
+## After the game menu (19 Nov)
 
-- **Клавиша G занята дважды:** открывает ангар и одновременно (пока нажата) крутит триммер вниз. За одно нажатие триммер уходит на пару процентов. Развести клавиши. Найдено, не сделано.
-- **Карта заданий: отметки у Домашнего аэродрома стоят кучкой** (с него начинается десяток заданий) — выручают список рядом и приближение колесом. Можно раскладывать веером или собирать в одну отметку со счётчиком. Найдено, не сделано.
-- **Подписи на карте наезжают друг на друга** (Луна висит над южным берегом Домашнего, подписи посёлков под отметками). Найдено, не сделано.
-- **Меню мышью, без геймпада и без стрелок клавиатуры.** Найдено, не сделано.
-- **«Vagabond» по замеру разгоняется до 710 км/ч** — быстрее пилотажного «Стрижа» (595). Для стартового аппарата это много; при балансе экономики пересмотреть. Найдено, не сделано.
-- **Старое сохранение со «старым» окном журнала** не затронуто: формат сохранения не менялся. Проверено только автотестом «сохранить — разбиться — загрузить».
+- **The G key is used twice:** it opens the Hangar («Ангар») and at the same time (while pressed) turns the trim down. One press moves the trim by a couple of percent. Separate the keys. Found, not done.
+- **The mission map: the marks at Home airfield stand in a cluster** (a dozen missions start from it) — the list beside it and zooming with the wheel help. They could be fanned out or merged into one mark with a counter. Found, not done.
+- **Labels on the map overlap each other** (the Moon hangs over the south shore of Home, the labels of the towns sit under the marks). Found, not done.
+- **The menu works by mouse only, without a gamepad and without keyboard arrows.** Found, not done.
+- **"Vagabond" by measurement speeds up to 710 km/h** — faster than the aerobatic Swift (595). For a starting machine this is a lot; revisit it when balancing the economy. Found, not done.
+- **An old save with the "old" log window** is not affected: the save format did not change. Checked only by the autotest "save — crash — load".
 
-## После экономики и добычи (19.11)
+## After the economy and mining (19 Nov)
 
-- **Пыль из-под отвала грузовика** (звук мотора и скрежета уже есть). Найдено, не сделано.
-- **Грузовик проезжает сквозь навес склада и сквозь самолёт**, кучи его только замедляют. Найдено, не сделано.
-- **В грузовик попадают через меню, пешком не ходят.** Положение грузовика в сохранение не пишется: после загрузки он снова у ворот. Найдено, не сделано.
-- **Улучшения грузовика** (отвал шире, кузов больше, скорость) и **наёмные рабочие** (водитель-автомат уже есть: `driveTo`). Второе — этап 13. Найдено, не сделано.
-- **Карьер — кучи на траве, а не яма.** Следующий пласт выглядит так же, как первый. Найдено, не сделано.
-- **Баланс цен не проигран.** Цены, глубина рынков, стоимость карьеров и руды поставлены на глаз. Один пласт Железного карьера — это около 30 рейсов «Вагабонда» по 120 кг: возможно, утомительно без «Мула». Найдено, не сделано.
-- **Груз задания и товары делят трюм только в одну сторону:** рынок не продаст больше, чем осталось места, но задание погрузит свой груз и в занятый трюм (самолёт просто станет тяжелее). Найдено, не сделано.
-- **Цены двигает только игрок.** Собственной жизни у рынков нет (сезоны, события, другие торговцы) — придёт с ботами. Найдено, не сделано.
-- **Покупка только по 10 кг и «сколько влезет».** Найдено, не сделано.
-- **Меню и панели смотрел только на экране 1600 × 900.** На узком экране таблица рынка перестраивается, но глазами не проверено. Не проверено.
+- **Dust from under the truck's blade** (the sound of the engine and the scraping already exists). Found, not done.
+- **The truck drives through the depot canopy and through the plane**, the piles only slow it down. Found, not done.
+- **You get into the truck through the menu, no walking on foot.** The truck's position is not written to the save: after loading it is at the gate again. Found, not done.
+- **Truck upgrades** (a wider blade, a bigger bed, speed) and **hired workers** (an automatic driver already exists: `driveTo`). The second is stage 13. Found, not done.
+- **The quarry is piles on grass, not a pit.** The next layer looks the same as the first. Found, not done.
+- **The price balance was not played.** Prices, market depth, and the cost of quarries and ore are set by eye. One layer of Iron Quarry is about 30 flights of the Vagabond with 120 kg each: possibly tiresome without the Mule. Found, not done.
+- **A mission's cargo and goods share the hold in one direction only:** the market will not sell more than the space left, but a mission will load its cargo even into an occupied hold (the plane just becomes heavier). Found, not done.
+- **Only the player moves the prices.** The markets have no life of their own (seasons, events, other traders) — it will come with bots. Found, not done.
+- **Buying only in 10 kg steps and "as much as fits".** Found, not done.
+- **I looked at the menus and panels only on a 1600 × 900 screen.** On a narrow screen the market table rearranges itself, but I did not check it by eye. Not verified.
 
-## После музыки и звуков (19.11)
+## After music and sounds (19 Nov)
 
-- **Музыку и птиц никто не слушал.** Я измерил только длину и громкость файлов. Понравится ли мелодия, не режет ли петля слух, не громко ли на фоне мотора — скажет только Росс. Громкость правится в F2 → «Звук». Не проверено.
-- **Своя музыка для отдельных заданий** (пожар, Луна, под водой) не заказана: пока три настроения на всё. Под водой спокойная мелодия звучит приглушённо. Найдено, не сделано.
-- **Природа: только птицы и прибой.** Нет ветра в деревьях, дождя, чаек у причалов, гула города, тишины космоса с дыханием. Найдено, не сделано.
-- **Птицы слышны на асфальте и траве любого острова, кроме снежного и Луны** — в том числе в пустыне Дюн. Найдено, не сделано.
-- **Звук вертолёта, ракеты и лодки** по-прежнему тот же поршневой мотор. Найдено, не сделано.
-- **Музыка грузится после старта целиком** (3,4 МБ на три мелодии): на медленной связи первые секунды будет тишина. Потоковой загрузки нет. Найдено, не сделано.
+- **Nobody has listened to the music and the birds.** I measured only the length and loudness of the files. Whether the tune is pleasant, whether the loop hurts the ear, whether it is too loud against the engine — only Ross can say. The volume is set in F2 → "Sound" («Звук»). Not verified.
+- **Separate music for individual missions** (fire, the Moon, underwater) was not commissioned: for now there are three moods for everything. Underwater a calm tune sounds muffled. Found, not done.
+- **Nature: only birds and surf.** No wind in the trees, rain, gulls at the piers, the hum of a town, the silence of space with breathing. Found, not done.
+- **Birds are heard on the asphalt and grass of any island except the snowy one and the Moon** — including in the Dunes desert. Found, not done.
+- **The sound of the helicopter, the rocket and the boat** is still the same piston engine. Found, not done.
+- **The music loads in full after the start** (3.4 MB for three tunes): on a slow connection there will be silence for the first seconds. There is no streaming load. Found, not done.
 
-## После свечения (19.11)
+## After the glow (19 Nov)
 
-- **Свечение почти не видно в обычном полёте** — заметно на белых деталях, облаках, бликах и против солнца. Сила и порог правятся в F2 → «Полёт» → «Картинка». Насколько оно стоит своих миллисекунд на ноутбуке Росса (Iris Xe) — не измерено.
-- **Текстуры: сделана одна — фактура земли.** Одна и та же на траве, песке, снегу и Луне (на снегу и Луне травинки неуместны, но читаются как зернистость). Свои текстуры для песка, снега, скал, стен домов, асфальта и воды — не сделаны. Найдено, не сделано.
-- **Тени от деревьев, домов и облаков** — не начато (сейчас тень только под самолётом). Найдено, не сделано.
-- **Счётчик отрисовок в панели разработчика теперь включает проход свечения** (было 85, стало 175): это не ошибка.
-- **В отчёте полётного теста однажды записан кадр видеокарты 25,8 мс** при 60 кадрах в секунду (19.11, со свечением и фактурой). В четырёх отдельных замерах сцены «виды» было 5,5–7,7 мс. Что это за пик — не разбирался. Не проверено.
+- **The glow is barely visible in ordinary flight** — it shows on white details, clouds, glints and against the sun. The strength and threshold are set in F2 → "Flight" («Полёт») → "Picture" («Картинка»). How much it is worth in milliseconds on Ross's laptop (Iris Xe) — not measured.
+- **Textures: one is made — the ground texture.** The same on grass, sand, snow and the Moon (blades of grass are out of place on snow and the Moon, but read as graininess). Own textures for sand, snow, rocks, house walls, asphalt and water — not made. Found, not done.
+- **Shadows from trees, houses and clouds** — not started (now there is only a shadow under the plane). Found, not done.
+- **The draw call counter in the developer panel now includes the glow pass** (it was 85, now 175): this is not a bug.
+- **The flight test report once recorded a GPU frame of 25.8 ms** at 60 frames per second (19 Nov, with glow and texture). In four separate measurements of the "views" scene it was 5.5–7.7 ms. What this peak is — I did not look into it. Not verified.
 
-## После гор и водопадов (23.11)
+## After mountains and waterfalls (23 Nov)
 
-- **Замеры кадра на этой машине шумят**: одна и та же сцена давала от 6 до 22 мс. Выводы делал по трём повторам подряд. На ноутбуке Росса не измерено.
-- **Лес в лоб дорог**: дерево — около 30 треугольников, 7 тысяч лишних деревьев стоили 5 мс. Густой лес, как на картинке Росса, потребует дальних деревьев-плашек или «ковра» из текстуры. Найдено, не сделано.
-- **Тени запечены под одно положение солнца** (38° над горизонтом, с юго-востока). Ползунки солнца в панели разработчика их не двигают. Найдено, не сделано.
-- **Горы только на Домашнем и на Инее.** Дюнам, Угольку и летающим островам массивы не добавлял. Найдено, не сделано.
-- **Водопад не вырезает себе русло** и не заканчивается озером, если не дошёл до моря: поток просто обрывается в низине. Найдено, не сделано.
-- **Восточный берег хребта — сплошная стена в море высотой до 850 м** без уступов (горы «обрезаются» берегом). Красиво, но неестественно. Найдено, не сделано.
-- **Задания у водопадов и в горах** (облёт, посадка вертолёта на уступ, фотография) — не сделаны. Найдено, не сделано.
-- **Медали трассы «Кольца над Домашним»** пересчитаны на глаз под новый маршрут (270 / 350 / 500 с), не пролетал. Не проверено.
-- **Шум водопада на слух не проверен.**
+- **Frame measurements on this machine are noisy**: the same scene gave from 6 to 22 ms. I drew conclusions from three repeats in a row. Not measured on Ross's laptop.
+- **A head-on forest is expensive**: a tree is about 30 triangles, 7 thousand extra trees cost 5 ms. A dense forest, as in Ross's picture, will need distant billboard trees or a texture "carpet". Found, not done.
+- **Shadows are baked for one sun position** (38° above the horizon, from the south-east). The sun sliders in the developer panel do not move them. Found, not done.
+- **Mountains only on Home and on Frost.** I did not add massifs to Dunes, Ember and the flying islands. Found, not done.
+- **A waterfall does not cut its own channel** and does not end in a lake if it did not reach the sea: the stream just breaks off in a low spot. Found, not done.
+- **The east shore of the ridge is a solid wall into the sea up to 850 m high** without ledges (the mountains are "cut off" by the shore). Beautiful, but unnatural. Found, not done.
+- **Missions at waterfalls and in the mountains** (a fly-around, a helicopter landing on a ledge, a photograph) — not made. Found, not done.
+- **The medals of the "Rings over Home" track** were recalculated by eye for the new route (270 / 350 / 500 s), I did not fly it. Not verified.
+- **The sound of the waterfall was not checked by ear.**
 
-## После судов и города на воде (23.11)
+## After ships and the town on water (23 Nov)
 
-- **Модели судов грубые**: катер со спины — чёрный ящик с красными бортами. Нужны носовая волна, след за кормой, брызги. Найдено, не сделано.
-- **Город на воде — одна улица домов вдоль причала** (тот же свайный стиль, что в Лагуне). Площадей, лодок у домов, мостков между домами нет. Найдено, не сделано.
-- **Пирс не твёрдый**: судно проходит сквозь него. Найдено, не сделано.
-- **Свои задания для судов** (рейсы между причалами, буксировка, спасение на море) не сделаны: суда пока только торгуют и возят грузы водных заданий. Найдено, не сделано.
-- **Улучшения для судов** (мотор, трюм) идут по общей схеме самолётов и руками не проверены. Не проверено.
-- **Баржа у мелкой отмели**: осадка больше метра, а вода на отмели по колено — на отмель баржей нельзя, только к пирсу. Подсказки об этом в игре нет. Найдено, не сделано.
+- **The ship models are crude**: the motorboat from behind is a black box with red sides. A bow wave, a wake behind the stern and spray are needed. Found, not done.
+- **The town on water is one street of houses along the pier** (the same stilt style as in Lagoon). No squares, boats by the houses, or walkways between the houses. Found, not done.
+- **The pier is not solid**: a ship passes through it. Found, not done.
+- **Own missions for ships** (trips between piers, towing, rescue at sea) are not made: for now ships only trade and carry the cargo of water missions. Found, not done.
+- **Ship upgrades** (engine, hold) follow the common scheme of the planes and were not checked by hand. Not verified.
+- **The Barge at a shallow shoal**: the draught is more than a metre, and the water on the shoal is knee-deep — you cannot take the Barge onto the shoal, only to the pier. There is no hint about this in the game. Found, not done.
 
-## После рыбалки и акул (23.11)
+## After fishing and sharks (23 Nov)
 
-- **Рыбалка приносит мало**: четыре заброса дали 3 кг сардины и скумбрии — это 3–5 монет. Деньги дают только тунец и трофеи. Баланс не проигран. Найдено, не сделано.
-- **Рыбалка — одна кнопка.** Нет борьбы с крупной рыбой, наживок, снастей в магазине, сетей для баржи. Найдено, не сделано.
-- **Акула видна плохо** издалека (тёмная на тёмной воде); добавил белый бурун у плавника, но в движении глазами не смотрел. Не проверено.
-- **От акулы нельзя отстреляться**, под водой («Наутилус») акул нет вовсе. Найдено, не сделано.
-- **Клавиша E — одновременно педаль вправо, сброс груза и удочка.** На воде стоя это не мешает, но развести клавиши стоит (свободных букв не осталось). Найдено, не сделано.
-- **Рыбы под лодкой не видно**, чайки над косяком не кружат: где клюёт лучше, игрок узнаёт только из текста. Найдено, не сделано.
-- **Слой «действующих лиц» и торговцы-жители (шаги A–B цепочки «Жизнь мира») не начаты**: акулы и пираты пока живут в своих модулях. Найдено, не сделано.
+- **Fishing brings little**: four casts gave 3 kg of sardine and mackerel — that is 3–5 coins. Only tuna and trophies give money. The balance was not played. Found, not done.
+- **Fishing is one button.** No fight with a big fish, no baits, no tackle in the shop, no nets for the Barge. Found, not done.
+- **The shark is hard to see** from afar (dark on dark water); I added a white wash at the fin, but I did not look at it in motion. Not verified.
+- **You cannot shoot back at the shark**, and underwater (the Nautilus) there are no sharks at all. Found, not done.
+- **The E key is at the same time right pedal, cargo drop and fishing rod.** On water while standing it does not get in the way, but the keys should be separated (no free letters are left). Found, not done.
+- **You cannot see the fish under the boat**, gulls do not circle over a shoal: the player learns where it bites better only from text. Found, not done.
+- **The "actors" layer and the resident traders (steps A–B of the "Life of the world" chain) are not started**: sharks and pirates still live in their own modules. Found, not done.
 
-## После зелени, живности и огня (23.11)
+## After greenery, wildlife and fire (23 Nov)
 
-- **Кадр подорожал**: три замера дали 8,4, 13,7 и 11,8 мс видеокарты. Главная цена — 13 тысяч деревьев по 30 треугольников. Следующий шаг скорости — дальние деревья плашками. На ноутбуке Росса не измерено.
-- **Отвесные стены по-прежнему голые**: мох только пятнами. Деревьев, растущих на стене, и кустов-моделей нет. Найдено, не сделано.
-- **Олени и коровы — фигурки из коробок**, не шагают ногами, скользят. Убегают все разом по прямой. Найдено, не сделано.
-- **Люди есть только на фермах** (по трое). В посёлках по улицам по-прежнему ездят только машины. Найдено, не сделано.
-- **Тюки сена — кубики**, трактор не оставляет следа, поле не меняется. Найдено, не сделано.
-- **Обломки самолёта не разрушаются**: самолёт целый стоит в огне. Найдено, не сделано.
-- **«Звук, который закладывает уши»**: убавил ветер и обдув винта, но не уверен, что Росс имел в виду именно их. Если гул остался — нужен его ответ, в какой момент он слышен. Не проверено.
-- **Ферма у Домашнего стоит вплотную к зданиям аэродрома.** Найдено, не сделано.
+- **The frame got more expensive**: three measurements gave 8.4, 13.7 and 11.8 ms of GPU. The main cost is 13 thousand trees of 30 triangles each. The next speed step is distant trees as billboards. Not measured on Ross's laptop.
+- **Sheer walls are still bare**: moss only in patches. There are no trees growing on a wall and no bush models. Found, not done.
+- **The deer and cows are figures made of boxes**, they do not walk on legs, they slide. They all run away at once in a straight line. Found, not done.
+- **There are people only on the farms** (three each). In the towns only cars still drive along the streets. Found, not done.
+- **The hay bales are cubes**, the tractor leaves no trace, the field does not change. Found, not done.
+- **The plane wreckage does not break up**: a whole plane stands in the fire. Found, not done.
+- **"The sound that makes your ears ring"**: I turned down the wind and the propeller wash, but I am not sure Ross meant exactly them. If the hum remains, I need his answer on the moment when it is heard. Not verified.
+- **The farm at Home stands right next to the airfield buildings.** Found, not done.
 
-## После густого леса (23.11)
+## After the dense forest (23 Nov)
 
-- **Время запуска надо перемерить на свободной машине.** До леса было 1,1 с; во время работы над лесом замеры шли при занятом процессоре и давали 1,8–9,9 с. Что из этого моё, не знаю. Не измерено.
-- **Худший 1% кадров в полётном тесте упал до 27 кадров в секунду** (раньше было 59). Возможные причины: чужая нагрузка на машину или подгрузка клетки леса при первом показе. Не разбирался. Не проверено.
-- **Переключение клетки леса с картинок на объёмные деревья** происходит разом для всей клетки на 650 м. В движении глазами не смотрел: может быть заметен скачок. Не проверено.
-- **Плоские деревья сверху** (если смотреть прямо вниз с большой высоты) превращаются в крестики. Найдено, не сделано.
-- **Лес одной породы**: одна ёлка разного размера и оттенка острова. Лиственных, пальм на атолле, кустов нет. Найдено, не сделано.
-- **Вызовов отрисовки стало 264** (было около 175): на каждую клетку леса два объекта. Найдено, не сделано.
+- **The startup time needs to be measured again on a free machine.** Before the forest it was 1.1 s; while I worked on the forest the measurements ran with a busy processor and gave 1.8–9.9 s. How much of that is mine, I do not know. Not measured.
+- **The worst 1% of frames in the flight test fell to 27 frames per second** (before it was 59). Possible causes: other load on the machine or loading a forest cell on first show. I did not look into it. Not verified.
+- **Switching a forest cell from pictures to volumetric trees** happens at once for the whole 650 m cell. I did not look at it in motion: a jump may be noticeable. Not verified.
+- **Flat trees from above** (when you look straight down from a great height) turn into little crosses. Found, not done.
+- **A forest of one species**: one fir of different size and shade per island. No broadleaf trees, no palms on the atoll, no bushes. Found, not done.
+- **Draw calls went up to 264** (before about 175): two objects per forest cell. Found, not done.
 
-## После воды у берега (23.11)
+## After water near the shore (23 Nov)
 
-- **Карта глубин грубая** — одна точка на 20 м на весь мир, поэтому граница бирюзы и линии прибоя размыты, а у крутого берега полоса мелководья узкая. Отдельная подробная карта на остров дала бы чёткий прибой. Найдено, не сделано.
-- **У Домашнего острова мелководье узкое**: дно быстро уходит на глубину, бирюзовая полоса тонкая. Широкие отмели и лагуны у пляжей — это правка рельефа. Найдено, не сделано.
-- **Нет отражения гор и облаков в воде**, только цвет неба. Найдено, не сделано.
-- **Нет пены на гребнях в открытом море и следа за лодкой.** Найдено, не сделано.
-- **Полётный тест после воды прошёл** со второй попытки: в первую сервер разработки не успел отдать страницу за 30 с (машина была загружена на 84% чужими программами). В прошедшем прогоне: игра готова через 1,9 с, в среднем 59,7 кадра в секунду, худший 1% — 39. На свободной машине не перемерено.
-- **Сервер разработки отдаёт страницу за 4 с** при занятой машине: два прогона снимков упали по времени ожидания. Не моя правка, но мешает замерам. Не проверено.
+- **The depth map is coarse** — one point per 20 m for the whole world, so the border of the turquoise and the surf lines are blurred, and at a steep shore the shallow strip is narrow. A separate detailed map per island would give a sharp surf. Found, not done.
+- **At Home island the shallows are narrow**: the bottom drops quickly to depth, the turquoise strip is thin. Wide shoals and lagoons by the beaches are a terrain edit. Found, not done.
+- **There is no reflection of mountains and clouds in the water**, only the colour of the sky. Found, not done.
+- **There is no foam on the crests in the open sea and no wake behind the boat.** Found, not done.
+- **The flight test after the water passed** on the second try: on the first the development server did not manage to serve the page in 30 s (the machine was 84% loaded by other programs). In the passing run: the game ready in 1.9 s, 59.7 frames per second on average, worst 1% — 39. Not measured again on a free machine.
+- **The development server serves the page in 4 s** on a busy machine: two screenshot runs failed on the wait timeout. Not my change, but it gets in the way of measurements. Not verified.
 
-## После вечернего света (23.11)
+## After the evening light (23 Nov)
 
-- **Вечером морские скалы Восточного хребта в тени** (солнце на юго-западе): водопад в море виден силуэтом против заката. Утром они освещены. Смены времени суток в самой игре нет — только кнопками в панели разработчика. Найдено, не сделано.
-- **Облака вечером местами пересвечены** (белые пятна со свечением). Найдено, не сделано.
-- **Трава в тени вечером тёмно-оливковая**, дома и самолёт — заметно теплее, чем днём. Нравится ли Россу такая насыщенность — не знаю. Не проверено.
-- **Ночи нет**: ниже 9° над горизонтом свет просто тускнеет. Огней в окнах, луны, звёзд у земли нет. Найдено, не сделано.
-- **Полётный тест при вечернем свете прошёл**, но на перегруженной машине: 20 кадров в секунду в среднем, худший 1% — 4,6, кадр видеокарты 22 мс, игра готова через 2,9 с. Это цифры машины под нагрузкой 90%, а не игры: см. следующий пункт. На свободной машине не перемерено.
-- **Почему машина тормозила 23.11**: не Docker (там работали только семь контейнеров Woodoo), а служба распознавания речи в Chrome Росса (`SpeechRecognitionService`, около половины всех ядер процессора с утра) и `explorer.exe` (около 28%). Я их не трогал. Все замеры скорости за вечер 23.11 сняты под этой нагрузкой и занижены.
+- **In the evening the sea cliffs of the Eastern Ridge are in shadow** (the sun is in the south-west): the waterfall is seen as a silhouette against the sunset. In the morning they are lit. The game itself has no time-of-day change — only the buttons in the developer panel. Found, not done.
+- **In the evening the clouds are overexposed in places** (white spots with glow). Found, not done.
+- **The grass in shadow in the evening is dark olive**, the houses and the plane are noticeably warmer than in daytime. Whether Ross likes this saturation — I do not know. Not verified.
+- **There is no night**: below 9° above the horizon the light just fades. No lights in windows, no moon, no stars near the ground. Found, not done.
+- **The flight test in the evening light passed**, but on an overloaded machine: 20 frames per second on average, worst 1% — 4.6, GPU frame 22 ms, game ready in 2.9 s. These are numbers of a machine under 90% load, not of the game: see the next item. Not measured again on a free machine.
+- **Why the machine was slow on 23 Nov**: not Docker (only the seven Woodoo containers were running), but the speech recognition service in Ross's Chrome (`SpeechRecognitionService`, about half of all processor cores since the morning) and `explorer.exe` (about 28%). I did not touch them. All speed measurements of the evening of 23 Nov were taken under this load and are understated.
 
-## После текстур домов (23.11)
+## After the house textures (23 Nov)
 
-- **Цена текстур домов для видеокарты не измерена**: во время работы машина была занята на 90–95% чужими программами. Перемерить на свободной машине (со старым материалом и с новым).
-- **Черепица крупнее настоящей** (ряд 0,7 м), чтобы читалась с воздуха. Вблизи с земли это заметно. Найдено, не сделано.
-- **Соломенные крыши свайной деревни и снег на северных крышах** — та же штукатурка, своей картинки соломы и снега нет. Найдено, не сделано.
-- **У стен нет затемнения у земли и под свесом крыши**, дома всё ещё «стоят на траве» без тени. Это шаг 7 цепочки «Картинка» (тени предметов).
-- **Свет в окнах не освещает землю вокруг** и не зависит от времени плавно для каждого дома: все окна загораются разом, когда солнце опускается ниже 30°. Найдено, не сделано.
-- **Постройки аэродромов (ангар, вышка) и карьеров остались с гладкой краской**: они рисуются другим кодом. Найдено, не сделано.
-- **Дороги и песок без своей фактуры.** Найдено, не сделано.
+- **The GPU cost of the house textures is not measured**: during the work the machine was 90–95% busy with other programs. Measure again on a free machine (with the old material and with the new one).
+- **The roof tiles are larger than real ones** (a row of 0.7 m) so that they read from the air. Close up from the ground this is noticeable. Found, not done.
+- **The thatched roofs of the stilt village and the snow on the northern roofs** — the same plaster, there is no picture of its own for thatch and snow. Found, not done.
+- **The walls have no darkening at the ground and under the roof overhang**, the houses still "stand on the grass" without a shadow. This is step 7 of the "Picture" chain (shadows of objects).
+- **The light in the windows does not light the ground around** and does not depend smoothly on time for each house: all the windows light up at once when the sun drops below 30°. Found, not done.
+- **The airfield buildings (hangar, tower) and the quarries stayed with smooth paint**: they are drawn by other code. Found, not done.
+- **Roads and sand have no texture of their own.** Found, not done.
 
-## После соседей-торговцев (23.11)
+## After the neighbour traders (23 Nov)
 
-- **Торговец на стоянке не виден**: самолёт появляется на аэродроме в момент вылета и исчезает после посадки, лодка — у причала. Стоянок у полос и мест у причалов для них нет. Найдено, не сделано.
-- **Самолёт торговца взлетает по прямой к цели**, а не по полосе, и садится так же. У аэродромов рядом с горами набор крутой — до 31° (на экране нос задран не больше чем на 17°). Найдено, не сделано.
-- **Лодки обходят острова с большим запасом** (круг радиусом 45% размера острова) и идут далеко от берега. Найдено, не сделано.
-- **С торговцами нельзя взаимодействовать**: их не грабят пираты, в них нельзя врезаться, им нельзя продать товар напрямую. Найдено, не сделано.
-- **Наёмных водителей в карьерах нет** (вторая половина шага B): у экономики один грузовик на всех, его надо привязать к счёту.
-- **Кошельки торговцев только растут**: расходов на топливо и ремонт нет, тратить монеты им не на что. Игроку это не мешает. Найдено, не сделано.
-- **Подписи торговцев на карте налезают на названия посёлков**, когда торговец рядом с островом. Найдено, не сделано.
-- **Баланс не проигран**: цифра «игроку остаётся 79% прибыли» — из прогона правил без экрана, а не из игры человеком.
-- **Старые сохранения** (до торговцев) загружаются: торговцы начинают с начала. Проверено тестом правил, в браузере не проверено.
-- **Цена торговцев и текстур домов для видеокарты по отдельности не измерена.** Вместе с ними кадр видеокарты 7,9 мс и 60 кадров в секунду на свободной машине (см. журнал), так что запас есть. Сравнение «с ними и без них» не делалось.
-- **Замеры за день и вечер 23.11 до 21:35** (запуск, кадры, цена свечения, воды, леса) сняты на процессоре, зажатом до 11–14% из-за зарядки, и недействительны. Перемерен только общий полётный тест.
+- **A trader at its stop is not visible**: the plane appears at the airfield at the moment of departure and disappears after landing, the boat is at the pier. There are no parking places by the runways and no berths at the piers for them. Found, not done.
+- **A trader's plane takes off in a straight line to the target**, not along the runway, and lands the same way. At airfields near mountains the climb is steep — up to 31° (on the screen the nose is raised no more than 17°). Found, not done.
+- **The boats go around the islands with a big margin** (a circle with a radius of 45% of the island's size) and go far from the shore. Found, not done.
+- **You cannot interact with the traders**: pirates do not rob them, you cannot collide with them, you cannot sell them goods directly. Found, not done.
+- **There are no hired drivers in the quarries** (the second half of step B): the economy has one truck for everyone, it has to be tied to an account.
+- **The traders' wallets only grow**: there are no costs for fuel and repair, they have nothing to spend coins on. It does not bother the player. Found, not done.
+- **The traders' labels on the map overlap the town names** when a trader is near an island. Found, not done.
+- **The balance was not played**: the figure "the player keeps 79% of the profit" comes from a headless run of the rules, not from a human playing the game.
+- **Old saves** (before the traders) load: the traders start from the beginning. Checked by a rules test, not checked in the browser. 
+- **The cost of the traders and the house textures for the GPU was not measured separately.** Together with them the GPU frame is 7.9 ms and 60 frames per second on a free machine (see the log), so there is headroom. A "with them and without them" comparison was not made.
+- **Measurements for the day and evening of 23 Nov up to 21:35** (startup, frames, the cost of glow, water, forest) were taken on a processor clamped to 11–14% because of charging, and are invalid. Only the overall flight test was measured again.
 
-## После наёмных водителей (02.12)
+## After the hired drivers (2 Dec)
 
-- **Чужой грузовик беззвучен** и без водителя в кабине; пыли из-под отвала нет. Найдено, не сделано.
-- **Соседи-торговцы не покупают руду со склада игрока**: вывозит её только он сам. Найдено, не сделано.
-- **Плата водителю берётся до продажи руды**: у новичка с пустым кошельком водитель встанет после первой ходки («нечем заплатить»). Игра об этом пишет, но баланс человеком не проигран.
-- **Игрок, сев в грузовик нанятого карьера, может высыпать руду, которую накопал водитель, бесплатно.** Мелочь, не закрывал. Найдено, не сделано.
+- **Another truck is silent** and has no driver in the cab; there is no dust from under the blade. Found, not done.
+- **The neighbour traders do not buy ore from the player's depot**: only the player himself flies it out. Found, not done.
+- **The driver's pay is taken before the ore is sold**: for a beginner with an empty wallet the driver will stop after the first trip ("cannot pay"). The game writes about this, but the balance was not played by a human.
+- **The player, by getting into the truck of a hired quarry, can dump the ore the driver dug, for free.** A small thing, I did not close it. Found, not done.
 
-## После находок (02.12)
+## After the finds (2 Dec)
 
-- **Находки не твёрдые**: сквозь маяк и воздушный шар можно пролететь. Найдено, не сделано.
-- **Снеговик и хижина отшельника стоят на склоне** и вечером в тени выглядят тёмными. Найдено, не сделано.
-- **Кит виден слабо**: над водой только спина и фонтан раз в 24 секунды. Найдено, не сделано.
-- **Строка «рядом что-то необычное» горит уже на домашней полосе** (воздушный шар летает над островом). Мешает ли она — скажет Росс; дальность правится рычагом. Не проверено.
-- **Награды за находки поставлены на глаз** (40–500 монет, за все вместе с премиями около 9 тысяч). Баланс не проигран.
-- **Ночных и погодных явлений нет**: в игре нет ночи. Призрак у маяка, светящиеся кольца на море, падающая звезда из разведки ждут её. Найдено, не сделано.
-- **Лестницы наград, меняющих мир** (за 5, 10, 15 находок что-то появляется в мире) нет. Найдено, не сделано.
+- **The finds are not solid**: you can fly through the lighthouse and the balloon. Found, not done.
+- **The snowman and the hermit's hut stand on a slope** and in the evening in shadow look dark. Found, not done.
+- **The whale is hard to see**: above the water only the back and a spout once every 24 seconds. Found, not done.
+- **The line "something unusual nearby" is already lit on the home runway** (the balloon flies over the island). Whether it gets in the way, Ross will say; the range is set by a lever. Not verified.
+- **The rewards for the finds are set by eye** (40–500 coins, about 9 thousand for all of them together with the bonuses). The balance was not played. Found, not done.
+- **There are no night and weather phenomena**: the game had no night. The ghost at the lighthouse, the glowing rings on the sea, the falling star from the research wait for it. Found, not done.
+- **There are no ladders of rewards that change the world** (at 5, 10, 15 finds something appears in the world). Found, not done.
 
-## После кубических миров (02.12)
+## After the cubic worlds (2 Dec)
 
-- **Человек в кубические миры не играл.** Бот проходит все три, но удобство управления, чувствительность мыши и честность медалей (золото — 1,5 времени бота) проверит только Росс. Не проверено.
-- **Захват мыши в браузере без окна не проверялся** (там проверены клавиши). Не проверено.
-- **Звука шагов и прыжка нет**, только удар при приземлении и перезвон на площадках. Найдено, не сделано.
-- **Уровни прямые**: полоса идёт в одну сторону с небольшими сдвигами вбок, без развилок, движущихся платформ и врагов. Найдено, не сделано.
-- **Войти можно только через меню**, пешком к воротам не подойти: в большом мире пешей ходьбы нет. Найдено, не сделано.
-- **Вдали «лава» рябит** (текстура без сглаживания — так задумано для кубического вида, но на горизонте заметно). Найдено, не сделано.
-- **С геймпада кубический мир не управляется.** Найдено, не сделано.
+- **No human has played the cubic worlds.** The bot passes all three, but the comfort of the controls, the mouse sensitivity and the fairness of the medals (gold is 1.5 times the bot's time) only Ross can check. Not verified.
+- **Mouse capture in a browser without a window was not checked** (the keys were checked there). Not verified.
+- **There is no sound of steps and jumping**, only a thud on landing and a chime on the platforms. Found, not done.
+- **The levels are straight**: the strip goes one way with small shifts sideways, with no forks, moving platforms or enemies. Found, not done.
+- **You can enter only through the menu**, you cannot walk to the gate: there is no walking on foot in the big world. Found, not done.
+- **In the distance the "lava" shimmers** (a texture without smoothing — this is intended for the cubic look, but it is noticeable on the horizon). Found, not done.
+- **A cubic world cannot be controlled with a gamepad.** Found, not done.
 
-## После ночи и круга суток (02.12)
+## After night and the day cycle (2 Dec)
 
-- **Круг суток включён по умолчанию** (24 минуты, начинается с вечера, который выбрал Росс). Нравится ли ему, что вечер теперь не вечен, — не знаю; выключается рычагом «Сутки идут сами» в F2 → «Погода» (0). Не проверено.
-- **У самолёта нет огней**: ни навигационных, ни посадочной фары. Ночью он виден только в свете луны. Найдено, не сделано.
-- **Ночью над морем почти ничего не видно** — так и задумано, но посадка на воду ночью вслепую. Найдено, не сделано.
-- **В кабине ночью капот ярче земли** (краска самолёта освещена сильнее рельефа). Найдено, не сделано.
-- **Тени в середине смены времени суток ложатся разом** (при переходе день → вечер это заметно как одно смещение теней). Найдено, не сделано.
-- **Северное сияние рисуется поверх облаков не всегда** (порядок прозрачных слоёв), фейерверк не освещает землю. Найдено, не сделано.
-- **Однажды в браузере без окна в консоли было «WebGL: delete: object does not belong to this context»** во время ночного сценария; при повторе не воспроизвелось. Не разбирался. Не проверено.
-- **Цена ночи, огней и фейерверка для видеокарты не измерена.**
+- **The day cycle is on by default** (24 minutes, it starts from the evening that Ross chose). Whether he likes that the evening is no longer eternal — I do not know; it is switched off with the lever "Day runs by itself" («Сутки идут сами») in F2 → "Weather" («Погода») (0). Not verified.
+- **The plane has no lights**: neither navigation lights nor a landing light. At night it is visible only in the moonlight. Found, not done.
+- **At night over the sea almost nothing is visible** — this is intended, but landing on water at night is blind. Found, not done.
+- **In the cockpit at night the hood is brighter than the ground** (the plane's paint is lit more strongly than the terrain). Found, not done.
+- **In the middle of a time-of-day change the shadows fall at once** (in the day → evening transition this is noticeable as a single shift of the shadows). Found, not done.
+- **The aurora is not always drawn over the clouds** (the order of transparent layers), the fireworks do not light the ground. Found, not done.
+- **Once in a browser without a window the console showed "WebGL: delete: object does not belong to this context"** during the night scenario; it did not reproduce on repeat. I did not look into it. Not verified.
+- **The GPU cost of night, lights and fireworks is not measured.**
 
-## После подсказок новичку и ограничителя крена (02.12)
+## After the beginner hints and the roll limiter (2 Dec)
 
-- **Подсказки «Первый полёт» человек не проходил.** Сценарий по клавишам проходит все семь шагов; понятны ли слова и не мешает ли плашка — скажет Росс. Не проверено.
-- **Подсказок для вертолёта, ракеты, лодок и посадки нет**: цепочка только про взлёт самолёта с полосы. Найдено, не сделано.
-- **Ограничитель крена меняет привычное управление на «Аркаде» и «Лёгком»**: бочку и петлю через крыло там больше не сделать (на «Реалистичном» можно). Если Россу это мешает — рычаг «Ограничитель крена» в F2 → «Реализм». Не проверено человеком.
-- **С ограничителем учебный самолёт в зажатом развороте всё же теряет около 110 м за 25 секунд** (остальные 13–40 м). Найдено, не сделано.
-- **Скорость на свободной машине после этого дня не перемерена** (см. журнал: сравнение со старой сборкой в одинаковых условиях разницы не показало).
-- **Свежая копия на Linux (Node 22) после работы 02.12 не проверена**: Docker на машине был выключен, сам я его не запускал. Перед отправкой на GitHub стоит повторить проверку (как для `public-v1`). Не проверено.
+- **No human has gone through the "First flight" hints.** The key-press scenario passes all seven steps; whether the words are clear and whether the plate gets in the way, Ross will say. Not verified.
+- **There are no hints for the helicopter, the rocket, the boats and landing**: the chain is only about taking off in a plane from a runway. Found, not done.
+- **The roll limiter changes the familiar control on "Arcade" («Аркада») and "Easy" («Лёгкий»)**: a barrel roll and a loop over the wing can no longer be done there (on "Realistic" («Реалистичный») they can). If this bothers Ross — the lever "Roll limiter" («Ограничитель крена») in F2 → "Realism" («Реализм»). Not verified by a human.
+- **With the limiter the training plane in a held turn still loses about 110 m in 25 seconds** (the others 13–40 m). Found, not done.
+- **The speed on a free machine was not measured again after this day** (see the log: a comparison with the old build in identical conditions showed no difference).
+- **A fresh copy on Linux (Node 22) was not checked after the work of 2 Dec**: Docker on the machine was off, I did not start it myself. Before sending to GitHub the check should be repeated (as for `public-v1`). Not verified.

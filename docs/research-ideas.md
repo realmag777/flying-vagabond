@@ -1,74 +1,74 @@
-# Что подсмотреть у других игр: секреты, находки, «игры в игре», живые мелочи
+# What to borrow from other games: secrets, finds, "games within the game", living details
 
-Разведка 02.12.2026 по обсуждениям и вики игр похожего профиля (полёт, море, исследование маленького мира). Росс попросил: когда кончатся свои идеи, посмотреть, какие интересные штуки делают другие — пасхалки, секретики, мини-игры. Ниже — что нашлось, со ссылками, и что из этого уже сделано у нас.
+Research of 02.12.2026 from discussions and wikis of games with a similar profile (flight, sea, exploring a small world). Ross asked: when we run out of our own ideas, look at what interesting things other games do: easter eggs, secrets, mini-games. Below is what was found, with links, and what of it is already done in our game.
 
-Оговорка о надёжности: вики на fandom.com и один разбор про Roblox не открылись целиком, цифры оттуда — из кратких выдержек поиска. Что проверить не удалось, перечислено в конце.
+A note on reliability: the wikis on fandom.com and one write-up about Roblox did not open in full, and the numbers from them are from short search excerpts. What could not be checked is listed at the end.
 
-## 1. Секреты и пасхалки
+## 1. Secrets and easter eggs
 
-| Идея | Откуда | Как работает и почему нравится | Сложность у нас |
+| Idea | From | How it works and why people like it | Difficulty for us |
 |---|---|---|---|
-| Табличка «здесь ничего нет» | GTA San Andreas [9] | На верхушке моста, куда добраться только по воздуху, висит табличка «Пасхалок здесь нет, уходи». Награждает само желание сесть туда, куда незачем. | легко — **сделано** (табличка на Короне) |
-| Достопримечательность меняется от выстрела | Pilotwings 64 [7] | Каменное лицо превращается в другое, если попасть ракетой. Ответ на «а что будет, если выстрелить». | легко |
-| Запуск ракеты при подлёте | Pilotwings 64 [7] | Челнок на космодроме стартует, когда подлетаешь близко. | легко |
-| Спрятанная звезда меняет аппарат | Pilotwings 64 [7] | На каждом острове одна звезда (под аркой, в бухте): пилот превращается в человека-птицу. | средне |
-| Игра в кабине | Microsoft Flight Simulator [8] | Один неприметный тумблер превращает экран в кабине в играбельный старый авиасимулятор. | средне |
-| Остров, который глушит мотор | Just Cause 2 [10] | Над островом в углу карты самолёт ломается; на берегу — люк из сериала «Остаться в живых». | легко–средне |
-| Одинокие странности в глуши | Just Cause 2 [10] | Говорящий снеговик, выброшенный кит с добычей, одинокий воздушный шар. | легко — **сделано** (снеговик, кит, шар) |
-| Явления по времени и погоде | GTA V [9] | Призрак на горе только с 23 до полуночи; НЛО только в 3 ночи в грозу; затонувшая тарелка; люк, стучащий морзянкой. | легко (нужна ночь) |
-| Корабль-призрак по фазам луны | Zelda: Wind Waker [11] | Карта показывает, у какого острова он появится в какую фазу. | средне — частично **сделано** (корабль без команды ходит по кругу) |
-| Светящиеся кольца на море ночью | Wind Waker [11] | Кольцо света отмечает затонувший сундук; некоторые видны только ночью. Отлично видно с самолёта. | легко (нужна ночь) |
-| Бутылка с запиской и карта-загадка | Sea of Thieves [12] | Блестящая бутылка даёт случайное поручение: крестик на карте, загадка в стихах. | легко — **сделано** (три бутылки ведут к трём другим находкам) |
-| Очень редкая разновидность существа | Sea of Thieves [12] | Белый мегалодон с ничтожным шансом появления и своей музыкой стал легендой. | легко |
-| Клад на конце тени маяка | A Short Hike [1] | Карта «В её тени»: копай там, где кончается тень. | легко |
-| Вещи на труднодоступных уступах | A Short Hike [1][4] | Перо просто лежит там, куда трудно долететь. Автор: «нормально, если часть секретов игрок не увидит». | легко — **сделано** (кристалл под летающим островом, вершины) |
-| Тайные полосы с деталями самолёта | Sky Odyssey [21] | Четыре части секретного самолёта лежат на запасных полосах. | легко |
-| Послания от других игроков | Subnautica [17] | Капсулы времени с запиской и вещами, оставленные другими игроками. | трудно (нужен сервер) |
-| Журнал слухов | Outer Wilds [18] | Бортовой компьютер связывает подсказки по смыслу и показывает «ещё не найдено». Добавили, потому что игроки терялись. | средне — **сделано** просто: вкладка «Находки» с подсказкой к каждой ненайденной |
+| A "nothing here" sign | GTA San Andreas [9] | On top of a bridge that can be reached only by air hangs a sign "No easter eggs here, go away". It rewards the very wish to land where there is no reason to. | easy: **done** (a sign on the Crown) |
+| A landmark changes when shot | Pilotwings 64 [7] | A stone face turns into another one if you hit it with a rocket. An answer to "what happens if I shoot". | easy |
+| A rocket launch when you fly near | Pilotwings 64 [7] | A shuttle at the spaceport lifts off when you fly close. | easy |
+| A hidden star changes the vehicle | Pilotwings 64 [7] | One star on each island (under an arch, in a bay): the pilot turns into a bird-man. | medium |
+| A game in the cockpit | Microsoft Flight Simulator [8] | One inconspicuous switch turns the cockpit screen into a playable old flight simulator. | medium |
+| An island that kills the engine | Just Cause 2 [10] | Over an island in the corner of the map the aircraft breaks down; on the shore is a hatch from the TV series "Lost". | easy to medium |
+| Lonely oddities in the wilderness | Just Cause 2 [10] | A talking snowman, a beached whale with loot, a lonely balloon. | easy: **done** (snowman, whale, balloon) |
+| Events by time and weather | GTA V [9] | A ghost on the mountain only from 23:00 to midnight; a UFO only at 3 a.m. in a thunderstorm; a sunken saucer; a hatch knocking in Morse code. | easy (needs night) |
+| A ghost ship by moon phase | Zelda: Wind Waker [11] | The map shows near which island it appears in which phase. | medium: partly **done** (a ship without a crew sails in a circle) |
+| Glowing rings on the sea at night | Wind Waker [11] | A ring of light marks a sunken chest; some are visible only at night. Very visible from an aircraft. | easy (needs night) |
+| A message in a bottle and a riddle map | Sea of Thieves [12] | A shiny bottle gives a random errand: a cross on the map, a riddle in verse. | easy: **done** (three bottles lead to three other finds) |
+| A very rare variety of a creature | Sea of Thieves [12] | The white megalodon, with a tiny chance of appearing and its own music, became a legend. | easy |
+| Treasure at the end of a lighthouse shadow | A Short Hike [1] | The map "In her shadow": dig where the shadow ends. | easy |
+| Items on hard-to-reach ledges | A Short Hike [1][4] | A feather simply lies where it is hard to fly. The author: "it is fine if the player does not see some of the secrets". | easy: **done** (a crystal under a floating island, peaks) |
+| Secret runways with aircraft parts | Sky Odyssey [21] | Four parts of a secret aircraft lie on spare runways. | easy |
+| Messages from other players | Subnautica [17] | Time capsules with a note and items, left by other players. | hard (needs a server) |
+| A rumour log | Outer Wilds [18] | The ship computer links clues by meaning and shows "not yet found". It was added because players got lost. | medium: **done** simply: the Finds tab («Находки») with a hint for each unfound item |
 
-## 2. Коллекции и что за них дают
+## 2. Collections and what they give
 
-- **Точки с информацией и лестница наград, меняющих мир** (Wii Sports Resort [5], Pilotwings Resort [6]). 80 точек; пороги открывают воздушные шары, вечерний и ночной полёт, ночные огни, кита-акулу, дом на острове. Награда меняет мир, а не цифру. У нас: лестницы пока нет, есть премии за наборы и за всё целиком.
-- **Коллекция, которая улучшает движение** (A Short Hike [1]): золотые перья — это выносливость.
-- **Фотоальбом** (Alba [14], Wind Waker [11]): снял животное — оно в каталоге.
-- **Места отдыха** (Lonely Mountains [15]): тихие точки, сел — камера отъезжает, штамп в журнале.
-- **Журнал рыб** (A Short Hike [1]). У нас рыба уже считается по видам.
-- **Предостережение**: Sable [13] ругали за «собери 165 яиц». Счёт держать маленьким.
+- **Information points and a ladder of rewards that change the world** (Wii Sports Resort [5], Pilotwings Resort [6]). 80 points; the thresholds unlock balloons, evening and night flight, night lights, a whale shark, a house on the island. The reward changes the world, not a number. For us: there is no ladder yet, there are bonuses for sets and for everything together.
+- **A collection that improves movement** (A Short Hike [1]): golden feathers are stamina.
+- **A photo album** (Alba [14], Wind Waker [11]): photograph an animal and it is in the catalogue.
+- **Rest places** (Lonely Mountains [15]): quiet points, sit down and the camera pulls back, a stamp in the log.
+- **A fish log** (A Short Hike [1]). For us fish are already counted by species.
+- **A warning**: Sable [13] was criticised for "collect 165 eggs". Keep the count small.
 
-## 3. Игры в игре
+## 3. Games within the game
 
-- **Минутные поединки** (It Takes Two [24]): 25 спрятанных мини-игр по минуте, без всякой награды — и их любят.
-- **Гонка и «волейбол» на пляже** (A Short Hike [1]).
-- **Игровые автоматы** (Yakuza, Stardew Valley [28]): хвалят, когда полный круг игры короче десяти минут и приз идёт в основную экономику.
-- **Башня-полоса препятствий** (Roblox Tower of Hell [25]): 8 случайных секций, 8 минут, без точек сохранения — работает только потому, что забег короткий.
+- **One-minute duels** (It Takes Two [24]): 25 hidden mini-games of a minute each, with no reward at all, and people love them.
+- **A race and "volleyball" on the beach** (A Short Hike [1]).
+- **Arcade machines** (Yakuza, Stardew Valley [28]): praised when the full loop of the game is shorter than ten minutes and the prize goes into the main economy.
+- **A tower obstacle course** (Roblox Tower of Hell [25]): 8 random sections, 8 minutes, no save points; it works only because the run is short.
 
-Что делает полосу препятствий на 3–5 минут удачной [25][26][27]:
+What makes a 3–5 minute obstacle course good [25][26][27]:
 
-- 8–12 коротких секций; 30 хороших лучше 200 однообразных;
-- первые секции почти нельзя провалить, сложность растёт плавно, между трудными — передышка;
-- новый вид препятствия вводится по одному, потом они сочетаются (движущиеся плиты, исчезающие блоки, «пол — лава»);
-- точки сохранения щедро в начале, реже к концу, и чтобы их было видно;
-- путь должен читаться с первого взгляда;
-- финиш — событие: фейерверк, время, рекорд.
+- 8–12 short sections; 30 good ones are better than 200 monotonous ones;
+- the first sections can hardly be failed, difficulty grows smoothly, there is a breather between hard ones;
+- a new kind of obstacle is introduced one at a time, then they are combined (moving slabs, vanishing blocks, "the floor is lava");
+- save points are generous at the start, rarer toward the end, and visible;
+- the path must read at a glance;
+- the finish is an event: fireworks, the time, a record.
 
-## 4. Живые мелочи
+## 4. Living details
 
-Кит-акула и ночные огни как награда [5]; стаи китов [20]; фейерверки [12]; падающая звезда, которую можно подобрать, с лучом на месте падения [22]; окна, гаснущие по одному ночью, северное сияние [8]; мелкие правила «само собой» — голуби садятся, только если сошлись условия (Townscaper [19]); ярмарка с колесом обозрения [7].
+A whale shark and night lights as a reward [5]; pods of whales [20]; fireworks [12]; a falling star that can be picked up, with a beam at the place of the fall [22]; windows going out one by one at night, the northern lights [8]; small "of course" rules: pigeons land only when conditions come together (Townscaper [19]); a fair with a Ferris wheel [7].
 
-## Что взято в работу
+## What was taken into work
 
-1. **Сделано 02.12** (метка `secrets-v1`): система находок — 23 спрятанные вещи, журнал, подсказки, премии за наборы (см. журнал в `docs/plan-step2.md`).
-2. Дальше по очереди: кубический мир-испытание («игра в игре»), живые мелочи (фейерверк, падающая звезда), ночь — она открывает целый пласт идей из таблицы.
+1. **Done 02.12** (tag `secrets-v1`): the finds system: 23 hidden items, a log, hints, bonuses for sets (see the log in `docs/plan-step2.md`).
+2. Next in turn: a cube world-challenge (a "game within the game"), living details (fireworks, a falling star), night: it opens a whole layer of ideas from the table.
 
-## Не подтвердилось
+## Not confirmed
 
-- GeoFS: пасхалок не нашлось ни в одном источнике.
-- No Man's Sky: только общие статьи, ничего конкретного.
-- Лох-несское чудище в Pilotwings 64: не подтверждено.
-- Варианты точек по времени суток в Wii Sports Resort: источники противоречат друг другу.
-- Киты в Microsoft Flight Simulator: это стороннее дополнение, не сама игра.
+- GeoFS: no easter eggs were found in any source.
+- No Man's Sky: only general articles, nothing specific.
+- The Loch Ness monster in Pilotwings 64: not confirmed.
+- Variants of the points by time of day in Wii Sports Resort: the sources contradict each other.
+- Whales in Microsoft Flight Simulator: this is a third-party add-on, not the game itself.
 
-## Источники
+## Sources
 
 1. https://www.switchbladegaming.com/cozy-games/a-short-hike-guide/
 4. https://www.gamesradar.com/games/open-world/its-ok-to-have-secrets-that-players-will-never-see-says-creator-of-hit-open-world-indie-adventure-a-short-hike-praising-dark-souls-exploration-for-its-depth-and-richness
@@ -91,6 +91,6 @@
 22. https://www.nintendolife.com/guides/zelda-breath-of-the-wild-how-to-farm-star-fragments
 24. https://www.powerpyx.com/it-takes-two-all-minigame-locations/
 25. https://obbywiki.com/wiki/Tower_of_Hell
-26. https://www.creation.dev/blog/roblox-obby-design-guide (только краткая выдержка)
+26. https://www.creation.dev/blog/roblox-obby-design-guide (short excerpt only)
 27. https://learn.microsoft.com/en-us/minecraft/creator/documents/parkourworldwalkthrough
 28. https://www.gamesradar.com/best-mini-games-in-games

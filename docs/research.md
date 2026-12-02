@@ -1,102 +1,102 @@
-# Исследование перед шагом 1
+# Research before step 1
 
-Дата: 16 ноября 2026. Это сводка. Подробности, все числа и ссылки лежат в трёх конспектах:
+Date: 16 November 2026. This is a summary. The details, all the numbers and the links are in three notes:
 
-- [notes/jsbsim-yasim.md](notes/jsbsim-yasim.md) — как устроена открытая модель C172 в JSBSim, все её таблицы и коэффициенты; YASim; Aeromatic.
-- [notes/poh-and-theory.md](notes/poh-and-theory.md) — цели проверки по лётному руководству Cessna 172S, данные учебников, формулы (атмосфера, винт, эффект земли, турбулентность, шасси), как делают физику другие игры.
-- [notes/engines.md](notes/engines.md) — движки рендера: размеры, поддержка WebGPU, лицензии, приёмы для рельефа, океана, облаков.
+- [notes/jsbsim-yasim.md](notes/jsbsim-yasim.md) — how the open C172 model in JSBSim is built, all its tables and coefficients; YASim; Aeromatic.
+- [notes/poh-and-theory.md](notes/poh-and-theory.md) — verification targets from the Cessna 172S pilot's operating handbook, textbook data, formulas (atmosphere, propeller, ground effect, turbulence, landing gear), how other games do physics.
+- [notes/engines.md](notes/engines.md) — render engines: sizes, WebGPU support, licenses, techniques for terrain, ocean, clouds.
 
-В конспектах каждое число помечено: проверено по первоисточнику, взято из вторичного источника, по памяти или посчитано нами.
+In the notes every number is marked: checked against the primary source, taken from a secondary source, from memory, or calculated by us.
 
-## 1. Физика: на чём строим
+## 1. Physics: what we build on
 
-**Способ построения модели.** Берём тот же подход, что JSBSim: самолёт — твёрдое тело с шестью степенями свободы, а аэродинамические силы и моменты складываются из коэффициентов (таблица подъёмной силы от угла атаки плюс «производные устойчивости»). Это дёшево, предсказуемо и хорошо документировано. Альтернатива — резать крыло на элементы, как X-Plane и MSFS, — точнее в срыве и штопоре, но заметно сложнее в настройке; для шага 1 это лишнее. Срыв на одно крыло и влияние винта добавим отдельными членами.
+**How the model is built.** We take the same approach as JSBSim: the aircraft is a rigid body with six degrees of freedom, and the aerodynamic forces and moments are summed from coefficients (a lift table over angle of attack plus "stability derivatives"). This is cheap, predictable and well documented. The alternative is to cut the wing into elements, as X-Plane and MSFS do. It is more accurate in a stall and a spin, but noticeably harder to set up. For step 1 it is too much. We will add the one-wing stall and the propeller effects as separate terms.
 
-**Откуда числа.** Три независимых линии, которые будем сверять между собой:
+**Where the numbers come from.** Three independent lines that we will check against each other:
 
-1. Модель `c172p` из JSBSim — полный согласованный набор: геометрия, массы, моменты инерции, все таблицы, шасси, мотор, винт.
-2. Учебник Роскама (таблица для Cessna 172) и лётные испытания NASA (отчёт TM-80163) — перекрёстная проверка производных.
-3. Лётное руководство Cessna 172S — это не входные данные, а цели: модель должна сама выйти на эти скорости и дистанции.
+1. The `c172p` model from JSBSim — a full consistent set: geometry, masses, moments of inertia, all tables, landing gear, engine, propeller.
+2. The Roskam textbook (the table for the Cessna 172) and NASA flight tests (report TM-80163) — a cross-check of the derivatives.
+3. The Cessna 172S pilot's operating handbook — not input data but targets: the model must reach these speeds and distances on its own.
 
-**Что важно знать о модели JSBSim** (подробно — раздел 6 конспекта):
+**What matters about the JSBSim model** (details in section 6 of the note):
 
-- Код JSBSim под LGPL 2.1 — копировать нельзя, и мы не копируем. У файла `c172p.xml` автор «Unknown», лицензии нет, стоит пометка «не для продажи». Мы берём из него только числа как факты, со ссылкой, и пишем свою реализацию. Соседний файл `c172x.xml` прямо под GPL — им пользуемся только для сверки.
-- После срыва модель JSBSim фактически не работает: подъёмная сила просто «замирает». Закритическую часть (модель плоской пластины) делаем сами.
-- Мотор по формулам JSBSim выходит около 216 л. с. вместо 160 — это оценка по формулам, прогоном не проверена. Мотор и винт калибруем по лётному руководству, а не по этому файлу.
-- В таблице эффекта земли есть опечатка, крен несимметричен из-за хода одного элерона, у гироскопического момента винта исторически неверный знак. Эти места исправляем осознанно и записываем.
+- The JSBSim code is under LGPL 2.1 — it cannot be copied, and we do not copy it. The file `c172p.xml` has the author "Unknown", no license, and a note "not for sale". We take only the numbers from it, as facts, with a reference, and write our own implementation. The neighbouring file `c172x.xml` is explicitly under GPL — we use it only for comparison.
+- After the stall the JSBSim model effectively does not work: the lift just "freezes". We build the post-stall part (the flat-plate model) ourselves.
+- By the JSBSim formulas the engine comes out at about 216 hp instead of 160. This is an estimate from the formulas, not checked by a run. We calibrate the engine and propeller against the handbook, not against this file.
+- The ground effect table has a typo, the roll is asymmetric because of the travel of one aileron, and the propeller gyroscopic moment has historically had the wrong sign. We fix these places deliberately and record them.
 
-**Расхождения между источниками, которые придётся решать** (раздел E конспекта):
+**Discrepancies between sources that we will have to resolve** (section E of the note):
 
-- Наклон кривой подъёмной силы: 4.6 у Роскама, 5.1–5.3 у JSBSim и UIUC. Разброс 15%.
-- Моменты инерции: линия Роскама (948 / 1346 / 1967 slug·ft²) против данных изготовителя в отчётах NASA (1029 / 1092 / 1891). По тангажу расхождение 23%.
-- Формула падения мощности с высотой (Гагг–Феррар) — это статья SAE 1934 года, а не отчёт NACA; константы 1.132 и 0.132 сходятся с лётным руководством в пределах 1%.
-- Формулы эффекта земли Маккормика и Визельсбергера расходятся на 20–40% у самой земли.
+- Slope of the lift curve: 4.6 in Roskam, 5.1–5.3 in JSBSim and UIUC. A spread of 15%.
+- Moments of inertia: the Roskam line (948 / 1346 / 1967 slug·ft²) against the manufacturer's data in the NASA reports (1029 / 1092 / 1891). In pitch the difference is 23%.
+- The formula for power loss with altitude (Gagg–Farrar) is a 1934 SAE paper, not an NACA report; the constants 1.132 and 0.132 agree with the handbook within 1%.
+- The ground effect formulas of McCormick and Wieselsberger differ by 20–40% right at the ground.
 
-Решение по каждому расхождению будет записано в `docs/physics-sources.md` при сборке `trainer.json`.
+The decision on each discrepancy will be recorded in `docs/physics-sources.md` when `trainer.json` is built.
 
-## 2. Цели проверки
+## 2. Verification targets
 
-Ориентир — Cessna 172S, 2550 фунтов (1157 кг), уровень моря, стандартная атмосфера. Все числа прочитаны из лётного руководства.
+The reference is the Cessna 172S, 2550 pounds (1157 kg), sea level, standard atmosphere. All numbers are read from the pilot's operating handbook.
 
-| Проверка | Цель |
+| Check | Target |
 |---|---|
-| Сваливание, чистое крыло | 53 узла калиброванной скорости (48 по прибору) |
-| Сваливание, закрылки 30° | 48 узлов калиброванной (40 по прибору) |
-| Подъём носового колеса | 55 узлов |
-| Разбег (закрылки 10°, техника короткой полосы) | 293 м |
-| Скороподъёмность у земли | 730 футов/мин на 74 узлах |
-| Наилучшее планирование | 68 узлов, качество 9.1 |
-| Крейсер на 75% мощности | 114 узлов у земли, 124 на 8000 футов |
-| Пробег (закрылки 30°, максимальное торможение) | 175 м |
-| Статические обороты на полном газе | 2300–2400 об/мин |
+| Stall, clean wing | 53 knots calibrated airspeed (48 indicated) |
+| Stall, flaps 30° | 48 knots calibrated (40 indicated) |
+| Nose wheel rotation | 55 knots |
+| Takeoff roll (flaps 10°, short-field technique) | 293 m |
+| Rate of climb at ground level | 730 feet/min at 74 knots |
+| Best glide | 68 knots, glide ratio 9.1 |
+| Cruise at 75% power | 114 knots at ground level, 124 at 8000 feet |
+| Landing roll (flaps 30°, maximum braking) | 175 m |
+| Static RPM at full throttle | 2300–2400 rpm |
 
-Три уточнения к таблице из задания:
+Three clarifications to the table from the brief:
 
-- В задании диапазон сваливания с закрылками «40–48 узлов» смешивает скорость по прибору и калиброванную. Тест считаем в калиброванной: 53 и 48 узлов.
-- Дистанции в руководстве даны для техники короткой полосы и максимального торможения. Тест-пилот-бот должен лететь именно так, иначе расхождение 15–30% будет из-за техники, а не физики.
-- Прямого измерения скорости крена C172 в открытых источниках нет. Есть норматив (перекладка из крена 30° в крен 30° не дольше 4–5 с), постоянная времени крена из лётных испытаний (0.13–0.24 с) и наша оценка 40–60 °/с. Проверять будем по постоянной времени и нормативу.
+- In the brief the stall range with flaps is "40–48 knots". It mixes indicated and calibrated speed. We compute the test in calibrated speed: 53 and 48 knots.
+- The distances in the handbook are given for the short-field technique and maximum braking. The test-pilot bot must fly exactly this way. Otherwise a 15–30% discrepancy will come from the technique, not from the physics.
+- There is no direct measurement of the C172 roll rate in open sources. There is a standard (a reversal from 30° bank to 30° bank in no more than 4–5 s), a roll time constant from flight tests (0.13–0.24 s) and our estimate of 40–60 °/s. We will check against the time constant and the standard.
 
-## 3. Как делают другие игры
+## 3. How other games do it
 
-- **X-Plane** режет крылья и лопасти на элементы и считает каждый отдельно. Сильная сторона — срыв, штопор, эффекты винта.
-- **MSFS** — гибрид: сотни поверхностей, но подогнанных под общие коэффициенты старой модели.
-- **YSFlight** — десяток параметров на самолёт; пример того, как мало нужно для убедительной аркады.
-- **GeoFS** — главный браузерный ориентир: твёрдое тело плюс набор несущих поверхностей, самолёт описан JSON. Мир — спутниковые плитки на CesiumJS; основная нагрузка там — подгрузка плиток, а не физика. Сами мы игру в этой сессии не запускали, ощущения не проверены.
-- **fly.pieter.com** (2025) — аркада на three.js; успех дали мгновенный вход и мультиплеер, а не физика.
+- **X-Plane** cuts the wings and blades into elements and computes each one separately. Its strength is the stall, the spin, the propeller effects.
+- **MSFS** is a hybrid: hundreds of surfaces, but fitted to the common coefficients of the old model.
+- **YSFlight** — about ten parameters per aircraft; an example of how little is needed for a convincing arcade.
+- **GeoFS** — the main browser reference: a rigid body plus a set of lifting surfaces, the aircraft is described in JSON. The world is satellite tiles on CesiumJS; the main load there is tile loading, not physics. We did not run the game ourselves in this session, so the feel is not verified.
+- **fly.pieter.com** (2025) — an arcade on three.js; its success came from instant entry and multiplayer, not from physics.
 
-Вывод: ни один найденный браузерный проект не публикует проверку по лётному руководству. Честная физика с автотестами в браузере — свободная ниша. Процедурный мир без спутниковых плиток снимает главную причину тормозов у конкурентов. Мгновенный старт обязателен.
+Conclusion: no browser project we found publishes a check against the pilot's handbook. Honest physics with autotests in the browser is a free niche. A procedural world without satellite tiles removes the main cause of slowdowns in competitors. An instant start is mandatory.
 
-## 4. Движки рендера
+## 4. Render engines
 
-Размеры — наши замеры минимальной сцены (сборка esbuild, сжатие gzip).
+The sizes are our measurements of a minimal scene (esbuild build, gzip compression).
 
-| Движок | Версия | Вес, gzip | WebGPU | Лицензия |
+| Engine | Version | Weight, gzip | WebGPU | License |
 |---|---|---|---|---|
-| Свой рендер на WebGL2 | — | единицы КБ | нет | своя |
-| three.js, классический рендер | 0.187 | 132 КБ | нет | MIT |
-| three.js, новый рендер WebGPU | 0.187 | 217 КБ | да, с откатом на WebGL2 | MIT |
-| PlayCanvas | 2.24.1 | 272 КБ | да | MIT |
-| Babylon.js | 9.37 | 341 КБ | да | Apache-2.0 |
-| Bevy (Rust → WASM), официальный пример | 0.20 | 7.2 МБ | отдельная сборка | MIT/Apache |
-| Godot, официальный веб-пример | 4.7 | 10.6 МБ | нет | MIT |
-| Unity 6, пустой проект (опубликованные данные) | 6 | 3.3–7.5 МБ | выключен по умолчанию | закрытая |
+| Own renderer on WebGL2 | — | a few KB | no | own |
+| three.js, classic renderer | 0.187 | 132 KB | no | MIT |
+| three.js, new WebGPU renderer | 0.187 | 217 KB | yes, with fallback to WebGL2 | MIT |
+| PlayCanvas | 2.24.1 | 272 KB | yes | MIT |
+| Babylon.js | 9.37 | 341 KB | yes | Apache-2.0 |
+| Bevy (Rust → WASM), official example | 0.20 | 7.2 MB | separate build | MIT/Apache |
+| Godot, official web example | 4.7 | 10.6 MB | no | MIT |
+| Unity 6, empty project (published data) | 6 | 3.3–7.5 MB | off by default | closed |
 
-Что из этого следует:
+What follows from this:
 
-- Bevy, Godot и Unity отпадают по весу: это в 25–80 раз больше, чем three.js, при цели «до 1 МБ кода».
-- Babylon.js тяжелее остальных и не даёт нам ничего, чего нет у three.js или PlayCanvas.
-- Новый рендер three.js на WebGPU в единственном свежем независимом тесте примерно втрое медленнее классического по числу объектов и помечен как экспериментальный. WebGPU нет примерно у 11% пользователей, так что откат на WebGL2 обязателен в любом случае.
-- Chrome на ноутбуках с двумя видеокартами не слушает просьбу страницы выбрать мощную карту — подтверждается и нашими замерами: браузер выбрал Iris Xe. Значит, цель «60 кадров на Iris Xe» поставлена верно.
-- Опубликованных сравнений движков именно на Iris Xe нет. Поэтому финалистов (three.js, PlayCanvas, свой рендер) мы замерили сами на ноутбуке Росса — см. [adr-0001-stack.md](adr-0001-stack.md).
+- Bevy, Godot and Unity are out because of weight: they are 25–80 times larger than three.js, with a goal of "under 1 MB of code".
+- Babylon.js is heavier than the rest and gives us nothing that three.js or PlayCanvas do not have.
+- The new three.js WebGPU renderer, in the only recent independent test, is about three times slower than the classic one by object count and is marked experimental. About 11% of users do not have WebGPU, so a fallback to WebGL2 is required in any case.
+- Chrome on laptops with two video cards ignores the page's request to pick the powerful card. Our measurements confirm it too: the browser chose Iris Xe. So the goal "60 frames on Iris Xe" is set correctly.
+- There are no published engine comparisons on Iris Xe specifically. So we measured the finalists (three.js, PlayCanvas, own renderer) ourselves on Ross's laptop — see [adr-0001-stack.md](adr-0001-stack.md).
 
-## 5. Конкуренты (кратко)
+## 5. Competitors (brief)
 
-- **Skyward** — мир на three.js (новый рендер WebGPU), процедурный, без ассетов.
-- **SpaceMolt** — текстовая игра для агентов через MCP; сервер закрыт, стек не раскрыт.
+- **Skyward** — a world on three.js (new WebGPU renderer), procedural, no assets.
+- **SpaceMolt** — a text game for agents through MCP; the server is closed, the stack is not disclosed.
 
-## 6. Что не удалось проверить
+## 6. What could not be verified
 
-- Сертификат типа FAA, книги Роскама, Stevens & Lewis и Реймера напрямую не открывались — числа из них взяты по вторичным воспроизведениям и помечены в конспектах.
-- Модель JSBSim не запускалась: оценки мощности и оборотов сделаны по формулам вручную.
-- GeoFS и другие браузерные симуляторы не запускались.
-- Вики FlightGear отдавала ошибку доступа; раздел про YASim опирается на исходники и README.
+- The FAA type certificate and the books by Roskam, Stevens & Lewis and Raymer were not opened directly. The numbers from them are taken from secondary reproductions and marked in the notes.
+- The JSBSim model was not run: the power and RPM estimates were made by hand from the formulas.
+- GeoFS and other browser simulators were not run.
+- The FlightGear wiki returned an access error; the YASim section relies on the source code and the README.

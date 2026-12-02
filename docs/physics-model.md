@@ -1,145 +1,145 @@
-# Как устроена модель полёта
+# How the flight model works
 
-Состояние на 16 ноября 2026 (конец фазы «лётное ядро»). Код — `packages/flight-core/src`. Числа самолёта — `data/aircraft/trainer.json`, откуда каждое взято — [physics-sources.md](physics-sources.md). Сверка с лётным руководством — [validation-step1.md](validation-step1.md).
+State as of 16 November 2026 (end of the "flight core" phase). Code: `packages/flight-core/src`. Aircraft numbers: `data/aircraft/trainer.json`; where each one comes from: [physics-sources.md](physics-sources.md). Comparison with the flight manual: [validation-step1.md](validation-step1.md).
 
-## 1. Главное
+## 1. Overview
 
-- Ядро — чистый JavaScript без зависимостей. Оно не знает ни про браузер, ни про рендер и одинаково работает в браузере, в фоновом потоке и в Node.
-- Самолёт — одно твёрдое тело с шестью степенями свободы.
-- Шаг симуляции фиксированный: 240 раз в секунду, независимо от частоты кадров.
-- Случайности нет: турбулентность считает генератор с заданным зерном. Одни и те же входы дают один и тот же полёт.
-- Всё состояние симуляции сохраняется одним объектом и восстанавливается из него (`serialize` / `restore`).
-- Управление идёт через один интерфейс: `setControls()`, `step()`, `getState()`. Им пользуются и тесты, и тест-пилот; им же будут пользоваться клавиатура, геймпад и агенты.
+- The core is plain JavaScript with no dependencies. It knows nothing about the browser or the renderer, and works the same in the browser, in a worker thread and in Node.
+- The aircraft is one rigid body with six degrees of freedom.
+- The simulation step is fixed: 240 times per second, regardless of the frame rate.
+- There is no randomness: turbulence comes from a generator with a fixed seed. The same inputs give the same flight.
+- The whole simulation state is saved as one object and restored from it (`serialize` / `restore`).
+- Control goes through one interface: `setControls()`, `step()`, `getState()`. The tests and the test pilot use it; the keyboard, the gamepad and agents will use it too.
 
-## 2. Оси и единицы
+## 2. Axes and units
 
-- Внутри ядра — только СИ: метры, килограммы, секунды, радианы.
-- Связанные оси самолёта: X вперёд, Y вправо, Z вниз. Начало — в центре масс.
-- Мир: север, восток, вниз (локальная плоскость). Высота — это минус координата «вниз».
-- Ориентация — кватернион, который переводит векторы из осей самолёта в оси мира.
-- Рендер (three.js) использует оси «Y вверх»; пересчёт будет в клиенте, ядро о нём не знает.
-- Знаки команд: тангаж «+» — ручка на себя, нос вверх; крен «+» — вправо; рыскание «+» — нос вправо.
+- Inside the core, SI only: metres, kilograms, seconds, radians.
+- Aircraft body axes: X forward, Y right, Z down. The origin is at the centre of mass.
+- World: north, east, down (local plane). Altitude is minus the "down" coordinate.
+- Orientation is a quaternion that turns vectors from aircraft axes into world axes.
+- The renderer (three.js) uses "Y up" axes; the conversion will be in the client, the core does not know about it.
+- Command signs: pitch "+" is stick back, nose up; roll "+" is right; yaw "+" is nose right.
 
-## 3. Движение и интегрирование
+## 3. Motion and integration
 
-- Уравнения твёрдого тела: силы меняют скорость, моменты — угловую скорость (уравнения Эйлера с гироскопическими членами, тензор инерции с Ixz).
-- Интегратор — полунеявный метод Эйлера: сначала обновляются скорости, потом положение и ориентация уже по новым скоростям.
-- Почему он, а не Рунге–Кутта 4: силы считаются один раз за шаг вместо четырёх, а при контакте шасси с землёй (жёсткие пружины, трение с ограничением) полунеявная схема устойчивее. Точность берём частотой 240 Гц.
-- Линейная скорость интегрируется в мировых осях и затем переводится обратно в оси самолёта. Первая версия интегрировала её во вращающихся осях и при кувыркании набирала около 1% энергии за 20 секунд; это поймал тест, схема исправлена.
-- Проверки (автотесты): свободное тело в вакууме сохраняет энергию и момент импульса (дрейф меньше 0.2% и 2% за 20 с кувыркания); манёвр с шагом вдвое меньше даёт тот же результат (высота в пределах 0.5 м, скорость — 0.1 м/с).
+- Rigid-body equations: forces change velocity, moments change angular velocity (Euler equations with gyroscopic terms, inertia tensor with Ixz).
+- The integrator is semi-implicit Euler: velocities are updated first, then position and orientation using the new velocities.
+- Why this and not Runge-Kutta 4: forces are computed once per step instead of four times, and when the landing gear touches the ground (stiff springs, friction with a limit) the semi-implicit scheme is more stable. Accuracy comes from the 240 Hz rate.
+- Linear velocity is integrated in world axes and then converted back to aircraft axes. The first version integrated it in rotating axes and gained about 1% energy in 20 seconds of tumbling; a test caught this and the scheme was fixed.
+- Checks (autotests): a free body in vacuum keeps energy and angular momentum (drift under 0.2% and 2% over 20 s of tumbling); a manoeuvre with half the step gives the same result (altitude within 0.5 m, speed within 0.1 m/s).
 
-## 4. Атмосфера и ветер
+## 4. Atmosphere and wind
 
-- Стандартная атмосфера: температура, давление и плотность по высоте (тропосфера и изотермический слой выше 11 км). Плотность влияет и на аэродинамику, и на мощность мотора.
-- Ветер: постоянная часть в мировых осях плюс порывы. Порывы — упрощённая модель Драйдена (три фильтра белого шума, интенсивность и масштаб зависят от высоты над землёй), сила задаётся рычагом от 0 до 1.
-- Упрощения: порывы прикладываются сразу в осях самолёта; вращательные составляющие порывов и сдвиг ветра у земли не моделируются; выше 300 м параметры порывов постоянны.
+- Standard atmosphere: temperature, pressure and density by altitude (troposphere and the isothermal layer above 11 km). Density affects both aerodynamics and engine power.
+- Wind: a constant part in world axes plus gusts. The gusts are a simplified Dryden model (three white-noise filters, intensity and scale depend on height above ground); the strength is set by a lever from 0 to 1.
+- Simplifications: gusts are applied directly in aircraft axes; rotational components of gusts and wind shear near the ground are not modelled; above 300 m the gust parameters are constant.
 
-## 5. Аэродинамика
+## 5. Aerodynamics
 
-Подход — тот же, что в JSBSim: коэффициенты сил и моментов складываются из слагаемых, каждое со своим числом из файла самолёта.
+The approach is the same as in JSBSim: force and moment coefficients are sums of terms, each with its own number from the aircraft file.
 
-- По скорости относительно воздуха находятся угол атаки, угол скольжения и скоростной напор.
-- **Подъёмная сила:** таблица от угла атаки (с участком после сваливания до ±180°), прибавка от закрылков, от руля высоты, от скорости тангажа и от скорости изменения угла атаки.
-- **Сопротивление:** постоянная часть, индуктивная часть (растёт как квадрат подъёмной силы), закрылки, срывное сопротивление на больших углах, руль высоты, скольжение.
-- **Боковая сила и три момента** (крен, тангаж, рыскание): линейные слагаемые от скольжения, угловых скоростей и отклонений рулей.
-- **Близость земли:** на высоте меньше размаха крыла индуктивное сопротивление падает (до двух раз у самой земли), подъёмная сила растёт (до 20%). Таблицы из JSBSim.
-- **Сваливание:** после критического угла подъёмная сила падает по таблице; после глубокого срыва она возвращается по нижней кривой (гистерезис). Сигнализация срабатывает заранее, по углу атаки.
-- **Сваливание на крыло:** два полукрыла считаются на своих местных углах атаки. До срыва это ничего не меняет, а за срывом демпфирование крена исчезает и появляется авторотация. Включается настройкой.
-- Аэродинамическая сила приложена на высоте крыла (0.59 м выше центра масс), отсюда естественные для высокоплана эффекты.
+- From the airspeed vector the angle of attack, the sideslip angle and the dynamic pressure are found.
+- **Lift:** a table by angle of attack (with a section after the stall out to ±180°), plus increments from flaps, from the elevator, from pitch rate and from the rate of change of angle of attack.
+- **Drag:** a constant part, an induced part (grows as the square of lift), flaps, separation drag at high angles, the elevator, sideslip.
+- **Side force and three moments** (roll, pitch, yaw): linear terms from sideslip, angular rates and control deflections.
+- **Ground effect:** below one wingspan of height, induced drag falls (up to two times at the very ground) and lift grows (up to 20%). Tables from JSBSim.
+- **Stall:** after the critical angle, lift falls by a table; after a deep stall it returns along the lower curve (hysteresis). The warning triggers early, by angle of attack.
+- **Wing stall:** the two half-wings are computed at their own local angles of attack. Before the stall this changes nothing, and past the stall roll damping disappears and autorotation appears. Switched on by a setting.
+- The aerodynamic force is applied at wing height (0.59 m above the centre of mass), which gives the effects natural for a high-wing aircraft.
 
-Упрощения:
+Simplifications:
 
-- Штопор условный: честной поэлементной модели крыла нет.
-- Закрылки не меняют критический угол, только добавляют постоянные прибавки.
-- За пределами скольжения ±20° боковые коэффициенты «замирают».
-- Сжимаемость воздуха не учитывается (скорости малые).
-- В боковом или очень медленном потоке (ветер сбоку на стоянке) слагаемые от скорости изменения угла атаки выключаются: там этот угол не имеет смысла.
+- The spin is conditional: there is no honest blade-element model of the wing.
+- Flaps do not change the critical angle, they only add constant increments.
+- Beyond ±20° of sideslip the side coefficients "freeze".
+- Air compressibility is ignored (speeds are low).
+- In a lateral or very slow flow (crosswind while parked) the terms from the rate of change of angle of attack are switched off: the angle has no meaning there.
 
-## 6. Мотор и винт
+## 6. Engine and propeller
 
-- **Мотор:** крутящий момент на полном газе по кривой от оборотов, умноженный на поправку по высоте (формула Гагга–Феррара); трение растёт с оборотами. На закрытом дросселе расход воздуха примерно постоянен, поэтому момент холостого хода падает с ростом оборотов.
-- **Винт фиксированного шага:** тяга и потребляемая мощность — по таблицам коэффициентов от коэффициента поступи. Обороты получаются сами из баланса моментов мотора и винта.
-- На планировании с малым газом поток сам раскручивает винт, и винт тормозит самолёт.
-- **Побочные эффекты винта** (общий рычаг от 0 до 1): реактивный момент; гироскопический момент; смещение центра тяги на углах атаки (P-фактор); закрученная струя, давящая на киль; обдув руля высоты и руля направления струёй.
-- Чтобы самолёт не кренило в крейсере, в файле заданы постоянные малые отклонения элеронов и руля направления — как регулировочные пластины на настоящем самолёте.
+- **Engine:** full-throttle torque by a curve of RPM, multiplied by an altitude correction (Gagg-Farrar formula); friction grows with RPM. With the throttle closed the air flow is roughly constant, so the idle torque falls as RPM rises.
+- **Fixed-pitch propeller:** thrust and absorbed power by coefficient tables of the advance ratio. RPM comes out of the balance of engine and propeller torque.
+- In a glide at low throttle the airflow spins the propeller itself, and the propeller brakes the aircraft.
+- **Propeller side effects** (one common lever from 0 to 1): reaction torque; gyroscopic moment; shift of the thrust centre at angles of attack (P-factor); the swirling slipstream pushing on the fin; the slipstream blowing over the elevator and rudder.
+- So that the aircraft does not roll in cruise, the file sets small constant aileron and rudder deflections, like trim tabs on a real aircraft.
 
-Упрощения: нет смеси, магнето, запуска и отказов мотора; температура не моделируется.
+Simplifications: no mixture, magnetos, starting or engine failures; temperature is not modelled.
 
-## 7. Шасси и земля
+## 7. Landing gear and ground
 
-- Ядро не знает, из чего сделан мир. Оно спрашивает у мира высоту и тип поверхности под точкой: асфальт, трава, песок, снег или вода. Вода — полноценный тип поверхности. Вместе с точкой ядро сообщает её высоту — это нужно летающим островам: под островом ответ «море внизу», над ним — «земля острова».
-- Каждая стойка — пружина с демпфером; сила только на сжатие, ход ограничен.
-- **Шины:** «щёточная» модель. У каждого колеса есть упругое смещение пятна контакта вдоль и поперёк. Она даёт настоящее трение покоя (самолёт стоит на стояночном тормозе на полном газе и не ползёт), боковой увод и срыв в скольжение при превышении сцепления.
-- Раздельные тормоза, стояночный тормоз, управляемое носовое колесо. Трение качения, торможения и боковое — свои для асфальта и травы.
-- **Точки конструкции:** законцовки, хвост, брюхо, винт. Касание ими — авария, если удар сильнее порога; касание винтом — авария всегда.
+- The core does not know what the world is made of. It asks the world for the height and the surface type under a point: asphalt, grass, sand, snow or water. Water is a full surface type. Together with the point the core reports its altitude; this is needed for floating islands: under an island the answer is "sea below", above it "island ground".
+- Each strut is a spring with a damper; the force acts only in compression, the travel is limited.
+- **Tyres:** a "brush" model. Each wheel has an elastic displacement of the contact patch along and across. It gives real static friction (the aircraft stands on the parking brake at full throttle and does not creep), lateral slip and breakaway into skidding when grip is exceeded.
+- Separate brakes, a parking brake, a steerable nose wheel. Rolling, braking and lateral friction are separate for asphalt and grass.
+- **Structure points:** wingtips, tail, belly, propeller. Touching the ground with them is a crash if the impact is stronger than a threshold; touching with the propeller is always a crash.
 
-Упрощения: земля под колёсами считается локально горизонтальной (уклон рельефа в силе реакции не учитывается); неровность травы — только через трение.
+Simplifications: the ground under the wheels is treated as locally horizontal (terrain slope is not included in the reaction force); grass roughness is only through friction.
 
-## 8. Аварии
+## 8. Crashes
 
-Причины: жёсткая посадка (вертикальная скорость касания больше 3.05 м/с), перегрузка стойки, удар конструкцией, удар винтом, касание воды, превышение разрушающей перегрузки в воздухе. Все пороги лежат в файле самолёта и умножаются на общий «допуск повреждений» — это задел под рычаг лёгкости. После аварии симуляция останавливается и сообщает причину.
+Causes: hard landing (vertical touchdown speed above 3.05 m/s), strut overload, structure impact, propeller impact, touching water, exceeding the breaking load factor in the air. All thresholds are in the aircraft file and are multiplied by a common "damage tolerance"; this is groundwork for the ease lever. After a crash the simulation stops and reports the cause.
 
-## 9. Вспомогательное
+## 9. Auxiliary parts
 
-- **Решатель балансировки:** для заданных скорости и высоты находит угол атаки, руль высоты, газ и обороты установившегося полёта (или угол траектории при фиксированном газе). Используется для старта «в воздухе» и в тестах.
-- **Тест-пилот** (`tools/testpilot`): автопилот, который летает только через публичный интерфейс. Выполняет взлёт и посадку по технике из руководства и полный круг над аэродромом, пишет телеметрию в CSV.
+- **Trim solver:** for a given speed and altitude it finds the angle of attack, elevator, throttle and RPM of steady flight (or the flight path angle at fixed throttle). Used for starting "in the air" and in tests.
+- **Test pilot** (`tools/testpilot`): an autopilot that flies only through the public interface. It performs a takeoff and a landing by the technique from the manual and a full circuit over the airfield, and writes telemetry to CSV.
 
-## 10. Замеры
+## 10. Measurements
 
-- Один шаг физики в Node: около 1.6 микросекунды, то есть 0.007 мс на кадр при 60 кадрах в секунду (цель — до 1 мс). В браузере будет измерено на фазе клиента.
-- Память: за 500 тысяч шагов куча выросла на 0.35 МБ в воздухе и 1.5 МБ на земле (около 1–3 байт на шаг) — массивов и объектов в шаге не создаётся.
-- Полный набор автотестов (29 штук, включая сверку с руководством и три полёта по кругу) выполняется примерно за секунду.
+- One physics step in Node: about 1.6 microseconds, that is 0.007 ms per frame at 60 frames per second (target: under 1 ms). In the browser it will be measured in the client phase.
+- Memory: over 500 thousand steps the heap grew by 0.35 MB in the air and 1.5 MB on the ground (about 1-3 bytes per step); no arrays or objects are created in a step.
+- The full set of autotests (29, including the comparison with the manual and three circuit flights) runs in about a second.
 
-## 11. Слой помощников (рычаг реализма)
+## 11. Assist layer (the realism lever)
 
-Ядро всегда считает полную физику. Лёгкость полёта даёт отдельный слой (`packages/flight-core/src/assists.js`), который стоит между пилотом и рулями: читает действия пилота и состояние самолёта и возвращает исправленные действия. Числа самолёта ради лёгкости не трогаются.
+The core always computes the full physics. Ease of flight comes from a separate layer (`packages/flight-core/src/assists.js`) that sits between the pilot and the controls: it reads the pilot's actions and the aircraft state and returns corrected actions. The aircraft numbers are not touched for the sake of ease.
 
-- Помощники: автокоординация разворота, демпферы тангажа и крена, возврат крыльев в горизонт, ограничитель угла атаки (он же не даёт задрать нос на разбеге), автотриммер, помощь на земле (удержание оси полосы).
-- У каждого своя сила от 0 до 1. Общий ползунок «Реализм 0–100» только выставляет их все разом: значения берутся из четырёх пресетов в `data/presets` («Аркада» 0, «Лёгкий» 35, «Реалистичный» 75, «Хардкор» 100) и плавно смешиваются между ними.
-- Тот же ползунок задаёт настройки ядра (сила эффектов винта, турбулентность, допуск повреждений, сваливание на крыло) и чувствительность ручки.
-- **Помощь при посадке** (`landingAssist`): разрешённая вертикальная скорость снижения зависит от высоты над поверхностью — 0.7 м/с у поверхности плюс 0.2 м/с на каждый метр. Превышение отбирает ручку у пилота в пользу «на себя» (полностью — при 10 м/с лишних) и поднимает удерживаемый наклон носа. Ниже 40 м предел угла атаки для помощников сдвигается с «3° до сигнала сваливания» до «чуть выше сигнала», чтобы на выравнивание хватило подъёмной силы. Удерживаемый наклон носа при отпускании ручки ограничен 11° вниз.
-- Слой детерминирован и сохраняется вместе с состоянием симуляции, поэтому записанный полёт проигрывается точь-в-точь при любых помощниках.
+- Assists: turn auto-coordination, pitch and roll dampers, wings-level return, angle-of-attack limiter (it also stops the nose from being pulled up on the takeoff run), auto-trim, ground assist (holding the runway centreline).
+- Each has its own strength from 0 to 1. The common "Realism 0-100" slider only sets them all at once: the values are taken from four presets in `data/presets` ("Arcade" 0, "Easy" 35, "Realistic" 75, "Hardcore" 100) and are smoothly blended between them.
+- The same slider sets the core settings (strength of propeller effects, turbulence, damage tolerance, wing stall) and the stick sensitivity.
+- **Landing assist** (`landingAssist`): the allowed vertical descent rate depends on height above the surface: 0.7 m/s at the surface plus 0.2 m/s per metre. Exceeding it takes the stick from the pilot toward "back" (fully at 10 m/s excess) and raises the held nose attitude. Below 40 m the angle-of-attack limit for the assists is moved from "3° before the stall warning" to "just above the warning", so that there is enough lift for the flare. The nose attitude held when the stick is released is limited to 11° down.
+- The layer is deterministic and is saved together with the simulation state, so a recorded flight replays exactly with any assists.
 
-## 12. Два самолёта и что для второго добавлено в ядро
+## 12. Two aircraft and what was added to the core for the second
 
-- **Trainer** (`data/aircraft/trainer.json`) — модель, сверенная с лётным руководством.
-- **Vagabond** (`data/aircraft/vagabond.json`) — лёгкий и быстрый игровой самолёт, не модель настоящего: вдвое легче и втрое быстрее. Форма кривой подъёмной силы, эффект земли и часть производных унаследованы от Trainer, остальное — наш выбор, это записано в его разделе `sources`.
+- **Trainer** (`data/aircraft/trainer.json`): a model checked against the flight manual.
+- **Vagabond** (`data/aircraft/vagabond.json`): a light and fast game aircraft, not a model of a real one: half the weight and three times the speed. The shape of the lift curve, ground effect and some derivatives are inherited from Trainer; the rest is our choice, recorded in its `sources` section.
 
-Чтобы второй самолёт стал возможен без правки кода под него, в ядро добавлены два общих механизма, включаемых данными:
+So that a second aircraft is possible without changing code for it, two general mechanisms were added to the core, switched on by data:
 
-- **Тип мотора «турбина»** (`engine.type`): тяга следует за газом с запаздыванием, падает с плотностью воздуха и почти не зависит от скорости; на закрытом газе добавляется тормозящая сила. Для поршневого мотора всё по-прежнему.
-- **Нагрузка на рули** (`controls.loadLimit`): выше заданного скоростного напора ручка отклоняет руль высоты меньше (пропорционально, чтобы наибольшая перегрузка оставалась примерно постоянной), а элероны и руль направления — меньше по корню (чтобы скорость крена оставалась примерно постоянной). Триммер этим не ограничен. У Trainer механизм выключен.
+- **"Turbine" engine type** (`engine.type`): thrust follows the throttle with a lag, falls with air density and hardly depends on speed; with the throttle closed a braking force is added. For the piston engine everything stays as before.
+- **Control load** (`controls.loadLimit`): above a given dynamic pressure the stick deflects the elevator less (proportionally, so that the maximum load factor stays roughly constant), and the ailerons and rudder less by the square root (so that the roll rate stays roughly constant). The trim is not limited by this. The mechanism is off for Trainer.
 
-Помощники по тангажу после первого облёта переделаны: вместо накопления триммера — удержание наклона носа с защитой по углу атаки; ограничитель угла атаки ограничивает ручку вместе с триммером.
+The pitch assists were reworked after the first test flight: instead of accumulating trim, they hold the nose attitude with an angle-of-attack guard; the angle-of-attack limiter limits the stick together with the trim.
 
-## 13. Поплавки и вода
+## 13. Floats and water
 
-Контактные точки аппарата бывают трёх видов: колесо, точка конструкции и **поплавок** (`type: "float"` в файле самолёта). У Vagabond два поплавка по четыре точки и четыре колеса в прорезях поплавков.
+Contact points of a vehicle are of three kinds: wheel, structure point and **float** (`type: "float"` in the aircraft file). Vagabond has two floats with four points each and four wheels in float slots.
 
-На твёрдой поверхности работают колёса, поплавки её не касаются. На воде наоборот: колёса мокнут без последствий, работают поплавки. Что считается в каждой точке поплавка:
+On a hard surface the wheels work and the floats do not touch it. On water it is the other way round: wheels get wet with no consequence, the floats work. What is computed at each float point:
 
-- **Плавучесть:** сила растёт с глубиной погружения точки, пока поплавок не уйдёт под воду целиком (`buoyancy`, `height`). Восемь точек дают и держащую силу, и возвращающие моменты по крену и тангажу.
-- **Вертикальное гашение** (`water.verticalDamping`): чтобы самолёт не прыгал на воде как мяч.
-- **Глиссирование** (`water.planing`): при движении вперёд вода дополнительно поднимает поплавок, сила растёт с квадратом скорости. Доля каждой секции задаётся её полем `planing`: у Vagabond от носа к корме 1.6 : 1.3 : 0.8 : 0.3, поэтому при торможении на воде нос не зарывается. Поплавок выходит из воды, смоченная часть и сопротивление уменьшаются — отсюда «горб» сопротивления на разбеге.
-- **Сопротивление воды** вдоль и поперёк (`water.dragLong`, `water.dragLat`); поперёк оно много больше — поплавок идёт как киль.
-- **Водяной руль** на кормовых точках (`waterRudder`, `water.rudder`): работает от педалей.
-- **Якорь:** стояночный тормоз на воде на малой скорости гасит движение.
+- **Buoyancy:** the force grows with the immersion depth of the point until the float goes fully under water (`buoyancy`, `height`). Eight points give both the holding force and the restoring moments in roll and pitch.
+- **Vertical damping** (`water.verticalDamping`): so that the aircraft does not bounce on water like a ball.
+- **Planing** (`water.planing`): when moving forward, the water additionally lifts the float, the force grows with the square of speed. The share of each section is set by its `planing` field: for Vagabond from nose to stern 1.6 : 1.3 : 0.8 : 0.3, so when braking on water the nose does not dig in. The float comes out of the water, the wetted part and the drag shrink; this gives the drag "hump" on the takeoff run.
+- **Water drag** along and across (`water.dragLong`, `water.dragLat`); across it is much larger: the float goes like a keel.
+- **Water rudder** on the stern points (`waterRudder`, `water.rudder`): works from the pedals.
+- **Anchor:** the parking brake on water at low speed stops the motion.
 
-Аварии на воде: первое касание с вертикальной скоростью выше порога шасси, скорость касания выше `water.impactSpeedMax`, касание воды винтом, касание крылом или фюзеляжем на скорости. Аппарат без поплавков (Trainer) при любом касании воды терпит аварию, как раньше.
+Crashes on water: the first touch with a vertical speed above the gear threshold, a touch speed above `water.impactSpeedMax`, touching water with the propeller, touching with a wing or fuselage at speed. A vehicle without floats (Trainer) crashes at any touch of water, as before.
 
-Высоту воды под точкой даёт мир. В игре это сумма четырёх волн (`packages/client/src/world/waves.js`); те же волны рисует шейдер океана. Время волн — время симуляции, поэтому запись полёта с воды повторяется точь-в-точь.
+The water height under a point comes from the world. In the game it is the sum of four waves (`packages/client/src/world/waves.js`); the ocean shader draws the same waves. The wave time is the simulation time, so a recording of a flight from water repeats exactly.
 
-Числа поплавков — наш выбор для игрового самолёта, с настоящим гидросамолётом не сверены.
+The float numbers are our choice for a game aircraft, not checked against a real seaplane.
 
-## 14. Мир из островов
+## 14. A world of islands
 
-Ядру мир даёт клиент (`packages/client/src/world/archipelago-world.js`). Острова описаны в `data/worlds/archipelago.json`, рельеф каждого строится по сиду из этого описания — одинаково в браузере и в Node, поэтому автотесты летают в том же мире, что и игрок.
+The client gives the world to the core (`packages/client/src/world/archipelago-world.js`). The islands are described in `data/worlds/archipelago.json`; the terrain of each is built from a seed in this description, the same in the browser and in Node, so the autotests fly in the same world as the player.
 
-- Остров на море: карта высот; ниже уровня волны — вода.
-- Летающий остров: карта высот верха плюс карта толщины. Выше верха — земля острова, ниже низа — мир под островом, между ними — скала (касание = удар).
-- Полосы выровнены при генерации, тип покрытия берётся из описания полосы.
+- An island in the sea: a height map; below the wave level it is water.
+- A floating island: a height map of the top plus a thickness map. Above the top is island ground, below the bottom is the world under the island, between them is rock (touching it is an impact).
+- Runways are levelled during generation; the surface type is taken from the runway description.
 
-## 15. Чего в ядре нет
+## 15. What is not in the core
 
-- Рельеф под колёсами считается локально горизонтальным; мир при этом уже настоящий — остров из карты высот, тот же запрос поверхности.
-- Вода не сносит и не разворачивает аппарат: волна даёт только высоту поверхности, течений нет.
+- The terrain under the wheels is treated as locally horizontal; the world is already real though: an island from a height map, with the same surface query.
+- Water does not drift or turn the vehicle: a wave gives only the surface height, there are no currents.

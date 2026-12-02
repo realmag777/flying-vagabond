@@ -1,60 +1,60 @@
-# Что делают другие игры про полёт
+# What other flight games do
 
-Разведка 19 ноября 2026: какие задания и какой рост игрока есть в успешных аркадных и инди-играх про полёт. Нужно, чтобы выбрать, что добавить к грузовым рейсам. Источники — в конце. Что не удалось проверить по источнику, помечено.
+Survey of 19 November 2026: which tasks and which player progression exist in successful arcade and indie flight games. It is needed to choose what to add to the cargo flights. Sources are at the end. What could not be verified against a source is marked.
 
-## Виды заданий
+## Task types
 
-| Задание | Как работает | Где есть |
+| Task | How it works | Where it appears |
 |---|---|---|
-| Трасса из колец на время | пролететь кольца по порядку, медаль за время | вся серия Pilotwings; лётная школа GTA San Andreas и GTA V; Ultrawings 2 (кольца с запасом топлива) |
-| Точная посадка | очки за расстояние до цели, мягкость касания и пробег | Pilotwings; GTA V «Touch Down»; посадочные испытания Microsoft Flight Simulator |
-| Короткий взлёт, касание и уход | взлететь с короткой полосы, коснуться и уйти | Ultrawings 2 |
-| Фигурные ворота | пройти ворота в перевёрнутом полёте или «на ноже», петли, под мостом | GTA V (школа и пять гонок на пилотажном самолёте), GTA San Andreas |
-| Шары и мишени | лопнуть шары, попасть по мишеням | Pilotwings 64 и Resort; Ultrawings 2 |
-| Фотография | снять достопримечательность | Pilotwings 64 и Resort |
-| Тушение пожара | набрать воду и сбросить на огонь | Pilotwings Resort; Microsoft Flight Simulator 2024 |
-| Планёр и восходящие потоки | набрать высоту или сесть точно по времени | Pilotwings (первая и Resort) |
-| Перевозка груза с требованиями | у груза свой вес и условия, топливо надо считать | Aviassembly; Lakehopper (гидросамолёт); Deadstick |
-| Пассажиры и особые рейсы | экскурсия мимо достопримечательностей, важный пассажир (вовремя и плавно), санитарный рейс, поиск и спасение, буксировка баннера, опыление полей, груз на подвеске вертолёта | карьера Microsoft Flight Simulator 2024 |
-| Перелёт по этапам | несколько посадок подряд, навигация по ориентирам, авария проваливает этап | Microsoft Flight Simulator |
-| Сбор и доставка | собрать ингредиенты и развезти по барам | The Brew Barons |
-| Бой | воздушные бои, наземные и морские цели | Sky Rogue; Ultrawings 2; GTA San Andreas |
-| Полёт у самой земли за очки | чем ближе к рельефу, тем больше очков; таблицы рекордов | Superflight |
-| Собиралки в свободном полёте | шары и кольца, разбросанные по миру | Pilotwings Resort |
-| Исследование островов, охота на морских чудовищ | — | Above (по странице в магазине, игра не вышла) |
+| Timed ring course | fly the rings in order, a medal for the time | the whole Pilotwings series; the flight school in GTA San Andreas and GTA V; Ultrawings 2 (rings with a fuel reserve) |
+| Precision landing | points for the distance to the target, the softness of touchdown and the rollout | Pilotwings; GTA V "Touch Down"; the landing challenges in Microsoft Flight Simulator |
+| Short takeoff, touch and go | take off from a short runway, touch down and leave | Ultrawings 2 |
+| Stunt gates | pass gates in inverted flight or knife-edge, loops, under a bridge | GTA V (the school and five races in an aerobatic plane), GTA San Andreas |
+| Balloons and targets | pop balloons, hit targets | Pilotwings 64 and Resort; Ultrawings 2 |
+| Photography | photograph a landmark | Pilotwings 64 and Resort |
+| Firefighting | scoop water and drop it on the fire | Pilotwings Resort; Microsoft Flight Simulator 2024 |
+| Glider and thermals | gain altitude or land precisely on time | Pilotwings (the first one and Resort) |
+| Cargo with requirements | the cargo has its own weight and conditions, fuel must be calculated | Aviassembly; Lakehopper (seaplane); Deadstick |
+| Passengers and special flights | a sightseeing tour past landmarks, a VIP passenger (on time and smooth), a medical flight, search and rescue, banner towing, crop dusting, a sling load on a helicopter | the career in Microsoft Flight Simulator 2024 |
+| Multi-leg flight | several landings in a row, navigation by landmarks, a crash fails the leg | Microsoft Flight Simulator |
+| Collect and deliver | collect ingredients and deliver them to bars | The Brew Barons |
+| Combat | air battles, ground and sea targets | Sky Rogue; Ultrawings 2; GTA San Andreas |
+| Flying close to the ground for points | the closer to the terrain, the more points; high score tables | Superflight |
+| Free-flight collectibles | balloons and rings scattered around the world | Pilotwings Resort |
+| Island exploration, sea monster hunting | — | Above (by the store page, the game has not been released) |
 
-## Рост игрока и экономика
+## Player progression and economy
 
-| Приём | Где есть |
+| Technique | Where it appears |
 |---|---|
-| Бронза, серебро, золото или звёзды за каждое задание: время плюс точность плюс мягкость | Pilotwings, GTA, Ultrawings 2 |
-| Классы: следующий открывается, когда набраны медали предыдущего | Pilotwings Resort, первая Pilotwings |
-| Награда за набор медалей: особая техника | GTA San Andreas (самолёт за всю бронзу, пилотажный за серебро, боевой вертолёт за золото) |
-| Особые аппараты открываются заданиями | Pilotwings Resort |
-| Деньги покупают самолёты и аэродромы, которые выдают работу | Ultrawings 2 |
-| Деньги покупают самолёты и открывают карты | Balsa (по обзору бета-версии) |
-| Репутация у каждого аэродрома открывает работу; топливо и ремонт стоят денег | Deadstick (по странице в магазине) |
-| Допуски на класс аппарата и вид работы | Microsoft Flight Simulator 2024 |
-| Известность открывает особые заказы | The Brew Barons |
+| Bronze, silver, gold or stars for each task: time plus accuracy plus softness | Pilotwings, GTA, Ultrawings 2 |
+| Classes: the next one opens when the medals of the previous one are collected | Pilotwings Resort, the first Pilotwings |
+| Reward for collecting medals: a special vehicle | GTA San Andreas (an aircraft for all bronze, an aerobatic one for silver, a combat helicopter for gold) |
+| Special aircraft are unlocked by tasks | Pilotwings Resort |
+| Money buys aircraft and airfields that provide work | Ultrawings 2 |
+| Money buys aircraft and unlocks maps | Balsa (by a review of the beta) |
+| Reputation at each airfield unlocks work; fuel and repairs cost money | Deadstick (by the store page) |
+| Endorsements for the aircraft class and the kind of work | Microsoft Flight Simulator 2024 |
+| Fame unlocks special orders | The Brew Barons |
 
-## Что берём
+## What we take
 
-1. **Трассы из колец на время с медалями** — низко над водой, между летающими островами, под ними. Переиспользует круги рейсов, хочется перелетать снова.
-2. **Тушение пожара амфибией** — пройти по воде, набрать воду, сбросить на пожар на острове. Даёт поплавкам своё дело.
-3. **Сброс груза** — тот же механизм, что и вода: посылка на площадку без посадки.
-4. **Пассажирские и вертолётные рейсы** — тот же код, что у грузов: площадки без полосы, скалы, маяк.
-5. **Медали и награда за набор** — особый аппарат по карточке на время (так просил Росс) за золото на трассах.
+1. **Timed ring courses with medals** — low over the water, between the flying islands, under them. Reuses the circuits of the flights, and makes you want to fly again.
+2. **Firefighting with an amphibian** — skim along the water, scoop water, drop it on a fire on an island. Gives the floats a job of their own.
+3. **Cargo drop** — the same mechanism as the water: a parcel onto a pad without landing.
+4. **Passenger and helicopter flights** — the same code as the cargo: pads without a runway, cliffs, a lighthouse.
+5. **Medals and a reward for the set** — a special aircraft from the time card (as Ross asked) for gold on the courses.
 
-Отложено: точная посадка с очками, фотография, бой, планёр, топливо, репутация по островам — записано в `backlog.md`.
+Postponed: precision landing with points, photography, combat, glider, fuel, reputation per island — recorded in `backlog.md`.
 
-## Оговорки
+## Caveats
 
-- Above и Deadstick не вышли: сведения только со страниц в магазине.
-- Balsa снята с продажи в Steam; виды состязаний в ней не проверены.
-- Воздушные гонки GTA Online не проверены.
-- Страницы вики на Fandom и TV Tropes не открылись.
+- Above and Deadstick have not been released: the information is only from store pages.
+- Balsa has been withdrawn from sale on Steam; the kinds of contests in it were not verified.
+- The GTA Online air races were not verified.
+- The wiki pages on Fandom and TV Tropes did not open.
 
-## Источники (открывались)
+## Sources (opened)
 
 - https://en.wikipedia.org/wiki/Pilotwings_(video_game)
 - https://en.wikipedia.org/wiki/Pilotwings_64
@@ -77,4 +77,4 @@
 - https://store.steampowered.com/app/4209010/Lakehopper/
 - https://store.steampowered.com/app/732430/Superflight/
 
-Перелёты по этапам в Microsoft Flight Simulator — только по выдержкам из поиска, страницы не открывались.
+Multi-leg flights in Microsoft Flight Simulator are based only on search excerpts; the pages were not opened.

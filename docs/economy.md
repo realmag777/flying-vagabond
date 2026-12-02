@@ -1,99 +1,99 @@
-# Экономика и добыча: разведка и проект (этап 12)
+# Economy and mining: research and project (stage 12)
 
-Росс попросил затягивающий процесс с понятным концом («почисти Луну зубной щёткой»), карьеры, которые покупаешь, и экономику, в которой понятно, как заработать и во что вложить. И чтобы это не навязывалось на старте: можно просто летать.
+Ross asked for a process that hooks the player and has a clear end ("clean the Moon with a toothbrush"), quarries that you buy, and an economy where it is clear how to earn money and what to invest in. It must not be forced at the start: the player can just fly.
 
-## 1. Что берём у других игр
+## 1. What we take from other games
 
-| Игра | Что в ней работает | Что берём |
+| Game | What works in it | What we take |
 |---|---|---|
-| PowerWash Simulator | Каждый предмет разбит на части, у каждой части своя полоска. Часть закончена — короткий звон. Сто процентов засчитывают при 95–98% настоящей грязи, чтобы игрок не искал последнюю точку. Прогресс виден сразу: было грязно, стало чисто. | Карьер разбит на кучи руды. Куча исчезает на глазах, у карьера общая полоска «выработано N%». Звон на каждой куче и фанфары на ста процентах. Остатки меньше пары килограммов засчитываются сами. |
-| A Game About Digging A Hole | Круг «копай → неси продавать → купи лопату получше → копай глубже». Сумка и батарея малы, поэтому игрок часто возвращается, и каждое возвращение — маленькая победа. Глубже руда дороже. | Кузов грузовика мал: копаешь, отвозишь на склад, возвращаешься. Следующий пласт карьера богаче и дороже. |
-| Hydroneer | Первый участок бесплатный, остальные покупаешь на заработанное. Продавать выгоднее партией, а не по камешку. | Карьеры — покупные участки на разных островах, с разной рудой и разной ценой. Руда копится на складе и вывозится самолётом, сколько влезет. |
-| Торговые игры (Portlight, Darkwind, Port Royale) | Цена зависит от места: где товар делают, он дёшев, где нужен — дорог. Если завалить один порт одним товаром, цена там падает и потом медленно возвращается. На опасных маршрутах цены выше. | Девять рынков на островах и один на Луне. У каждого свои дешёвые и дорогие товары. Продал много — цена просела, со временем вернулась. Гружёного чаще ловят пираты (это уже есть). |
+| PowerWash Simulator | Every object is split into parts, and each part has its own bar. A part is finished: a short chime. One hundred percent is counted at 95–98% of the real dirt, so the player does not hunt for the last spot. Progress is visible at once: it was dirty, now it is clean. | The quarry is split into ore piles. A pile disappears before your eyes, and the quarry has a shared bar "mined N%". A chime on each pile and a fanfare at one hundred percent. Leftovers under a couple of kilograms count on their own. |
+| A Game About Digging A Hole | The loop "dig → carry it to sell → buy a better shovel → dig deeper". The bag and the battery are small, so the player returns often, and every return is a small win. Ore is worth more deeper down. | The truck bed is small: you dig, take it to the depot, come back. The next layer of the quarry is richer and worth more. |
+| Hydroneer | The first plot is free, the rest you buy with what you earned. It pays better to sell in batches than one pebble at a time. | Quarries are plots you buy on different islands, with different ore and different prices. Ore piles up in the depot and is flown out by plane, as much as fits. |
+| Trading games (Portlight, Darkwind, Port Royale) | The price depends on the place: where a good is made it is cheap, where it is needed it is dear. If you flood one port with one good, the price there drops and then slowly recovers. On dangerous routes prices are higher. | Nine markets on the islands and one on the Moon. Each has its own cheap and dear goods. You sell a lot, the price sags, and over time it comes back. A loaded plane is attacked by pirates more often (this already exists). |
 
-Источники:
+Sources:
 
-- <https://scientificgamer.com/thoughts-powerwash-simulator> — про порог «сто процентов при 95–98%».
-- <https://kotaku.com/powerwash-sim-devs-on-making-cleaning-fun-advanced-cro-1847319502> — разработчики о мгновенной отдаче.
-- <https://www.gamespot.com/reviews/powerwash-simulator-review-filthy-rich/1900-6417923/> — части и полоски.
-- <https://destructoid.com/a-game-about-digging-a-hole-is-exactly-what-you-think-and-its-weirdly-brilliant> — круг «копай, продай, улучши».
-- <https://ladiesgamers.com/a-game-about-digging-a-hole-review/> — предупреждения о полной сумке.
-- <https://techraptor.net/gaming/guides/hydroneer-mining-guide> — участки и продажа партиями.
-- <https://mcp-tool-shop-org.github.io/portlight/handbook/trading/> — штраф за «затоваривание» порта и его затухание.
-- <https://dark-wind.com/instructionsEconomy.html> — запаздывание цен и надбавка за опасный маршрут.
+- <https://scientificgamer.com/thoughts-powerwash-simulator> — about the "one hundred percent at 95–98%" threshold.
+- <https://kotaku.com/powerwash-sim-devs-on-making-cleaning-fun-advanced-cro-1847319502> — the developers on instant feedback.
+- <https://www.gamespot.com/reviews/powerwash-simulator-review-filthy-rich/1900-6417923/> — parts and bars.
+- <https://destructoid.com/a-game-about-digging-a-hole-is-exactly-what-you-think-and-its-weirdly-brilliant> — the "dig, sell, upgrade" loop.
+- <https://ladiesgamers.com/a-game-about-digging-a-hole-review/> — warnings about a full bag.
+- <https://techraptor.net/gaming/guides/hydroneer-mining-guide> — plots and selling in batches.
+- <https://mcp-tool-shop-org.github.io/portlight/handbook/trading/> — the penalty for "flooding" a port and how it fades.
+- <https://dark-wind.com/instructionsEconomy.html> — price lag and the surcharge for a dangerous route.
 
-Сам в эти игры не играл: выводы сделаны по обзорам и руководствам.
+I have not played these games myself: the conclusions come from reviews and guides.
 
-## 2. Четыре пути заработка («карта жизни»)
+## 2. Four ways to earn ("the map of life")
 
-Ни один не обязателен, все ведут в один кошелёк.
+None is required, all lead to one wallet.
 
-1. **Задания.** Уже есть: доставки, трассы, сброс груза, охота. Деньги сразу, вложений не нужно.
-2. **Торговля.** Купил товар там, где он дёшев, отвёз туда, где он дорог. Нужны стартовые монеты и грузоподъёмность. Чем больше трюм, тем больше прибыль с рейса: это повод купить «Мула».
-3. **Добыча.** Купил карьер. Прилетел, сел в грузовик, сгрёб руду, свёз на склад. Со склада руда грузится в самолёт бесплатно, продаётся на рынке. Вложение крупное, зато весь доход твой, и у каждого пласта понятный конец.
-4. **Охота на пиратов.** Уже есть: награда за сбитого. Нужен пулемёт.
+1. **Missions.** Already exist: deliveries, race tracks, cargo drops, hunting. Money at once, no investment needed.
+2. **Trade.** Buy a good where it is cheap, fly it to where it is dear. You need starting coins and cargo capacity. The bigger the hold, the more profit per trip: this is a reason to buy the Mule.
+3. **Mining.** You buy a quarry. You fly in, get in the truck, scoop up ore, take it to the depot. From the depot the ore is loaded onto the plane for free and sold at the market. It is a big investment, but all the income is yours, and every layer has a clear end.
+4. **Pirate hunting.** Already exists: a reward for each one shot down. You need a machine gun.
 
-Вкладка «Дело» в меню показывает эти пути, сколько каждый уже принёс и что можно сделать дальше.
+The "Business" tab («Дело») in the menu shows these ways, how much each has already brought in, and what you can do next.
 
-## 3. Правила (чистый модуль `packages/game-core/src/economy.js`)
+## 3. Rules (pure module `packages/game-core/src/economy.js`)
 
-**Товары.** Имя и базовая цена за килограмм. Лежат в `data/economy.json`.
+**Goods.** A name and a base price per kilogram. They are stored in `data/economy.json`.
 
-**Рынок.** По одному на аэродром. Для каждого товара, которым он торгует, задан уровень: «делают здесь» (дёшево), «обычная цена», «нужен здесь» (дорого).
+**Market.** One per airfield. For each good it trades, a level is set: "made here" (cheap), "normal price", "needed here" (dear).
 
-**Цена продажи** = базовая × уровень × поправка на затоваривание. Продал много — поправка падает (не ниже заданного дна), потом возвращается с заданной скоростью. Купил много — растёт.
+**Sell price** = base × level × flooding correction. You sell a lot: the correction falls (not below a set floor), then returns at a set rate. You buy a lot: it rises.
 
-**Цена покупки** = цена продажи + наценка рынка. Поэтому купить и тут же продать на том же рынке — всегда в убыток.
+**Buy price** = sell price + market markup. So buying and selling at once on the same market is always a loss.
 
-**Трюм.** Товары в килограммах. Сумма с грузом задания не больше грузоподъёмности аппарата. Вес идёт в физику: гружёный самолёт тяжелее.
+**Hold.** Goods in kilograms. The sum with the mission cargo is no more than the machine's payload. The weight goes into the physics: a loaded plane is heavier.
 
-**Торговать можно только стоя** на аэродроме рынка.
+**You can trade only while standing** at the airfield of the market.
 
-**Карьер.** Цена, остров, вид руды, сетка куч, килограммы в куче. Копает грузовик: стоит на куче — руда течёт в кузов с заданной скоростью, пока кузов не полон. На складе карьера кузов разгружается. Со склада руда грузится в трюм на рынке того же острова. Пласт выработан на сто процентов — премия и предложение купить следующий пласт, он богаче.
+**Quarry.** Price, island, kind of ore, a grid of piles, kilograms per pile. The truck digs: it stands on a pile, ore flows into the bed at a set rate until the bed is full. At the quarry depot the bed is unloaded. From the depot the ore is loaded into the hold at the market of the same island. A layer is mined out at one hundred percent: a bonus and an offer to buy the next layer, which is richer.
 
-**Пираты** при ограблении забирают и товары из трюма.
+**Pirates**, when they rob you, take the goods from the hold too.
 
-**Учёт.** Сколько принёс каждый из четырёх путей — для вкладки «Дело».
+**Accounting.** How much each of the four ways brought in, for the "Business" tab.
 
-**Рычаги** (F2 → «Экономика»): наценка рынка, глубина рынка (сколько килограммов сбивают цену), скорость возврата цен, множитель всех цен, скорость копания, вместимость кузова, руды в куче, премия за пласт.
+**Levers** (F2 → "Economy"): market markup, market depth (how many kilograms knock the price down), price recovery rate, a multiplier for all prices, digging speed, bed capacity, ore per pile, bonus per layer.
 
-## 4. Порядок работы
+## 4. Order of work
 
-1. Правила, данные, тесты в Node.
-2. Вкладки «Рынок» и «Дело» в меню, вес трюма в физике, сохранение.
-3. Карьер: грузовик как ещё один аппарат (четвёртая модель сил — колёсный привод), кучи руды, склад, полоска выработки.
-4. Рычаги в F2, проверка в браузере.
+1. Rules, data, tests in Node.
+2. The "Market" («Рынок») and "Business" tabs in the menu, hold weight in the physics, saving.
+3. The quarry: the truck as one more machine (a fourth force model, wheel drive), ore piles, depot, mining bar.
+4. Levers in F2, check in the browser.
 
-## 5. Чего в этом этапе не будет
+## 5. What this stage will not have
 
-- Наёмных рабочих и добычи без игрока — это этап 13 (боты).
-- Чистки (мойка, покраска) как отдельной механики — после того как Росс попробует добычу.
-- Ходьбы пешком: игрок пересаживается из самолёта в грузовик через меню.
+- Hired workers and mining without the player: that is stage 13 (bots).
+- Cleaning (washing, painting) as a separate mechanic: after Ross tries mining.
+- Walking on foot: the player changes from the plane to the truck through the menu.
 
-## 6. Счета и соседи-торговцы (23.11, метка `traders-v1`)
+## 6. Accounts and neighbour traders (23 Nov, tag `traders-v1`)
 
-**Счета.** У экономики теперь не один кошелёк, а счёт на каждого, кто торгует: кошелёк, трюм и своя книга доходов. Игрок — один счёт (всё работает как раньше), остальные открываются через `economy.account(id, монеты)`. Команды `buy`, `sell`, `affordable`, `holdMass` принимают последним параметром счёт; без него — игрок. Цены общие: кто бы ни продал, цена падает для всех. Счета пишутся в сохранение вместе с экономикой.
+**Accounts.** The economy now has not one wallet but an account for everyone who trades: a wallet, a hold and its own income ledger. The player is one account (everything works as before), the others are opened through `economy.account(id, coins)`. The commands `buy`, `sell`, `affordable`, `holdMass` take an account as the last parameter; without it, the player. Prices are shared: whoever sells, the price drops for everyone. Accounts are written to the save together with the economy.
 
-**Соседи-торговцы** (`packages/game-core/src/residents.js`, список — `data/residents.json`). Восемь жителей: пять на грузовых самолётах между аэродромами, трое на грузовых лодках между причалами. Каждый стоит на рынке, смотрит те же цены, что и игрок, выбирает рейс с лучшей прибылью за время пути (с учётом того, что туда уже везут другие), покупает, едет и продаёт. Не нашёл выгодного — ждёт, потом идёт порожняком домой или на другой рынок. На Луну не летают. Всё детерминировано: свой генератор случайных чисел, его состояние в сохранении.
+**Neighbour traders** (`packages/game-core/src/residents.js`, the list is `data/residents.json`). Eight residents: five on cargo planes between airfields, three on cargo boats between piers. Each one stands at a market, sees the same prices as the player, picks the trip with the best profit per travel time (taking into account what others are already carrying there), buys, travels and sells. If it finds nothing profitable, it waits, then goes home empty or to another market. They do not fly to the Moon. Everything is deterministic: its own random number generator, whose state is in the save.
 
-**Пути.** Лодки обходят острова по путевым точкам (остров — круг радиусом 45% его размера). Если причал стоит в бухте и прямо в море выйти нельзя, в `data/economy.json` у причала задаётся точка подхода `approach` (сейчас только у Дюн). Самолёты летят по прямой; высоту полёта экран считает по настоящему рельефу под маршрутом (`flightProfile` в `render/traders.js`): не ниже 120 м над землёй, включая горы и летающие острова. Тест на настоящем рельефе проверяет все 30 морских и 56 воздушных маршрутов.
+**Paths.** Boats go around the islands by waypoints (an island is a circle with a radius of 45% of its size). If a pier stands in a bay and you cannot leave straight into the sea, an approach point `approach` is set for the pier in `data/economy.json` (for now only at Dunes). Planes fly in a straight line; the screen computes the flight height from the real terrain under the route (`flightProfile` in `render/traders.js`): no lower than 120 m above the ground, including mountains and flying islands. A test on the real terrain checks all 30 sea routes and 56 air routes.
 
-**Рычаги** (F2 → «Экономика» → «Соседи-торговцы»): сколько их работает (0 — никого), множитель трюмов, множитель скорости, стоянка между рейсами, с какой прибыли берутся за рейс, высота полёта.
+**Levers** (F2 → "Economy" → "Neighbour traders"): how many of them work (0 — none), a hold multiplier, a speed multiplier, the stop between trips, the profit at which they take a trip, the flight height.
 
-**Что это делает с ценами** (прогон правил без экрана на 2 игровых часа, `node tools/economy/traders-sim.mjs`): лучший маршрут игрока без соседей даёт 11,59 монеты с килограмма, с восемью соседями — в среднем 9,21 (79%), в худший момент 7,48 (65%). То есть цены живут, но выгодный рейс у игрока остаётся всегда. Баланс в целом человеком не проигран.
+**What this does to prices** (a headless run of the rules over 2 game hours, `node tools/economy/traders-sim.mjs`): the player's best route without neighbours gives 11.59 coins per kilogram, with eight neighbours 9.21 on average (79%), 7.48 at the worst moment (65%). So prices stay alive, but the player always keeps a profitable trip. The balance as a whole has not been played by a human.
 
-**Для будущих ботов (шаг C).** Бот — это такой же счёт, только решения приходят снаружи: те же `buy` и `sell`, то же `view()` для положения в мире.
+**For future bots (step C).** A bot is the same kind of account, only the decisions come from outside: the same `buy` and `sell`, the same `view()` for its position in the world.
 
-## 7. Грузовик у каждого карьера и наёмные водители (02.12, метка `crew-v1`)
+## 7. A truck at every quarry and hired drivers (2 Dec, tag `crew-v1`)
 
-**Грузовик.** Раньше у экономики был один кузов на все карьеры. Теперь у каждого купленного карьера свой грузовик и свой кузов (`owned[id].truckKg`, `economy.truckLoad(id)`). Грузовик стоит у склада и виден с воздуха; где он остановился — пишется в сохранение. Старое сохранение с общим кузовом загружается: груз переходит в грузовик своего карьера.
+**Truck.** Before, the economy had one bed for all quarries. Now every bought quarry has its own truck and its own bed (`owned[id].truckKg`, `economy.truckLoad(id)`). The truck stands at the depot and is visible from the air; where it stopped is written to the save. An old save with a shared bed loads: the cargo moves to the truck of its quarry.
 
-**Наёмный водитель** (`packages/game-core/src/crew.js`, класс `Crew`). Нанять можно только в своём карьере, из меню «Дело», с любого острова. Водитель делает то же, что игрок, тем же грузовиком: сгребает ближайшую кучу, полный кузов везёт на склад, высыпает. За каждую ходку он берёт долю обычной цены привезённой руды; монеты списываются у игрока и идут в книгу «добыча» со знаком минус. Руду со склада по-прежнему вывозит и продаёт игрок, так что водитель избавляет от копания, а не от торговли.
+**Hired driver** (`packages/game-core/src/crew.js`, class `Crew`). You can hire one only at your own quarry, from the "Business" menu, from any island. The driver does what the player does, with the same truck: scoops up the nearest pile, takes a full bed to the depot, dumps it. For each trip he takes a share of the usual price of the ore he brought; the coins are taken from the player and go into the "mining" ledger with a minus sign. The player still flies the ore out of the depot and sells it, so the driver saves you the digging, not the trading.
 
-Водитель останавливается и ждёт с полным кузовом в двух случаях: игроку нечем заплатить за ходку или склад полон (по умолчанию 6000 кг). Когда игрок сам садится в этот грузовик, водитель ждёт. Купил следующий пласт — водитель продолжает сам.
+The driver stops and waits with a full bed in two cases: the player cannot pay for the trip, or the depot is full (6000 kg by default). When the player gets into this truck himself, the driver waits. You buy the next layer, and the driver carries on by himself.
 
-**Рычаги** (F2 → «Экономика» → «Добыча»): доля цены руды за ходку (0,3), темп работы (0,6 — чуть больше половины скорости машины), предел склада.
+**Levers** (F2 → "Economy" → "Mining"): the share of the ore price per trip (0.3), the work pace (0.6, a bit more than half the machine's speed), the depot limit.
 
-**Цифры** (прогон правил без экрана, тест `crew.test.js`, темп 1): первый пласт Железного карьера — 344 с, 9 ходок, 1680 монет платы; Серный — 490 с и 2592; Медный — 381 с и 2592; Кристальная копь — 318 с и 4050; Лунный прииск — 361 с и 6912. При темпе 0,6 время в 1,67 раза больше. Шаг времени у наёмного грузовика 1/20 с вместо 1/60: время пласта отличается меньше чем на 10%, ходок столько же (проверено тестом).
+**Numbers** (a headless run of the rules, test `crew.test.js`, pace 1): the first layer of Iron Quarry takes 344 s, 9 trips, 1680 coins of pay; Sulfur 490 s and 2592; Copper 381 s and 2592; Crystal Mine 318 s and 4050; Moon Diggings 361 s and 6912. At pace 0.6 the time is 1.67 times longer. The time step of the hired truck is 1/20 s instead of 1/60: the layer time differs by less than 10%, the number of trips is the same (checked by a test).
 
-**Не сделано:** звука у чужого грузовика нет; водителя не видно (кабина пустая); соседи-торговцы руду со склада не покупают; баланс платы человеком не проигран.
+**Not done:** another truck has no sound; the driver is not visible (the cab is empty); neighbour traders do not buy ore from the depot; the balance of the pay has not been played by a human.

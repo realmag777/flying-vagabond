@@ -1,58 +1,58 @@
-# Сверка модели с лётным руководством
+# Comparison of the model with the flight manual
 
-Дата: 16 ноября 2026. Самолёт Trainer, «голое» ядро без помощников (реализм 100) в штиль, масса 1157 кг (2550 фунтов), уровень моря, стандартная атмосфера, штиль. Ориентир — Cessna 172S, лётное руководство (POH).
+Date: 16 November 2026. Aircraft Trainer, "bare" core without assists (realism 100) in calm air, mass 1157 kg (2550 lb), sea level, standard atmosphere, calm. The reference is the Cessna 172S, flight manual (POH).
 
-Каждая строка — автоматический тест: `npm test` проверяет допуск, `npm run validate` печатает эту таблицу заново. Значения измерены на работающей симуляции, а не посчитаны отдельно.
+Each row is an automated test: `npm test` checks the tolerance, `npm run validate` prints this table again. The values were measured on a running simulation, not calculated separately.
 
-| Проверка | Единицы | Цель | Получилось | Отклонение | Допуск | Итог |
+| Check | Units | Target | Result | Deviation | Tolerance | Pass |
 |---|---|---|---|---|---|---|
-| Сваливание, чистое крыло, малый газ | узлы CAS | 53.0 | 51.5 | −2.9% | ±10% | да |
-| Сваливание, закрылки 30°, малый газ | узлы CAS | 48.0 | 46.9 | −2.3% | ±10% | да |
-| Подъём носового колеса возможен не позже | узлы CAS | ≤ 59 | 20.6 | — | диапазон | да |
-| Статические обороты на полном газе | об/мин | 2300–2400 | 2325 | — | диапазон | да |
-| Разбег (закрылки 10°, короткая полоса) | м | 293 | 308 | +5.0% | ±15% | да |
-| Взлётная дистанция до 50 футов | м | 497 | 552 | +11.1% | ±15% | да |
-| Скороподъёмность у земли на 74 узлах | фут/мин | 730 | 764 | +4.6% | ±10% | да |
-| Скорость наилучшей скороподъёмности | узлы CAS | 74.0 | 79.0 | +6.8% | ±15% | да |
-| Качество на планировании, 68 узлов | L/D | 9.10 | 9.61 | +5.6% | ±10% | да |
-| Крейсер 75% мощности, 4000 футов | узлы TAS | 119 | 116 | −2.3% | ±10% | да |
-| Крейсер 75% мощности, 8000 футов | узлы TAS | 124 | 120 | −3.3% | ±10% | да |
-| Максимальная скорость у земли | узлы TAS | 126 | 125 | −0.7% | ±10% | да |
-| Пробег (закрылки 30°, максимальное торможение) | м | 175 | 181 | +3.5% | ±15% | да |
-| Посадочная дистанция с 50 футов | м | 407 | 377 | −7.4% | ±15% | да |
-| Скорость крена, полный элерон, 100 узлов | °/с | 40–70 | 52.9 | — | диапазон | да |
-| Постоянная времени крена, 105 узлов | с | 0.13 | 0.11 | −15.1% | ±30% | да |
-| Постоянная времени крена, 61 узел | с | 0.24 | 0.20 | −17.4% | ±30% | да |
-| Перекладка крена 30° → 30°, посадочная конфигурация | с | ≤ 4 | 2.95 | — | диапазон | да |
+| Stall, clean wing, idle power | knots CAS | 53.0 | 51.5 | −2.9% | ±10% | yes |
+| Stall, flaps 30°, idle power | knots CAS | 48.0 | 46.9 | −2.3% | ±10% | yes |
+| Nose wheel lift possible no later than | knots CAS | ≤ 59 | 20.6 | — | range | yes |
+| Static RPM at full throttle | RPM | 2300–2400 | 2325 | — | range | yes |
+| Takeoff run (flaps 10°, short field) | m | 293 | 308 | +5.0% | ±15% | yes |
+| Takeoff distance to 50 feet | m | 497 | 552 | +11.1% | ±15% | yes |
+| Rate of climb at sea level at 74 knots | ft/min | 730 | 764 | +4.6% | ±10% | yes |
+| Best rate-of-climb speed | knots CAS | 74.0 | 79.0 | +6.8% | ±15% | yes |
+| Glide ratio, 68 knots | L/D | 9.10 | 9.61 | +5.6% | ±10% | yes |
+| Cruise 75% power, 4000 feet | knots TAS | 119 | 116 | −2.3% | ±10% | yes |
+| Cruise 75% power, 8000 feet | knots TAS | 124 | 120 | −3.3% | ±10% | yes |
+| Maximum speed at sea level | knots TAS | 126 | 125 | −0.7% | ±10% | yes |
+| Landing roll (flaps 30°, maximum braking) | m | 175 | 181 | +3.5% | ±15% | yes |
+| Landing distance from 50 feet | m | 407 | 377 | −7.4% | ±15% | yes |
+| Roll rate, full aileron, 100 knots | °/s | 40–70 | 52.9 | — | range | yes |
+| Roll time constant, 105 knots | s | 0.13 | 0.11 | −15.1% | ±30% | yes |
+| Roll time constant, 61 knots | s | 0.24 | 0.20 | −17.4% | ±30% | yes |
+| Roll reversal 30° → 30°, landing configuration | s | ≤ 4 | 2.95 | — | range | yes |
 
-CAS — калиброванная скорость (без ошибки прибора), TAS — истинная.
+CAS — calibrated airspeed (without instrument error), TAS — true airspeed.
 
-## Как читать таблицу
+## How to read the table
 
-- **Сваливание.** Тест-пилот убирает газ и гасит скорость примерно на узел в секунду, пока самолёт не свалится; записывается наименьшая достигнутая скорость. В руководстве 48 и 40 узлов по прибору — это 53 и 48 калиброванных.
-- **Подъём носового колеса.** В руководстве это приём пилота (поднять нос на 55 узлах), а не свойство самолёта. Измерено другое: с какой скорости полностью взятая ручка вообще способна поднять нос на взлётном режиме — с 20.6 узла. Значит, поднять нос на 55 узлах можно с запасом.
-- **Взлёт и посадка** выполнены техникой из руководства: взлёт с тормозов на полном газе, закрылки 10°; посадка с закрылками 30°, без тяги, с максимальным торможением. В тесте отрыв получился на 58.0 узла (цель 56), на 50 футах — 61.4 (цель 59.5); касание на 55.1 узла со снижением 0.46 м/с.
-- **Скорость наилучшей скороподъёмности.** Максимум у нас на 79 узлах (790 фут/мин), а не на 74: кривая около максимума пологая, между 74 и 79 узлами разница 26 фут/мин.
-- **Скорость крена.** Прямого измерения для этого самолёта в открытых источниках нет. Диапазон 40–70 °/с — оценка; строгая проверка — норматив перекладки крена и постоянная времени из лётных испытаний NASA.
+- **Stall.** The test pilot closes the throttle and bleeds off speed at about a knot per second until the aircraft stalls; the lowest speed reached is recorded. The manual gives 48 and 40 knots by the instrument — that is 53 and 48 calibrated.
+- **Nose wheel lift.** In the manual this is a pilot technique (raise the nose at 55 knots), not a property of the aircraft. Something else was measured: from what speed a fully pulled stick can raise the nose at all at takeoff power — from 20.6 knots. So the nose can be raised at 55 knots with a margin.
+- **Takeoff and landing** were flown with the technique from the manual: takeoff from the brakes at full throttle, flaps 10°; landing with flaps 30°, without thrust, with maximum braking. In the test the liftoff came at 58.0 knots (target 56), at 50 feet — 61.4 (target 59.5); touchdown at 55.1 knots with a descent of 0.46 m/s.
+- **Best rate-of-climb speed.** Our maximum is at 79 knots (790 ft/min), not at 74: the curve near the maximum is flat, between 74 and 79 knots the difference is 26 ft/min.
+- **Roll rate.** There is no direct measurement for this aircraft in open sources. The range 40–70 °/s is an estimate; the strict check is the roll reversal norm and the time constant from NASA flight tests.
 
-## Что сошлось хуже всего и почему
+## What matched worst and why
 
-1. **Взлётная дистанция до 50 футов: +11.1%.** Сразу после отрыва самолёт набирает высоту медленнее настоящего. Вероятная причина — тяга винта на малых скоростях или индуктивное сопротивление на больших углах атаки; тест-пилот к тому же отрывается на 2 узла позже цели. В допуск укладывается, но запас небольшой.
-2. **Посадочная дистанция: −7.4%.** Наш тест-пилот касается полосы на 55 узлах, не добирая до минимальной скорости: я ограничил ему угол тангажа 9°, чтобы не задеть хвостом. Из-за этого воздушный участок короче, чем в руководстве.
-3. **Крен быстрее лётных испытаний на 15–17%.** Зависит от момента инерции по крену, а точного значения для полной загрузки нет ни в одном источнике (см. [physics-sources.md](physics-sources.md)).
-4. **Планирование +5.6% и крейсер −2…−3%** тянут в разные стороны: добавить сопротивления — улучшится первое и ухудшится второе. Оставлено посередине.
+1. **Takeoff distance to 50 feet: +11.1%.** Right after liftoff the aircraft climbs more slowly than the real one. The probable cause is the propeller thrust at low speeds or the induced drag at high angles of attack; the test pilot also lifts off 2 knots later than the target. It is within tolerance, but the margin is small.
+2. **Landing distance: −7.4%.** Our test pilot touches the runway at 55 knots, short of the minimum speed: I limited its pitch angle to 9° so it would not strike the tail. Because of this the air segment is shorter than in the manual.
+3. **Roll is faster than the flight tests by 15–17%.** It depends on the roll moment of inertia, and there is no exact value for full load in any source (see [physics-sources.md](physics-sources.md)).
+4. **Glide +5.6% and cruise −2…−3%** pull in different directions: adding drag would improve the first and worsen the second. Left in the middle.
 
-## Пересчёт скоростей «по прибору → калиброванная»
+## Conversion of speeds "indicated → calibrated"
 
-Сделан по таблице поправок из руководства, которую я воспроизвёл по памяти и по опорным точкам из конспекта (48 → 53, 40 → 48, 105 → 102 узла). Сама страница с полной таблицей поправок в этой сессии не открывалась. От этого зависят цели «отрыв на 56», «на 50 футах 59.5» и «заход 62.5 узла»; ошибка в 1–2 узла сдвинет дистанции взлёта и посадки на несколько процентов.
+Made from the correction table in the manual, which I reproduced from memory and from the reference points in the notes (48 → 53, 40 → 48, 105 → 102 knots). The page with the full correction table itself was not opened in this session. The targets "liftoff at 56", "at 50 feet 59.5" and "approach 62.5 knots" depend on it; an error of 1–2 knots would shift the takeoff and landing distances by a few percent.
 
-## Что не проверялось
+## What was not checked
 
-- Частота и затухание колебаний по рысканию и крену («голландский шаг») — данные лётных испытаний есть, тест не написан. Записано в `backlog.md`.
-- Поведение в штопоре и на закритических углах — модель там условная, сверять не с чем.
-- Взлёт и посадка на траве, на высоте и при ветре по таблицам руководства.
-- Скорость физики в браузере — измерена только в Node.
+- Frequency and damping of yaw and roll oscillations ("Dutch roll") — flight test data exists, the test is not written. Recorded in `backlog.md`.
+- Behaviour in a spin and at post-stall angles — the model is nominal there, nothing to compare with.
+- Takeoff and landing on grass, at altitude and in wind, by the manual tables.
+- Physics speed in the browser — measured only in Node.
 
-## Полёт по кругу
+## Circuit flight
 
-Тест-пилот (`npm run pattern`) делает полный круг только через публичный интерфейс управления: разбег, отрыв, набор на 74 узлах, четыре разворота, заход по глиссаде 3.5°, выравнивание, касание, пробег до остановки. В штиль: 317 секунд, касание в 108 м за торцом и в 0.1 м от оси, снижение в момент касания 0.32 м/с. Тот же круг проходит при боковом ветре 4 м/с и 6 м/с с турбулентностью (касание в пределах полосы) — это тоже автотесты. Телеметрия пишется в CSV.
+The test pilot (`npm run pattern`) flies a full circuit only through the public control interface: takeoff run, liftoff, climb at 74 knots, four turns, approach on a 3.5° glide path, flare, touchdown, roll to a stop. In calm air: 317 seconds, touchdown 108 m past the threshold and 0.1 m from the centreline, descent rate at touchdown 0.32 m/s. The same circuit is flown in a crosswind of 4 m/s and of 6 m/s with turbulence (touchdown within the runway) — these are also automated tests. Telemetry is written to CSV.

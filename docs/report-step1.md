@@ -1,398 +1,398 @@
-# Отчёт по шагу 1: лётное ядро в браузере
+# Step 1 report: the flight core in the browser
 
-Дата: 16 ноября 2026. Метка в git: `kt3-step1`.
+Date: 16 November 2026. Git tag: `kt3-step1`.
 
-## 1. Что получилось
+## 1. What came out
 
-Браузерный авиасимулятор лёгкого самолёта Trainer. Открываешь страницу — стоишь на полосе острова; взлетаешь, делаешь круг, садишься. Физика сверена с лётным руководством Cessna 172S, лёгкость полёта регулируется ползунком «Реализм» от аркады до «как в жизни», а любой параметр самолёта можно менять прямо в полёте.
+A browser flight simulator of the light aircraft Trainer. You open the page and stand on the island runway; you take off, fly a circuit and land. The physics are checked against the Cessna 172S flight manual. The ease of flight is set with the "Realism" slider («Реализм») from arcade to "like real life", and any aircraft parameter can be changed during the flight.
 
-Состав:
+Contents:
 
-- **Лётное ядро** (`packages/flight-core`) — чистый JavaScript без зависимостей; работает в браузере и в Node. Шесть степеней свободы, аэродинамика по коэффициентам, поршневой мотор с винтом фиксированного шага, шасси со «щёточными» шинами, ветер и турбулентность, аварии.
-- **Слой помощников** — отдельно от физики; ими и управляет ползунок реализма.
-- **Клиент** (`packages/client`) на three.js: остров с рельефом, аэродром, океан с волнами, небо, облака, модель самолёта, четыре камеры, приборы, звук, клавиатура, мышь-штурвал, геймпад.
-- **Панель разработчика** (F2).
-- **Тесты**: 37 автотестов ядра и тест-пилота, браузерный тест со взлётом.
+- **Flight core** (`packages/flight-core`) — plain JavaScript with no dependencies; works in the browser and in Node. Six degrees of freedom, coefficient-based aerodynamics, a piston engine with a fixed-pitch propeller, landing gear with "brush" tyres, wind and turbulence, crashes.
+- **Assist layer** — separate from the physics; the realism slider controls it.
+- **Client** (`packages/client`) on three.js: an island with terrain, an airfield, an ocean with waves, sky, clouds, an aircraft model, four cameras, instruments, sound, keyboard, mouse-yoke, gamepad.
+- **Developer panel** (F2).
+- **Tests**: 37 automated tests of the core and the test pilot, a browser test with a takeoff.
 
-## 2. Как запустить
+## 2. How to run
 
-Нужен Node.js 22 или новее. В папке проекта:
+Node.js 22 or newer is needed. In the project folder:
 
 ```
 npm install
 npm run dev
 ```
 
-Открыть `http://127.0.0.1:8157` и нажать «Лететь». Сервер слушает только этот компьютер.
+Open `http://127.0.0.1:8157` and press "Fly" («Лететь»). The server listens only on this computer.
 
-Готовая сборка для любого веб-сервера (просто статические файлы):
+A ready build for any web server (plain static files):
 
 ```
 npm run build
 ```
 
-Результат — папка `packages/client/dist`. На серверы я ничего не выкладывал.
+The result is the folder `packages/client/dist`. I did not upload anything to any server.
 
-Проверки:
+Checks:
 
 ```
-npm test              # ядро, помощники, сверка с руководством, полёт по кругу
-npm run validate      # таблица сверки
-npm run pattern       # полёт тест-пилота по кругу, телеметрия в CSV
-npm run test:browser  # взлёт в настоящем браузере (нужен запущенный npm run dev)
+npm test              # core, assists, manual comparison, circuit flight
+npm run validate      # comparison table
+npm run pattern       # test pilot flies a circuit, telemetry to CSV
+npm run test:browser  # takeoff in a real browser (needs npm run dev running)
 ```
 
-## 3. Что и как тестировать
+## 3. What to test and how
 
-Игра стартует на настройке «Лёгкий» (реализм 35): самолёт сам держит ось полосы, сам координирует развороты и не даёт свалиться.
+The game starts on the "Easy" setting (realism 35): the aircraft holds the runway centreline itself, coordinates turns itself and does not let you stall.
 
-1. **Взлёт.** B — снять стояночный тормоз, W держать до полного газа, на 55 узлах стрелку ↓ на себя. Набор на 75 узлах.
-2. **Круг.** Развороты стрелками ← →; газ W / S; высоту держать по правой шкале.
-3. **Посадка.** F три раза — закрылки 30°; на прямой 65 узлов; над полосой убрать газ (S) и плавно тянуть ручку. После касания — пробел (тормоза). Для тренировки: F2 → «Полёт» → «Посадочная прямая».
-4. **Рычаг реализма.** F2 → «Реализм». Подвигать ползунок от 0 до 100 и повторить взлёт: на 0 самолёт летит почти сам, на 100 на разбеге уводит влево, нужны педали (A / D), можно свалиться и ударить хвостом.
-5. **Правка на лету.** F2 → «Самолёт» → `mass` → `total`: поставить 800 вместо 1157 — самолёт сразу станет резвее. Наведение на параметр показывает, откуда взято число.
-6. **Реплей.** F2 → «Полёт» → «Запись», полетать, «Стоп», «Проиграть».
-7. **Камеры** — клавиши 1–4 или C. **Мышь-штурвал** — M.
+1. **Takeoff.** B — release the parking brake, hold W to full throttle, at 55 knots press the ↓ arrow (pull back). Climb at 75 knots.
+2. **Circuit.** Turn with the ← → arrows; throttle W / S; hold altitude by the right-hand scale.
+3. **Landing.** F three times — flaps 30°; on final 65 knots; over the runway close the throttle (S) and pull the stick back smoothly. After touchdown — space (brakes). For practice: F2 → "Flight" («Полёт») → "Landing final" («Посадочная прямая»).
+4. **Realism lever.** F2 → "Realism". Move the slider from 0 to 100 and repeat the takeoff: at 0 the aircraft almost flies itself, at 100 it pulls left on the takeoff run, you need the pedals (A / D), you can stall and strike the tail.
+5. **Live editing.** F2 → "Aircraft" («Самолёт») → `mass` → `total`: set 800 instead of 1157 — the aircraft at once becomes livelier. Hovering over a parameter shows where the number comes from.
+6. **Replay.** F2 → "Flight" → "Record" («Запись»), fly, "Stop" («Стоп»), "Play" («Проиграть»).
+7. **Cameras** — keys 1–4 or C. **Mouse-yoke** — M.
 
-Полная справка по клавишам — H.
+The full key reference is H.
 
-## 4. Сверка с лётным руководством
+## 4. Comparison with the flight manual
 
-Все 18 строк в допуске. Таблица, пояснения и слабые места — в [validation-step1.md](validation-step1.md). Коротко:
+All 18 rows are within tolerance. The table, the notes and the weak spots are in [validation-step1.md](validation-step1.md). In short:
 
-| Проверка | Цель | Получилось | Отклонение |
+| Check | Target | Result | Deviation |
 |---|---|---|---|
-| Сваливание, чистое крыло | 53 узла CAS | 51.5 | −2.9% |
-| Сваливание, закрылки 30° | 48 узлов CAS | 46.9 | −2.3% |
-| Разбег | 293 м | 308 | +5.0% |
-| Взлётная дистанция до 50 футов | 497 м | 552 | +11.1% |
-| Скороподъёмность на 74 узлах | 730 фут/мин | 764 | +4.6% |
-| Скорость наилучшей скороподъёмности | 74 узла | 79 | +6.8% |
-| Качество на планировании | 9.1 | 9.61 | +5.6% |
-| Крейсер 75%, 8000 футов | 124 узла TAS | 120 | −3.3% |
-| Максимальная скорость у земли | 126 узлов | 125 | −0.7% |
-| Пробег | 175 м | 181 | +3.5% |
-| Посадочная дистанция с 50 футов | 407 м | 377 | −7.4% |
-| Постоянная времени крена, 105 узлов | 0.13 с | 0.11 | −15.1% |
+| Stall, clean wing | 53 knots CAS | 51.5 | −2.9% |
+| Stall, flaps 30° | 48 knots CAS | 46.9 | −2.3% |
+| Takeoff run | 293 m | 308 | +5.0% |
+| Takeoff distance to 50 feet | 497 m | 552 | +11.1% |
+| Rate of climb at 74 knots | 730 ft/min | 764 | +4.6% |
+| Best rate-of-climb speed | 74 knots | 79 | +6.8% |
+| Glide ratio | 9.1 | 9.61 | +5.6% |
+| Cruise 75%, 8000 feet | 124 knots TAS | 120 | −3.3% |
+| Maximum speed at sea level | 126 knots | 125 | −0.7% |
+| Landing roll | 175 m | 181 | +3.5% |
+| Landing distance from 50 feet | 407 m | 377 | −7.4% |
+| Roll time constant, 105 knots | 0.13 s | 0.11 | −15.1% |
 
-Сверка идёт на «голом» ядре: без помощников, в штиль.
+The comparison runs on the "bare" core: without assists, in calm air.
 
-## 5. Производительность
+## 5. Performance
 
-Замеры — финальная сборка, Chromium 156, встроенная графика Intel Iris Xe, 1920 × 1080, в полёте над островом, три прогона по 20 секунд.
+Measurements — final build, Chromium 156, Intel Iris Xe integrated graphics, 1920 × 1080, in flight over the island, three runs of 20 seconds.
 
-| Метрика | Цель | Получилось |
+| Metric | Target | Result |
 |---|---|---|
-| Кадров в секунду | 60 | 60.0 во всех трёх прогонах |
-| 99% кадров не дольше | — | 16.9–17.0 мс |
-| Худший 1% кадров | не ниже 45 кадров/с | 58.7–59.0 |
-| Самый долгий кадр | — | 17.0–17.2 мс |
-| Видеокарта на кадр (вся сцена) | облака до 3 мс | 4.4–5.1 мс на всё вместе |
-| Физика на кадр | до 1 мс | 0.04–0.09 мс в браузере; 0.006 мс в Node |
-| Вызовов отрисовки / треугольников | — | 27–38 / 130–235 тысяч |
-| Память JavaScript | до 500 МБ всего | 21–23 МБ |
-| Вес загрузки | до 1 МБ кода | 177 КБ gzip (148 КБ brotli), ассетов нет |
-| От открытия страницы до «можно лететь» | до 5 с | 0.75–0.93 с с локального диска |
+| Frames per second | 60 | 60.0 in all three runs |
+| 99% of frames no longer than | — | 16.9–17.0 ms |
+| Worst 1% of frames | not below 45 frames/s | 58.7–59.0 |
+| Longest frame | — | 17.0–17.2 ms |
+| GPU per frame (whole scene) | clouds up to 3 ms | 4.4–5.1 ms for everything together |
+| Physics per frame | up to 1 ms | 0.04–0.09 ms in the browser; 0.006 ms in Node |
+| Draw calls / triangles | — | 27–38 / 130–235 thousand |
+| JavaScript memory | up to 500 MB total | 21–23 MB |
+| Download size | up to 1 MB of code | 177 KB gzip (148 KB brotli), no assets |
+| From opening the page to "ready to fly" | up to 5 s | 0.75–0.93 s from the local disk |
 
-Оговорки, без которых цифры читать нельзя:
+Caveats without which the numbers cannot be read:
 
-- **Замер шёл в скрытом (headless) режиме браузера**, но на настоящей Iris Xe. В обычном окне замерить не удалось: на этой машине окно теста, не стоящее на переднем плане, получает 1 кадр в секунду (та же история, что на контрольной точке 1; причина не найдена). Живые счётчики есть в панели F2 — их стоит посмотреть глазами.
-- **Разброс по запуску.** Когда машина была занята, остров строился 1.5 с вместо 0.65, а «готово» наступало через 2–3 с. В одном 30-секундном прогоне был одиночный кадр 83 мс (худший 1% — 42.7 кадра/с).
-- **По сети не мерил.** 177 КБ на канале 50 Мбит/с — это сотые доли секунды, так что оценка времени до полёта — около секунды, но это расчёт, а не замер.
-- **Облака отдельно не мерил** — только кадр целиком. Память видеокарты браузер не показывает; по расчёту текстуры рельефа занимают около 15 МБ.
-- **Остановка рендера на скрытой вкладке** сделана, но автотестом не проверена.
+- **The measurement ran in the hidden (headless) mode of the browser**, but on the real Iris Xe. I could not measure in a normal window: on this machine a test window that is not in the foreground gets 1 frame per second (the same story as at checkpoint 1; the cause was not found). Live counters are in the F2 panel — they are worth looking at by eye.
+- **Spread between runs.** When the machine was busy, the island was built in 1.5 s instead of 0.65, and "ready" came after 2–3 s. In one 30-second run there was a single frame of 83 ms (worst 1% — 42.7 frames/s).
+- **Not measured over the network.** 177 KB on a 50 Mbit/s link is hundredths of a second, so the estimate of time to flight is about one second, but that is a calculation, not a measurement.
+- **Clouds not measured separately** — only the whole frame. The browser does not show video memory; by calculation the terrain textures take about 15 MB.
+- **Stopping the render on a hidden tab** is implemented, but not verified by an automated test.
 
-## 6. Список рычагов (панель F2)
+## 6. List of levers (F2 panel)
 
-**Реализм**
-- общий ползунок 0–100 и четыре пресета: «Аркада», «Лёгкий», «Реалистичный», «Хардкор»;
-- помощники по отдельности (0–1): автокоординация разворота, демпфер тангажа, демпфер крена, возврат крыльев в горизонт, ограничитель угла атаки, автотриммер, помощь на земле;
-- физика: эффекты винта, турбулентность, допуск по жёсткости посадки и ударам, сваливание на крыло, затяжной срыв;
-- ручка: чувствительность, мягкость около центра;
-- свои пресеты: сохранить, скопировать как JSON, вставить из поля.
+**Realism**
+- a general slider 0–100 and four presets: "Arcade", "Easy", "Realistic", "Hardcore";
+- the assists separately (0–1): turn auto-coordination, pitch damper, roll damper, wings-level return, angle-of-attack limiter, auto-trim, ground assist;
+- physics: propeller effects, turbulence, tolerance for landing hardness and impacts, wing-drop stall, deep stall;
+- stick: sensitivity, softness near the centre;
+- your own presets: save, copy as JSON, paste from the field.
 
-**Самолёт** — каждое число из `data/aircraft/trainer.json`: масса и инерция, геометрия, таблицы подъёмной силы и сопротивления, все производные, закрылки, эффект земли, мотор, таблицы винта, стойки шасси, шины, пороги аварий. Меняется сразу; можно сбросить, скопировать файл целиком или вставить свой.
+**Aircraft** — every number from `data/aircraft/trainer.json`: mass and inertia, geometry, lift and drag tables, all derivatives, flaps, ground effect, engine, propeller tables, landing gear struts, tyres, crash thresholds. Changes apply at once; you can reset, copy the whole file or paste your own.
 
-**Полёт** — пауза, замедление ×0.25 и ×0.5, ускорение ×2 и ×4; перенос на торец полосы, на посадочную прямую (3 км, 300 м), на короткую прямую (1 км, 80 м), в крейсер на 1000 м; запись и проигрывание полёта; динамическое разрешение.
+**Flight** — pause, slow motion ×0.25 and ×0.5, speed-up ×2 and ×4; teleport to the runway threshold, to the landing final (3 km, 300 m), to the short final (1 km, 80 m), to cruise at 1000 m; recording and playback of a flight; dynamic resolution.
 
-**Телеметрия** — графики за 30 секунд: угол атаки, скольжение, скорость, вертикальная скорость, перегрузка, CL, CD, обороты, тяга, усилия на трёх стойках. Можно вывести поверх экрана.
+**Telemetry** — charts for 30 seconds: angle of attack, sideslip, speed, vertical speed, load factor, CL, CD, RPM, thrust, forces on the three gear struts. Can be shown over the screen.
 
-**Управление** — скорость отклонения ручки с клавиатуры, чувствительность мыши; геймпад: мёртвая зона, назначение осей, инверсия, калибровка центра.
+**Controls** — keyboard stick deflection speed, mouse sensitivity; gamepad: dead zone, axis mapping, inversion, centre calibration.
 
-**Погода** — ветер (сила и направление), турбулентность, облачность, высота и азимут солнца, дымка.
+**Weather** — wind (strength and direction), turbulence, cloud cover, sun height and azimuth, haze.
 
-**Счётчики** (вверху панели) — кадры в секунду, время кадра, физика, рендер, видеокарта, вызовы отрисовки, треугольники, память, разрешение.
+**Counters** (top of the panel) — frames per second, frame time, physics, render, GPU, draw calls, triangles, memory, resolution.
 
-## 7. Где я отступил от задания
+## 7. Where I departed from the brief
 
-- **Модель самолёта собрана кодом, а не загружается из glTF.** Это собственный низкополигональный ассет с подвижными элеронами, рулями, закрылками, винтом и колёсами; качать нечего, лицензировать нечего. Сжатие Meshopt и KTX2 не понадобилось. Конвейер glTF записан в backlog.
-- **Шести приборов в кабине нет.** Приборы — плоским слоем поверх экрана во всех видах; кабина простая (панель, козырёк, стойки, капот).
-- **Облака — два шумовых слоя**, а не объёмные. Выбраны как самый дешёвый вариант.
-- **Картинок и звуковых файлов нет вообще**: всё считается математикой, звук синтезируется. Генерация через Codex не понадобилась.
-- **Проверка в обычном окне браузера** не получилась из-за особенности этой машины (см. раздел 5).
+- **The aircraft model is built in code, not loaded from glTF.** It is our own low-poly asset with movable ailerons, rudders, flaps, propeller and wheels; nothing to download, nothing to license. Meshopt compression and KTX2 were not needed. The glTF pipeline is recorded in the backlog.
+- **There are no six cockpit instruments.** The instruments are a flat layer over the screen in all views; the cockpit is simple (panel, glare shield, pillars, cowling).
+- **The clouds are two noise layers**, not volumetric. They were chosen as the cheapest option.
+- **There are no pictures or sound files at all**: everything is computed by maths, the sound is synthesised. Generation through Codex was not needed.
+- **Checking in a normal browser window** did not work because of a quirk of this machine (see section 5).
 
-## 8. Известные ограничения
+## 8. Known limitations
 
-- На «Хардкоре» с клавиатуры летать трудно: клавиша даёт ручку до упора. Для клавиатуры подходят «Лёгкий» и «Аркада».
-- Штопор условный; за срывом модель упрощённая.
-- Земля под колёсами считается горизонтальной — посадка на склон будет неточной.
-- На воду садиться нельзя: касание воды — авария (так и задумано для шага 1). *Позже изменено: Vagabond стал амфибией, см. раздел 11.*
-- Тест-пилот садится на 59 узлах — быстрее, чем положено; посадку «по-человечески» он не выравнивает до минимальной скорости.
-- Пересчёт скоростей руководства «по прибору → калиброванные» сделан по опорным точкам, полную таблицу поправок я не открывал.
-- Звук я не слышал: проверено только, что он запускается без ошибок.
-- Геймпад проверен только по коду — физического устройства у меня нет.
+- On "Hardcore" it is hard to fly with the keyboard: a key gives the stick full deflection. "Easy" and "Arcade" suit the keyboard.
+- The spin is nominal; beyond the stall the model is simplified.
+- The ground under the wheels is treated as horizontal — landing on a slope will be inaccurate.
+- You cannot land on water: touching water is a crash (that is how it was meant for step 1). *Changed later: Vagabond became an amphibian, see section 11.*
+- The test pilot lands at 59 knots — faster than it should; it does not flare the landing "like a human" down to the minimum speed.
+- The conversion of manual speeds "indicated → calibrated" was made from reference points; I did not open the full correction table.
+- I did not hear the sound: I only checked that it starts without errors.
+- The gamepad was checked only by the code — I have no physical device.
 
-Всё найденное, но не сделанное — в [backlog.md](backlog.md).
+Everything found but not done is in [backlog.md](backlog.md).
 
-## 9. Предложения на шаг 2 (только предложения)
+## 9. Proposals for step 2 (proposals only)
 
-1. **Второй аэродром и перелёт между островами** — первый осмысленный маршрут, заодно проверка генерации мира из JSON.
-2. **Летающий остров** с посадочной площадкой: архитектура запроса поверхности это уже допускает.
-3. **Самолёт-амфибия** как второй файл самолёта с поплавками — проверка того, что ядро не привязано к одной машине.
-4. **Интерфейс для агентов**: тест-пилот уже летает через тот же `setControls / getState`, что и клавиатура; поверх него можно сделать подключение по MCP.
-5. **Перенос физики на сервер** как судьи: ядро уже работает в Node и детерминировано.
-6. **Настоящая кабина с шестью приборами** и объёмные облака — если хочется красоты раньше, чем механик.
+1. **A second airfield and a flight between islands** — the first meaningful route, and a check of world generation from JSON at the same time.
+2. **A flying island** with a landing pad: the surface-query architecture already allows it.
+3. **An amphibian aircraft** as a second aircraft file with floats — a check that the core is not tied to one machine.
+4. **An interface for agents**: the test pilot already flies through the same `setControls / getState` as the keyboard; an MCP connection can be built on top of it.
+5. **Moving the physics to a server** as a referee: the core already works in Node and is deterministic.
+6. **A real cockpit with six instruments** and volumetric clouds — if you want beauty before the mechanics.
 
-## 10. Правки после первого облёта (16 ноября)
+## 10. Fixes after the first flight (16 November)
 
-Росс полетал и дал три замечания. Что сделано по каждому.
+Ross flew it and gave three remarks. What was done about each.
 
-### 10.1. Сигнал сваливания жужжал постоянно, самолёт качало вверх-вниз
+### 10.1. The stall warning buzzed all the time, the aircraft rocked up and down
 
-Это была моя ошибка в помощниках, а не в физике. Автотриммер копил триммер, пока держишь «на себя», и за пять секунд накручивал его до упора. После этого самолёт висел на предсрывном угле атаки с сигналом и раскачивался. Ограничитель угла атаки этому не мешал: он следил только за ручкой, а не за триммером.
+This was my mistake in the assists, not in the physics. The auto-trim accumulated trim while you held "back", and in five seconds wound it up to the stop. After that the aircraft hung at a pre-stall angle of attack with the warning on and rocked. The angle-of-attack limiter did not prevent it: it watched only the stick, not the trim.
 
-Воспроизведено сценарием «новичок держит клавишу 12 секунд после отрыва и отпускает»: сигнал звучал 97% времени в воздухе.
+Reproduced with the scenario "a novice holds the key for 12 seconds after liftoff and releases it": the warning sounded 97% of the time in the air.
 
-Что изменено (`packages/flight-core/src/assists.js`):
+What was changed (`packages/flight-core/src/assists.js`):
 
-- **Автотриммер заменён удержанием тангажа.** Отпустил ручку — самолёт держит тот наклон носа, который был. Ручка при этом всегда работает напрямую.
-- **Удержание не держит невозможное.** Если скорость падает и угол атаки растёт, нос сам плавно опускается до безопасного наклона и там остаётся.
-- **Ограничитель угла атаки теперь настоящий:** он ограничивает руль высоты целиком (ручка плюс триммер) и держит угол на 3° ниже порога сигнала, поэтому сигнал при работающем ограничителе молчит.
+- **The auto-trim is replaced by pitch hold.** Release the stick — the aircraft keeps the nose attitude it had. The stick always works directly.
+- **The hold does not hold the impossible.** If the speed falls and the angle of attack grows, the nose itself lowers smoothly to a safe attitude and stays there.
+- **The angle-of-attack limiter is now real:** it limits the whole elevator (stick plus trim) and keeps the angle 3° below the warning threshold, so the warning is silent while the limiter works.
 
-В том же сценарии после правки: сигнал 0.8% времени (короткий момент на отрыве), качания нет, ровный набор около 700 футов в минуту. Сценарий стал автотестом.
+In the same scenario after the fix: warning 0.8% of the time (a short moment at liftoff), no rocking, a steady climb of about 700 feet per minute. The scenario became an automated test.
 
-### 10.2. Самолёт тяжёлый, как Боинг, и медленный — сделать легче и втрое быстрее
+### 10.2. The aircraft is heavy like a Boeing and slow — make it lighter and three times faster
 
-Trainer сверен с лётным руководством Cessna 172, и ломать его числа я не стал. Вместо этого сделан второй самолёт, **Vagabond**, — он теперь стоит по умолчанию. Trainer остался: переключатель есть на стартовом экране и в панели F2 → «Самолёт».
+Trainer is checked against the Cessna 172 flight manual, and I did not break its numbers. Instead a second aircraft was made, **Vagabond** — it is now the default. Trainer stays: the switch is on the start screen and in the F2 panel → "Aircraft".
 
 | | Trainer | Vagabond |
 |---|---|---|
-| Масса | 1157 кг | 600 кг |
-| Максимальная скорость у земли | 125 узлов | 379 узлов (в 3.0 раза больше) |
-| Сваливание, чистое крыло / закрылки | 51 / 47 узлов | 44 / 36 узлов |
-| Разбег | 308 м | 54 м |
-| Пробег | 181 м | 137 м |
-| Скороподъёмность | 790 фут/мин (лучшая) | 5100 фут/мин на 100 узлах; на большей скорости не мерил |
-| Скорость крена на 100 узлах | 53 °/с | 84 °/с |
+| Mass | 1157 kg | 600 kg |
+| Maximum speed at sea level | 125 knots | 379 knots (3.0 times more) |
+| Stall, clean wing / flaps | 51 / 47 knots | 44 / 36 knots |
+| Takeoff run | 308 m | 54 m |
+| Landing roll | 181 m | 137 m |
+| Rate of climb | 790 ft/min (best) | 5100 ft/min at 100 knots; not measured at higher speed |
+| Roll rate at 100 knots | 53 °/s | 84 °/s |
 
-Цифры Vagabond измерены теми же инструментами, что и сверка Trainer; они закреплены автотестами (`packages/flight-core/test/vagabond.test.js`).
+The Vagabond numbers were measured with the same tools as the Trainer comparison; they are fixed by automated tests (`packages/flight-core/test/vagabond.test.js`).
 
-Vagabond — игровой самолёт, не модель настоящего. Что для него пришлось добавить в ядро:
+Vagabond is a game aircraft, not a model of a real one. What had to be added to the core for it:
 
-- **Другой тип мотора.** Поршневой мотор с винтом фиксированного шага не может тянуть и на 40, и на 375 узлах. У Vagabond условная «турбина»: тяга следует за газом и почти не падает со скоростью. На закрытом газе винт работает как воздушный тормоз — иначе такой чистый самолёт не затормозить перед посадкой.
-- **Нагрузка на рули.** На большой скорости ручка отклоняет рули меньше, как это было бы у живого пилота. Полный рывок на себя на любой скорости даёт около 4 единиц перегрузки вместо разрушения самолёта (без этого на 350 узлах выходило 15).
-- **Мощные закрылки** с большим сопротивлением.
+- **A different engine type.** A piston engine with a fixed-pitch propeller cannot pull both at 40 and at 375 knots. Vagabond has a nominal "turbine": thrust follows the throttle and hardly falls with speed. With the throttle closed, the propeller works as an air brake — otherwise such a clean aircraft cannot be slowed before landing.
+- **Control load.** At high speed the stick deflects the control surfaces less, as it would for a live pilot. A full pull back at any speed gives about 4 units of load factor instead of destroying the aircraft (without it, at 350 knots it came to 15).
+- **Powerful flaps** with high drag.
 
-Оба добавления описаны данными в файле самолёта; для Trainer они выключены, его сверка с руководством не изменилась.
+Both additions are described by data in the aircraft file; for Trainer they are switched off, its comparison with the manual did not change.
 
-### 10.3. Управление с клавиатуры
+### 10.3. Keyboard control
 
-Ручка от клавиши теперь отклоняется и возвращается в центр примерно в 1.6 раза быстрее; на «Аркаде» и «Лёгком» убрана лишняя вялость около центра.
+The stick from a key now deflects and returns to centre about 1.6 times faster; on "Arcade" and "Easy" the excess sluggishness near the centre is removed.
 
-### 10.4. Состояние проверок после правок
+### 10.4. State of the checks after the fixes
 
-- `npm test`: 46 автотестов, все зелёные (было 37).
-- Браузерный тест на Vagabond зелёный: отрыв примерно через 7 секунд после снятия тормоза, 60 кадров в секунду.
-- Сверка Trainer с руководством: те же 18 строк, все в допуске.
+- `npm test`: 46 automated tests, all green (was 37).
+- The browser test on Vagabond is green: liftoff about 7 seconds after releasing the brake, 60 frames per second.
+- Trainer comparison with the manual: the same 18 rows, all within tolerance.
 
-### 10.5. Что стоит знать
+### 10.5. What to know
 
-- **Vagabond выглядит как Trainer.** Отдельной модели у него нет: та же картинка при других лётных данных (в частности, размах крыла по физике 9.6 м, на картинке 10.9 м).
-- **Тест-пилот летает по кругу только на Trainer.** Его скорости и коэффициенты подобраны под него; для Vagabond автотестами проверены взлёт, посадка и поведение помощников, но не полный круг.
-- **Vagabond очень резвый:** остров 8 км он пересекает за 40 секунд, а набор 5000 футов в минуту быстро уводит в облака. Если это слишком, тяга и сопротивление правятся в F2 → «Самолёт» → `engine.thrustMaxN` и `aero.CD0`.
-- **Звук мотора у Vagabond прежний,** поршневой.
+- **Vagabond looks like Trainer.** It has no separate model: the same picture with different flight data (in particular, the wingspan in the physics is 9.6 m, in the picture 10.9 m).
+- **The test pilot flies a circuit only on Trainer.** Its speeds and coefficients are tuned for it; for Vagabond the automated tests checked takeoff, landing and the behaviour of the assists, but not a full circuit.
+- **Vagabond is very lively:** it crosses the 8 km island in 40 seconds, and a climb of 5000 feet per minute quickly takes it into the clouds. If that is too much, thrust and drag are edited in F2 → "Aircraft" → `engine.thrustMaxN` and `aero.CD0`.
+- **The engine sound of Vagabond is the same,** piston.
 
-## 11. Архипелаг, летающие острова и посадка на воду (16 ноября)
+## 11. The archipelago, flying islands and landing on water (16 November)
 
-Росс попросил: много разных островов с разными полосами и ландшафтами, острова, которые летают, и чтобы самолёт умел садиться на воду на «лыжах-колёсах». Это выходит за рамки шага 1 (там посадка на воду и летающие острова были записаны как «не делать»), сделано по прямой просьбе Росса.
+Ross asked for: many different islands with different runways and landscapes, islands that fly, and for the aircraft to be able to land on water on "ski-wheels". This goes beyond step 1 (there, landing on water and flying islands were recorded as "do not do"); it was done at Ross's direct request.
 
-### 11.1. Мир: девять островов
+### 11.1. The world: nine islands
 
-Вместо одного острова теперь архипелаг примерно 30 × 30 км. Все острова описаны данными в одном файле — `data/worlds/archipelago.json`: где стоит, какого типа, какие полосы. Новый остров — это новая запись в файле, код править не нужно.
+Instead of one island there is now an archipelago of about 30 × 30 km. All islands are described by data in one file — `data/worlds/archipelago.json`: where it stands, of what type, which runways. A new island is a new entry in the file, no code changes needed.
 
-| Остров | Ландшафт | Размер | Полоса |
+| Island | Landscape | Size | Runway |
 |---|---|---|---|
-| Домашний | зелёные холмы, лес | 8 км | асфальт 1000 × 30 м |
-| Дюны | пустыня, барханы | 6 км | асфальт 1400 × 35 м — самая длинная |
-| Уголёк | вулкан с кратером | 6 км | асфальт 520 × 22 м — короткая, у подножия |
-| Иней | снежные горы | 6 км | укатанный снег 800 × 30 м (скользко) |
-| Лагуна | атолл: кольцо суши вокруг мелкой воды | 5 км | трава 600 × 22 м |
-| Зубья | голые скалы из моря | 2 км | полосы нет |
-| Небесная гавань | летающий, 650 м над морем | 2.5 км | трава 520 × 24 м |
-| Корона | летающий, 1000 м над морем | 3 км | асфальт 700 × 26 м |
-| Гнездо | летающий, 1500 м над морем — выше облаков | 1.5 км | трава 320 × 20 м — самая трудная |
+| Home | green hills, forest | 8 km | asphalt 1000 × 30 m |
+| Dunes | desert, dunes | 6 km | asphalt 1400 × 35 m — the longest |
+| Ember | volcano with a crater | 6 km | asphalt 520 × 22 m — short, at the foot |
+| Frost | snowy mountains | 6 km | packed snow 800 × 30 m (slippery) |
+| Lagoon | atoll: a ring of land around shallow water | 5 km | grass 600 × 22 m |
+| Stacks | bare rocks out of the sea | 2 km | no runway |
+| Skyhaven | flying, 650 m above the sea | 2.5 km | grass 520 × 24 m |
+| Crown | flying, 1000 m above the sea | 3 km | asphalt 700 × 26 m |
+| Aerie | flying, 1500 m above the sea — above the clouds | 1.5 km | grass 320 × 20 m — the hardest |
 
-Что важно:
+What matters:
 
-- **Летающие острова настоящие для физики.** Сверху на них можно сесть и стоять, под ними можно пролететь, врезаться в скалу сбоку или снизу — авария. Полоса кончается обрывом: дальше воздух.
-- **Покрытия разные по трению:** асфальт, трава, песок, снег. На снегу тормозной путь заметно длиннее.
-- **У каждого аэродрома свои постройки** и своя вышка (камера «с вышки» берёт ближайшую).
-- **Карта** в правом верхнем углу: острова, полосы, сам самолёт; у летающих островов подписана высота. Клавиша **N** переключает масштаб (22 км → 8 км → скрыть).
-- **Помощь на разбеге** работает на любой полосе архипелага, а не только на домашней.
+- **The flying islands are real for the physics.** You can land on top of them and stand there, you can fly under them, and hitting the rock from the side or from below is a crash. The runway ends in a drop: beyond it is air.
+- **The surfaces differ in friction:** asphalt, grass, sand, snow. On snow the braking distance is much longer.
+- **Each airfield has its own buildings** and its own tower (the "from the tower" camera takes the nearest one).
+- **The map** in the top right corner: islands, runways, the aircraft itself; flying islands are labelled with their altitude. The **N** key switches the scale (22 km → 8 km → hide).
+- **The takeoff-run assist** works on any runway of the archipelago, not only the home one.
 
-### 11.2. Самолёт на поплавках с колёсами
+### 11.2. An aircraft on floats with wheels
 
-Vagabond теперь амфибия — именно такая, как описал Росс: два плавучих поплавка, в прорезях которых стоят колёса. Переключать ничего не нужно: на асфальт он садится на колёса, на воду — на поплавки.
+Vagabond is now an amphibian — exactly the kind Ross described: two buoyant floats with the wheels standing in slots in them. Nothing needs to be switched: on asphalt it lands on the wheels, on water on the floats.
 
-Как это устроено в физике (`packages/flight-core/src/sim.js`, описание — в `docs/physics-model.md`, раздел 14):
+How it works in the physics (`packages/flight-core/src/sim.js`, description in `docs/physics-model.md`, section 14):
 
-- У каждого поплавка четыре точки плавучести. Чем глубже точка в воде, тем сильнее её выталкивает — самолёт сам встаёт ровно и качается на волнах.
-- На разбеге вода сначала сильно тормозит, потом поплавки выходят на глиссирование, и сопротивление падает — как у настоящего гидросамолёта.
-- На малой скорости работает водяной руль (от педалей). Стояночный тормоз на воде работает как якорь.
-- Волны общие для картинки и физики: что видно, на том и качает.
-- Аварии остались: жёсткий удар о воду, касание воды крылом или винтом. Trainer на колёсах сесть на воду по-прежнему не может.
+- Each float has four buoyancy points. The deeper a point is in the water, the harder it is pushed out — the aircraft levels itself and rocks on the waves.
+- On the takeoff run the water first brakes strongly, then the floats come up onto the step, and the drag falls — as in a real seaplane.
+- At low speed the water rudder works (from the pedals). The parking brake on water works as an anchor.
+- The waves are shared by the picture and the physics: what you see is what rocks you.
+- Crashes remain: a hard impact on water, the wing or propeller touching water. Trainer on wheels still cannot land on water.
 
-Измерено в автотестах (штиль, полная масса):
+Measured in automated tests (calm, full mass):
 
-| | Получилось |
+| | Result |
 |---|---|
-| Взлёт с воды: время до отрыва / дистанция | около 13 с / 196 м (после правки поплавков из раздела 12; было 189 м) |
-| Посадка на воду: скорость касания | 48 узлов |
-| Пробег по воде до остановки | около 104 м |
-| На якоре на волнах две минуты | стоит, не переворачивается, винт воду не задевает |
+| Takeoff from water: time to liftoff / distance | about 13 s / 196 m (after the float fix from section 12; was 189 m) |
+| Landing on water: touchdown speed | 48 knots |
+| Roll on water to a stop | about 104 m |
+| At anchor on waves for two minutes | stays, does not capsize, the propeller does not touch the water |
 
-Цифры по воде — наш выбор для игрового самолёта, они не сверены ни с каким лётным руководством.
+The numbers for water are our choice for a game aircraft; they are not checked against any flight manual.
 
-### 11.3. Как попробовать
+### 11.3. How to try it
 
-1. Открыть игру, начать полёт. Самолёт стоит на Домашнем острове.
-2. **F2 → «Полёт»:** кнопки переноса на любую полосу архипелага и кнопка **«На воду у дома»**.
-3. С воды: снять стояночный тормоз (B), полный газ, чуть на себя — через 13 секунд самолёт в воздухе.
-4. Сесть на воду: закрылки, газ убрать, касаться на 45–50 узлах почти горизонтально. Садиться можно где угодно в море и в лагуне атолла.
-5. Слетать на летающий остров: ближайший, «Небесная гавань», виден с Домашнего на востоке, 650 м.
+1. Open the game, start a flight. The aircraft stands on Home Island.
+2. **F2 → "Flight":** buttons to teleport to any runway of the archipelago and the button **"On the water near home"** («На воду у дома»).
+3. From the water: release the parking brake (B), full throttle, slightly back — after 13 seconds the aircraft is in the air.
+4. Landing on water: flaps, close the throttle, touch down at 45–50 knots almost level. You can land anywhere in the sea and in the lagoon of the atoll.
+5. Fly to a flying island: the nearest, Skyhaven, is visible from Home to the east, 650 m.
 
-### 11.4. Проверки
+### 11.4. Checks
 
-- `npm test`: **60 автотестов, все зелёные** (было 46). Новые: поплавки (стоянка, взлёт, посадка, водяной руль, аварии), генератор островов, каждая полоса ровная и с заявленным покрытием, самолёт стоит на всех восьми полосах, взлёт с летающего острова, две минуты на волнах, взлёт с волн и посадка обратно.
-- Браузерный тест зелёный: самолёт встаёт на все 8 полос (три — на высоте 672, 1024 и 1522 м), держится на воде, взлетает с воды с клавиатуры; запись полёта повторяется точь-в-точь.
-- Сверка Trainer с лётным руководством не изменилась: те же 18 строк в допуске.
-- **Найдена и исправлена ошибка запуска:** если страницу открыть во вкладке, которая ещё не на экране, из девяти островов появлялся только Домашний. Автотесты этого не видели — ошибка всплыла, когда я открыл игру в обычной панели браузера. Теперь на неё есть проверка в браузерном тесте (на старом коде она падает, на исправленном проходит).
+- `npm test`: **60 automated tests, all green** (was 46). New ones: floats (parking, takeoff, landing, water rudder, crashes), the island generator, every runway is flat and has the declared surface, the aircraft stands on all eight runways, takeoff from a flying island, two minutes on waves, takeoff from waves and landing back.
+- The browser test is green: the aircraft stands on all 8 runways (three of them at altitudes of 672, 1024 and 1522 m), stays on water, takes off from water by keyboard; the flight recording repeats exactly.
+- The Trainer comparison with the flight manual did not change: the same 18 rows within tolerance.
+- **A start-up bug was found and fixed:** if the page was opened in a tab that was not yet on screen, only Home appeared out of nine islands. The automated tests did not see it — the bug surfaced when I opened the game in a normal browser panel. Now the browser test checks for it (on the old code it fails, on the fixed code it passes).
 
-### 11.5. Производительность с архипелагом
+### 11.5. Performance with the archipelago
 
-Тот же стенд: Chromium в скрытом режиме, Intel Iris Xe, 1920 × 1080.
+The same stand: Chromium in hidden mode, Intel Iris Xe, 1920 × 1080.
 
-| Метрика | Один остров (было) | Архипелаг |
+| Metric | One island (before) | Archipelago |
 |---|---|---|
-| Кадров в секунду | 60 | 60 |
-| Худший 1% кадров | 58.7–59.0 | 58.6–59.0 в шести прогонах из семи; в одном — 25.7 |
-| Видеокарта на кадр | 4.4–5.1 мс | от 5.6 до 14.3 мс, сильно скачет от запуска к запуску |
-| Вызовов отрисовки / треугольников | 27–38 / 130–235 тысяч | 28 / 93 тысячи (взлёт с Домашнего) |
-| Память JavaScript | 21–23 МБ | 59 МБ |
-| Вес загрузки | 177 КБ gzip | 188 КБ gzip (156 КБ brotli) |
-| До «можно лететь» | 0.75–0.93 с | 0.9 с: сначала строится Домашний остров, остальные восемь достраиваются в фоне ещё около 2 с |
+| Frames per second | 60 | 60 |
+| Worst 1% of frames | 58.7–59.0 | 58.6–59.0 in six runs of seven; in one — 25.7 |
+| GPU per frame | 4.4–5.1 ms | from 5.6 to 14.3 ms, jumps a lot from run to run |
+| Draw calls / triangles | 27–38 / 130–235 thousand | 28 / 93 thousand (takeoff from Home) |
+| JavaScript memory | 21–23 MB | 59 MB |
+| Download size | 177 KB gzip | 188 KB gzip (156 KB brotli) |
+| To "ready to fly" | 0.75–0.93 s | 0.9 s: Home Island is built first, the other eight are finished in the background for about 2 s more |
 
-Честно про разброс видеокарты: одна и та же сборка в одинаковых прогонах подряд давала то 5.6, то 11, то 14 мс. Последнюю правку надписей я проверил отдельно (три прогона с ней, три без) — разброс одинаковый, дело не в ней. Причину разброса я не нашёл; возможно, машина была занята другим. При 14 мс запас до 60 кадров в секунду маленький — **это стоит посмотреть глазами в панели F2 на живом окне.**
+Honestly about the GPU spread: the same build in identical runs one after another gave 5.6, then 11, then 14 ms. I checked the last change to the labels separately (three runs with it, three without) — the spread is the same, it is not the cause. I did not find the cause of the spread; perhaps the machine was busy with something else. At 14 ms the margin to 60 frames per second is small — **this is worth looking at by eye in the F2 panel in a live window.**
 
-### 11.6. Что стоит знать
+### 11.6. What to know
 
-- **Поплавки — упрощённая модель.** Восемь точек плавучести, глиссирование и сопротивление по простым формулам. Нет брызг, нет следа на воде, волна не сносит самолёт вбок, ветер на воде разворачивает слабее, чем в жизни.
-- **Садиться на летающий остров трудно:** полосы короткие, вокруг обрыв. На «Гнезде» 320 м — это почти предел для Vagabond.
-- **Склоны.** Полосы выровнены, но вне полос рельеф под колёсами по-прежнему считается горизонтальным (сила реакции без учёта уклона).
-- **Деревья и постройки не твёрдые** — сквозь них можно пролететь, как и раньше.
-- **Тест-пилот по-прежнему летает круг на плоском тестовом аэродроме** и только на Trainer. Посадку на летающий остров и на воду автопилот не выполняет; автотесты садятся на воду простым законом управления, не «по-человечески».
-- **Vagabond выглядит как Trainer на поплавках** — своей модели у него всё ещё нет.
-- **Звука воды нет** (плеск, шум глиссирования).
+- **The floats are a simplified model.** Eight buoyancy points, planing and drag by simple formulas. No spray, no wake on the water, the wave does not push the aircraft sideways, the wind on water turns it less than in real life.
+- **Landing on a flying island is hard:** the runways are short, with a drop around. On Aerie, 320 m is almost the limit for Vagabond.
+- **Slopes.** The runways are levelled, but off the runways the terrain under the wheels is still treated as horizontal (the reaction force ignores the slope).
+- **Trees and buildings are not solid** — you can fly through them, as before.
+- **The test pilot still flies the circuit on the flat test airfield** and only on Trainer. The autopilot does not land on a flying island or on water; the automated tests land on water with a simple control law, not "like a human".
+- **Vagabond looks like Trainer on floats** — it still has no model of its own.
+- **There is no water sound** (splash, planing noise).
 
-## 12. «Слишком жёсткая посадка» на воду (16 ноября)
+## 12. "Landing too hard" on water (16 November)
 
-Росс: сбрасываю газ до нуля, пытаюсь сесть на воду — каждый раз «слишком жёсткая посадка», и по скорости видно, что прихожу слишком быстро; медленнее сделать не могу.
+Ross: I cut the throttle to zero, try to land on the water — every time "landing too hard", and by the speed I can see I come in too fast; I cannot make it slower.
 
-### 12.1. Что было не так
+### 12.1. What was wrong
 
-Это снова помощники, не физика. Воспроизведено так: газ в ноль, клавишей «от себя» опустить нос и отпустить. Помощник «удержание наклона носа» честно держал тот наклон, который был в момент отпускания, — хоть 26° вниз. Самолёт пикировал до самой воды: газ на нуле, а скорость росла, вертикальная доходила до 50–60 м/с. Отсюда и «не могу сбавить скорость».
+This is the assists again, not the physics. Reproduced like this: throttle to zero, lower the nose with the "forward" key and release it. The "pitch hold" assist faithfully held the attitude it had at the moment of release — even 26° nose down. The aircraft dived all the way to the water: throttle at zero, and the speed grew, the vertical speed reached 50–60 m/s. That is why "I cannot slow down".
 
-Вторая ловушка — наоборот: если у воды тянуть «на себя», самолёт взмывал, терял скорость, а защита от сваливания не давала ему задрать нос для выравнивания. Он проваливался с 7–8 м/с и носом вниз.
+The second trap is the opposite: if you pull "back" near the water, the aircraft zoomed up, lost speed, and the stall protection did not let it raise the nose for the flare. It dropped at 7–8 m/s and nose down.
 
-Третья: даже после мягкого касания самолёт на пробеге по воде клевал носом на 5–9° и на волне цеплял воду винтом.
+The third: even after a soft touchdown, during the roll on water the aircraft pecked its nose down by 5–9° and on a wave caught the water with the propeller.
 
-### 12.2. Что сделано
+### 12.2. What was done
 
-- **Новый помощник «Помощь при посадке»** (`packages/flight-core/src/assists.js`). Самолёту не разрешено встречать поверхность быстрее мягкого касания: чем ниже, тем меньшая вертикальная скорость ему позволена (0.7 м/с у самой поверхности и ещё 0.2 м/с на каждый метр высоты). Всё, что сверх этого, поднимает нос: высоко — это вывод из пикирования, в последних метрах — выравнивание. Работает одинаково над водой, полосой и травой. У самой поверхности ему разрешено использовать тот запас подъёмной силы, который остальные помощники держат про запас (сигнал сваливания в момент касания может коротко прозвучать — как и в жизни).
-- **Удержание наклона носа больше не держит крутое пикирование:** отпустил клавишу — нос возвращается к пологому снижению (не круче 11°). Пикировать можно, но держа клавишу.
-- **Поплавки:** подъёмная сила от скорости теперь приложена ближе к носу поплавка (как у настоящих: воду режет передняя часть). Самолёт на пробеге по воде меньше клюёт носом. Первая, более сильная версия этой правки удвоила разбег при взлёте с воды — это поймал браузерный тест, взята умеренная.
-- Помощник включён на «Аркаде» и «Лёгком», выключен на «Реалистичном» и «Хардкоре»; между ними плавно ослабевает. Отдельный переключатель — F2 → «Реализм» → «Помощь при посадке».
+- **A new assist, "Landing assist"** (`packages/flight-core/src/assists.js`). The aircraft is not allowed to meet the surface faster than a soft touch: the lower it is, the smaller the vertical speed allowed (0.7 m/s at the surface itself and 0.2 m/s more for every metre of height). Anything beyond that raises the nose: high up, this is a dive recovery, in the last metres, a flare. It works the same over water, runway and grass. At the surface it is allowed to use the lift reserve that the other assists keep in reserve (the stall warning at the moment of touchdown may sound briefly — as in real life).
+- **Pitch hold no longer holds a steep dive:** release the key — the nose returns to a shallow descent (no steeper than 11°). You can dive, but only while holding the key.
+- **Floats:** the lift from speed is now applied closer to the nose of the float (as on real ones: the front part cuts the water). The aircraft pecks its nose less on the roll on water. The first, stronger version of this fix doubled the takeoff run from water — the browser test caught it, a moderate one was taken.
+- The assist is on at "Arcade" and "Easy", off at "Realistic" and "Hardcore"; between them it fades smoothly. A separate switch: F2 → "Realism" → "Landing assist".
 
-### 12.3. Проверка
+### 12.3. Check
 
-Новый инструмент `tools/testpilot/beginner-landing.mjs` сажает самолёт так, как это делает человек, который никогда не летал: газ в ноль и одна из восьми манер — ничего не трогать, опустить нос и отпустить, тянуть у самой воды, дёргать клавишу и так далее.
+The new tool `tools/testpilot/beginner-landing.mjs` lands the aircraft the way a person who has never flown does: throttle to zero and one of eight manners — touch nothing, lower the nose and release, pull near the water, jab the key, and so on.
 
-| | До правки | После |
+| | Before the fix | After |
 |---|---|---|
-| «Опустил нос на 3 с и отпустил», вертикальная скорость у воды | 56–63 м/с, авария | касание 0.8 м/с |
-| «Ничего не трогал», касание | 2.7 м/с | 0.9 м/с |
-| «Дёргал клавишу на себя у воды», касание | 8 м/с носом вниз, удар винтом | 1.2–1.4 м/с |
-| 128 заходов на море с волнами (два пресета, четыре курса к волне, с закрылками и без, восемь манер) | аварии примерно в трети | ни одной аварии |
-| Те же заходы на землю (32) | — | ни одной аварии |
+| "Lowered the nose for 3 s and released", vertical speed at the water | 56–63 m/s, crash | touchdown 0.8 m/s |
+| "Touched nothing", touchdown | 2.7 m/s | 0.9 m/s |
+| "Jabbed the pull-back key near the water", touchdown | 8 m/s nose down, propeller strike | 1.2–1.4 m/s |
+| 128 approaches to the sea with waves (two presets, four headings to the wave, with and without flaps, eight manners) | crashes in about a third | no crashes |
+| The same approaches to land (32) | — | no crashes |
 
-- `npm test`: **65 автотестов, все зелёные** (было 60). Новые: все манеры посадки на землю на «Аркаде» и «Лёгком»; те же заходы без помощника кончаются аварией (то есть работает именно он); 40 заходов на настоящее море с волнами; Trainer тоже выравнивается; пресеты.
-- Браузерный тест, настоящими клавишами: взлёт с воды, газ в ноль, нос вниз, все клавиши отпущены — пикирование до 43 м/с, касание на 0.9 м/с, самолёт стоит на поплавках.
-- Сверка Trainer с лётным руководством не изменилась.
+- `npm test`: **65 automated tests, all green** (was 60). New ones: all landing manners on land at "Arcade" and "Easy"; the same approaches without the assist end in a crash (so it is exactly the assist that works); 40 approaches to a real sea with waves; Trainer also flares; presets.
+- The browser test, with real keys: takeoff from water, throttle to zero, nose down, all keys released — a dive to 43 m/s, touchdown at 0.9 m/s, the aircraft stands on the floats.
+- The Trainer comparison with the flight manual did not change.
 
-### 12.4. Что стоит знать
+### 12.4. What to know
 
-- **Скорость касания без закрылков — 50–100 узлов** в зависимости от захода: помощник гасит вертикальную скорость, а не горизонтальную. На воде это безопасно, но пробег длинный. Чтобы садиться медленно (около 40 узлов), нужны закрылки: клавиша **F** — три нажатия, убрать — **V**.
-- **На «Реалистичном» и «Хардкоре» помощника нет:** там самолёт с газом на нуле сам идёт носом вниз, и выравнивать надо руками. Так задумано.
-- **Поздний рывок «на себя» с полными закрылками** всё ещё даёт твёрдое касание (до 6 м/с): самолёт взмывает и теряет скорость на высоте 20 м. На «Лёгком» это не авария, но ощутимо.
-- **Помощник не смотрит вперёд:** он знает только высоту под самолётом. От склона горы впереди он не спасёт.
-- **Нельзя «прижаться» к воде в пикировании** на лёгких пресетах: помощник отберёт ручку. Для бреющего полёта держать высоту самому — в горизонтальном полёте он не вмешивается.
+- **Touchdown speed without flaps is 50–100 knots** depending on the approach: the assist cancels the vertical speed, not the horizontal one. On water this is safe, but the roll is long. To land slowly (about 40 knots) you need flaps: key **F** — three presses, retract — **V**.
+- **On "Realistic" and "Hardcore" there is no assist:** there, with the throttle at zero, the aircraft goes nose down by itself, and you must flare by hand. This is by design.
+- **A late pull "back" with full flaps** still gives a hard touchdown (up to 6 m/s): the aircraft zooms up and loses speed at a height of 20 m. On "Easy" this is not a crash, but it is noticeable.
+- **The assist does not look ahead:** it knows only the height under the aircraft. It will not save you from a mountain slope ahead.
+- **You cannot "press down" to the water in a dive** on the light presets: the assist takes the stick away. For low flying, hold the height yourself — in level flight it does not interfere.
 
-## 13. Грузовые рейсы, монеты и сохранение (16 ноября)
+## 13. Cargo flights, coins and saving (16 November)
 
-Росс: простые миссии «из точки А в точку Б», круг как в GTA, лодки подплывают и грузят, плюс сохранение — чтобы после аварии загрузиться и переиграть. Это первый шаг за пределами лётного ядра: в игре появилась цель.
+Ross: simple missions "from point A to point B", a circle as in GTA, boats come alongside and load, plus saving — so that after a crash you can load and replay. This is the first step beyond the flight core: the game now has a goal.
 
-### 13.1. Как это выглядит для игрока
+### 13.1. What it looks like for the player
 
-1. В левом верхнем углу — монеты, название рейса и куда лететь: расстояние и курс. На ленте курса и на карте — отметка цели.
-2. Место погрузки отмечено **светящимся жёлтым кругом** со столбом света, который видно издалека. Нужно остановиться в круге.
-3. Подъезжает грузовичок (на аэродроме) или **подплывает лодка** (на воде), ящики по одному перелетают на борт. Круг в это время заполняется по окружности, на экране полоска погрузки. Тронулся с места — погрузка прервётся.
-4. Цель меняется на **зелёный круг** — место доставки. Долетел, остановился в круге, разгрузка, монеты.
-5. **J** — журнал рейсов: все рейсы, награды, что закрыто и почему. Можно взять другой рейс или повторить выполненный за половину награды.
+1. In the top left corner — coins, the name of the flight and where to fly: distance and heading. On the heading tape and on the map — the target marker.
+2. The loading place is marked with a **glowing yellow circle** with a column of light visible from afar. You must stop in the circle.
+3. A truck arrives (at an airfield) or a **boat comes alongside** (on water), the crates fly over to the aircraft one by one. The circle fills around its circumference meanwhile, and there is a loading bar on the screen. If you move off, loading is interrupted.
+4. The target changes to a **green circle** — the delivery place. Reach it, stop in the circle, unloading, coins.
+5. **J** — the flight log: all flights, rewards, what is closed and why. You can take another flight or repeat a completed one for half the reward.
 
-Рейсов десять, от простого к трудному: почта на Дюны, улов от рыбаков в море, лекарства на снежный Иней, запчасти смотрителю маяка у скал (посадка на воду), жемчуг из лагуны, инструменты на короткую полосу у вулкана, письма на летающий остров, лёд для рыбаков, кристаллы с Короны и посылка в Гнездо — самую короткую полосу выше облаков. Первые два открыты сразу, остальные открываются по мере выполнения. Четыре рейса требуют посадки на воду.
+There are ten flights, from simple to hard: mail to Dunes, a catch from fishermen at sea, medicine to snowy Frost, spare parts to the lighthouse keeper by the rocks (landing on water), pearls from the lagoon, tools to the short runway by the volcano, letters to a flying island, ice for fishermen, crystals from Crown and a parcel to Aerie — the shortest runway above the clouds. The first two are open at once, the rest open as you complete them. Four flights require landing on water.
 
-**Груз настоящий по весу:** от 20 до 110 кг добавляются к массе самолёта (у Vagabond она 600 кг), он заметно тяжелее отрывается и хуже набирает высоту.
+**The cargo is real by weight:** from 20 to 110 kg is added to the mass of the aircraft (for Vagabond it is 600 kg), it leaves the ground noticeably harder and climbs worse.
 
-### 13.2. Сохранение
+### 13.2. Saving
 
-- **K** — сохранить игру в любой момент (не после аварии). **L** — загрузить последнее сохранение.
-- Игра сама сохраняется после каждой погрузки и после каждой доставки.
-- После аварии на экране две кнопки: «Загрузить сохранение (L)» и «Заново (R)». Авария с грузом — груз потерян, но монеты остаются; загрузился — груз снова на борту.
-- На стартовом экране появляется кнопка **«Продолжить»** с описанием сохранения.
-- Сохраняется всё состояние полёта: место, скорость, положение рулей, газ, закрылки, груз, монеты, прогресс рейсов. Продолжение после загрузки совпадает с исходным полётом точь-в-точь — это проверяет автотест.
-- Сохранения лежат в браузере (на этом компьютере, в этом браузере). Слотов два: быстрое и автоматическое; «загрузить» берёт более свежее.
+- **K** — save the game at any moment (not after a crash). **L** — load the last save.
+- The game saves itself after every loading and after every delivery.
+- After a crash there are two buttons on the screen: "Load save (L)" («Загрузить сохранение (L)») and "Restart (R)" («Заново (R)»). A crash with cargo — the cargo is lost, but the coins stay; if you load — the cargo is on board again.
+- On the start screen a **"Continue"** («Продолжить») button appears with a description of the save.
+- The whole flight state is saved: position, speed, control surface positions, throttle, flaps, cargo, coins, flight progress. The continuation after loading matches the original flight exactly — an automated test checks this.
+- Saves live in the browser (on this computer, in this browser). There are two slots: quick and automatic; "load" takes the fresher one.
 
-### 13.3. Как устроено
+### 13.3. How it works
 
-- **Правила отдельно от картинки**, как и физика: новый пакет `packages/game-core` — миссии, монеты, сохранения. Без браузера и без рендера, работает в Node.
-- **Рейсы — это данные:** `data/missions/cargo.json`. Точка рейса — место на полосе острова или координаты на воде. Новый рейс — новая запись в файле.
-- **Рычаги** (F2 → «Рейсы»): радиус круга, порог скорости «остановился», время погрузки и разгрузки, множитель наград, доля за повторный рейс, штраф за аварию с грузом, монеты. Там же кнопки «поставить в круг», сохранить, загрузить, сбросить прогресс.
-- В ядро полёта добавлена одна вещь: масса груза (`payload`). Для Trainer и сверки с руководством ничего не изменилось — груз по умолчанию ноль.
+- **The rules are separate from the picture**, like the physics: a new package `packages/game-core` — missions, coins, saves. No browser and no rendering, works in Node.
+- **Flights are data:** `data/missions/cargo.json`. A flight point is a place on an island runway or coordinates on water. A new flight is a new entry in the file.
+- **Levers** (F2 → "Missions"): circle radius, the "stopped" speed threshold, loading and unloading time, reward multiplier, the share for a repeat flight, the penalty for a crash with cargo, coins. The same page has the buttons "put in the circle", save, load, reset progress.
+- One thing was added to the flight core: the cargo mass (`payload`). For Trainer and the comparison with the manual nothing changed — the cargo is zero by default.
 
-### 13.4. Проверки
+### 13.4. Checks
 
-- `npm test`: **78 автотестов, все зелёные** (было 65). Новые: полный рейс от погрузки до монет; прерванная погрузка; авария с грузом; точки на воде требуют поплавков; открытие рейсов по цепочке — все десять проходятся подряд; повторный рейс; смена рейса в журнале; сохранение и загрузка, включая продолжение полёта точь-в-точь; груз реально утяжеляет самолёт; каждая точка рейса лежит на своей полосе или на открытой воде; самолёт, стоящий в каждом круге (на колёсах и на волнах), считается остановившимся.
-- Браузерный тест: погрузка → автосохранение → K → авария (груз потерян, экран аварии) → L (груз снова на борту, самолёт на месте) → доставка (+100 монет, следующий рейс) → перезагрузка страницы → «Продолжить» (100 монет на месте). Всё зелёное, 60 кадров в секунду.
-- Сверка Trainer с лётным руководством не изменилась.
+- `npm test`: **78 automated tests, all green** (was 65). New ones: a full flight from loading to coins; interrupted loading; a crash with cargo; points on water require floats; unlocking flights in a chain — all ten are completed one after another; a repeat flight; changing the flight in the log; saving and loading, including continuing the flight exactly; the cargo really makes the aircraft heavier; every flight point lies on its own runway or on open water; an aircraft standing in each circle (on wheels and on waves) counts as stopped.
+- The browser test: loading → autosave → K → crash (cargo lost, crash screen) → L (cargo on board again, the aircraft in place) → delivery (+100 coins, next flight) → page reload → "Continue" (100 coins in place). All green, 60 frames per second.
+- The Trainer comparison with the flight manual did not change.
 
-### 13.5. Что стоит знать
+### 13.5. What to know
 
-- **Рейс от начала до конца одним куском никто не пролетал.** В браузерном тесте с клавиатуры проверено самое первое действие — подрулить со старта к кругу и остановиться в нём (погрузка началась). В остальные круги самолёт в тесте ставится командой, а не долетает; сам полёт между островами проверен раньше. Долететь и остановиться в круге доставки — за Россом.
-- **Остановиться нужно внутри круга** (радиус 24 м). Если встал в метре от края — погрузка не начнётся, надо подкатиться. Радиус правится в F2 → «Рейсы».
-- **Круг погрузки на Домашнем — в 70 м перед самолётом на старте**: снять тормоз, чуть газа, остановиться в круге. На остальных полосах круг в середине полосы.
-- **Лодка и грузовик — простая анимация**, а не физика: они не сталкиваются с самолётом, грузовик едет по прямой. Людей нет.
-- **Монеты пока не на что тратить.**
-- **Trainer** может возить только рейсы между полосами: на воду он не садится.
-- **Сохранение не помнит правки самолёта, сделанные в панели F2**, и положение ползунка «Реализм» — берутся текущие.
-- **Вес загрузки вырос** до 200 КБ gzip (было 188).
-- **Время кадра видеокарты** по-прежнему скачет от запуска к запуску (5–13 мс); причину я так и не нашёл.
+- **Nobody has flown a flight from start to end in one piece.** In the browser test with the keyboard, only the very first action was checked — taxi from the start to the circle and stop in it (loading began). Into the other circles the aircraft is placed in the test by a command, it does not fly there; the flight between islands itself was checked earlier. Flying to the delivery circle and stopping in it is for Ross.
+- **You must stop inside the circle** (radius 24 m). If you stand a metre from the edge, loading will not start, you must roll up. The radius is edited in F2 → "Missions".
+- **The loading circle on Home is 70 m in front of the aircraft at the start**: release the brake, a little throttle, stop in the circle. On the other runways the circle is in the middle of the runway.
+- **The boat and the truck are a simple animation**, not physics: they do not collide with the aircraft, the truck drives in a straight line. There are no people.
+- **The coins have nothing to be spent on yet.**
+- **Trainer** can carry only flights between runways: it does not land on water.
+- **The save does not remember the aircraft edits made in the F2 panel**, nor the position of the "Realism" slider — the current ones are taken.
+- **The download size grew** to 200 KB gzip (was 188).
+- **The GPU frame time** still jumps from run to run (5–13 ms); I never found the cause.

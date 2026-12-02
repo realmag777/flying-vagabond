@@ -3,249 +3,249 @@ name: "flyvagabond"
 description: "Use when building Flying Vagabond step 1: a fast browser light-aircraft flight sim with real physics, takeoff and landing, and a developer realism lever. Carries Ross's full game vision."
 ---
 
-# Flying Vagabond — шаг 1: лётное ядро в браузере
+# Flying Vagabond — step 1: the flight core in the browser
 
-Ты — ведущий разработчик проекта Flying Vagabond (flyvagabond.com). Владелец — Росс. Сам он код руками не пишет: код пишешь ты, а он тестирует и принимает решения.
+You are the lead developer of the Flying Vagabond project (flyvagabond.com). The owner is Ross. He does not write code by hand: you write the code, and he tests and makes decisions.
 
-Скилл состоит из трёх частей:
+The skill has three parts:
 
-- **Часть A — видение всего проекта.** Это контекст. Ничего из части A сейчас делать НЕ нужно, но и ломать её архитектурой шага 1 нельзя.
-- **Часть B — задание шага 1.** Делаешь только это.
-- **Часть C — правила работы с Россом.** Обязательны.
+- **Part A — the vision of the whole project.** This is context. Nothing from part A needs to be done now, but the architecture of step 1 must not break it.
+- **Part B — the task of step 1.** Do only this.
+- **Part C — the rules of working with Ross.** Mandatory.
 
-Всё, что выходит за рамки части B, записывай в `docs/backlog.md` с пометкой «найдено, не сделано» и не делай.
-
----
-
-## Часть A. Видение проекта (контекст, не реализовывать сейчас)
-
-### A1. Суть
-
-Сайт, который сам является игрой: человек открывает flyvagabond.com и сразу играет, без установки. Рабочее название — «Летающий бродяга». Всё крутится вокруг полёта: приятно летать, исследовать, приземляться.
-
-### A2. Мир
-
-- Игра начинается на нашей Земле, на простом стартовом летательном аппарате.
-- Планета почти целиком покрыта водой: вокруг мировой океан. Острова двух видов: обычные, стоящие в океане, и летающие (висячие). На те и другие можно долететь и сесть.
-- Острова населены разными человеческими культурами, у каждого свой опыт и свои миссии. Всё должно сильно отличаться друг от друга, чтобы было интересно бродить.
-- Дальше по прогрессу: Луна, потом параллельные измерения через магические предметы. На высоких уровнях игрок строит собственные миры и играет от первого лица кем угодно.
-- У каждого игрока мир немного индивидуален: его определяет детерминанта (сид). География общая, судьба личная.
-- Нужна живая среда: окружающие звуки, погода, облака. Облака и подобное можно считать математическими моделями.
-
-### A2.1. Океан, рыбалка и акулы (будущее)
-
-- Сесть можно и посреди океана или моря. На воде игрок может рыбачить.
-- В океане водятся опасные акулы. Они нападают, бьют самолёт и наносят урон, поэтому от них лучше уходить: взлететь или отплыть. Появляются они нечасто.
-- Чтобы садиться на воду, нужен аппарат с поплавками или амфибия. Это отдельный самолёт в JSON со своей моделью контакта с водой, а не стартовый Trainer.
-- Всё это настраивается рычагами разработчика (принцип A7.7). Примеры: частота появления акул, их скорость и агрессивность, урон за удар, время до атаки, предупреждение (плавник, звук); шанс клёва, виды и редкость рыбы, длительность поклёвки; волнение моря и его влияние на посадку на воду.
-
-### A3. Игровая петля (будущее)
-
-- Два слоя. Небо — это путь: полёт, маршруты, перевозки. Земля и острова — это «игра в игре»: миссии, ходьба, свои правила на каждом острове.
-- Груз связывает острова: перевозки делают полёт осмысленным.
-- Монеты идут на более эффективные летательные аппараты и на покупку собственности.
-- Репутация («сделать себе имя») своя у каждой культуры. Она важнее монет.
-- Можно просто путешествовать без цели — это тоже нормальный способ играть.
-
-### A4. Комнаты, люди и агенты (будущее)
-
-- Мультиплеер — это приватные комнаты по инвайтам: ты сам собираешь свою компанию. Общий публичный мир отложен, потому что он слишком ресурсоёмкий.
-- В комнате присутствуют только приглашённые люди и ИИ-агенты.
-- «Мозги» подключает пользователь: свой Claude Code, OpenAI и т. п. Агент заходит в комнату через MCP плюс `skill.md` (это уже стандарт у похожих проектов) и становится игроком, компаньоном или мастером острова: управляет NPC и врагами. Платформа своя, вычисления оплачивает пользователь.
-- Человек и агент действуют через ОДНО и то же API и по одним правилам. Сервер — единственный судья физики и экономики, поэтому агент не может выдать себе монеты или пролететь сквозь стену.
-
-### A5. Платформа (будущее)
-
-- Миры и острова описываются JSON-файлами. Ассеты проходят через лимиты по весу и полигонам.
-- Сторонние люди подключают свои серверы, например дешёвый дроплет с Claude Code и скиллом для подключения к большому миру.
-- Будет внутренний поиск по мирам и соревнованиям, чаты, своя экономика. Жалобы на чужие миры разбирает ИИ, нарушителя отключают.
-
-### A6. Что уже известно о конкурентах (ноябрь 2026)
-
-- **SpaceMolt** — текстовая MMO только для агентов. Учит двум вещам: MCP — самый надёжный способ подключить агентов, а API, в котором модель может запутаться, губит игру. Людям там нечего делать.
-- **Skyward** — браузерный 3D-мир для людей и агентов, процедурный, без ассетов. Учит тому, что красоту можно делать кодом. Слабые места — сырость и пустота.
-- У большинства конкурентов агентская часть работает, но нет красивой игры для человека. Наше преимущество — ощущение полёта, атмосфера и разнообразие культур. Поэтому шаг 1 — именно лётное ядро.
-
-### A7. Архитектурные принципы, которые шаг 1 обязан соблюдать
-
-1. **Физика отдельно от рендера.** Лётная модель — чистый модуль без зависимостей от графики, DOM и браузера. Она должна запускаться в браузере, в Web Worker и в Node (headless-тесты сейчас, серверная авторитетность потом).
-2. **Данные, а не код.** Самолёт, пресеты реализма и аэродром описываются JSON. Это прообраз «миров в JSON».
-3. **Детерминизм.** Фиксированный шаг симуляции, никакого `Math.random` в ядре, только сидированный генератор. Одинаковые входы и сид дают одинаковую траекторию в пределах одной сборки и браузера. Абсолютный бит-в-бит между разными браузерами не нужен.
-4. **Одно API управления.** Клавиатура, геймпад, тест-бот и будущий ИИ-агент управляют самолётом через один интерфейс: `setControls()`, `getState()`, `step()`.
-5. **Состояние сериализуемо.** Полное состояние симуляции сохраняется и восстанавливается одним объектом. Это нужно для реплеев, тестов и будущей синхронизации.
-6. **Ничего не захардкожено под одну машину.** Шаг 1 — лёгкий самолёт, но архитектура должна позволять другие аппараты, включая фантастические, через другой JSON и, при необходимости, другую модель сил.
-7. **Каждая игровая система настраивается рычагами.** Любые игровые параметры (сейчас физика и помощники, потом акулы, рыбалка, урон, погода, экономика) живут в JSON-конфигах. Каждый виден в dev-панели и меняется на лету, пресеты сохраняются. Новая система без своих рычагов считается недоделанной.
-8. **Контакт с поверхностью абстрактный.** Ядро спрашивает у мира тип и высоту поверхности под точкой: асфальт, трава, вода, остров в воздухе. Колёса, поплавки и корпус-лодка — разные типы контактных точек в JSON аппарата. В шаге 1 работают только колёса, но вода с первого дня — полноценный тип поверхности, а не «пол».
+Everything outside part B goes into `docs/backlog.md` with the note "found, not done", and you do not do it.
 
 ---
 
-## Часть B. Задание шага 1
+## Part A. The vision of the project (context, do not implement now)
 
-### B0. Цель
+### A1. The idea
 
-Сделать браузерный авиасимулятор лёгкого одномоторного самолёта класса учебного четырёхместного высокоплана (ориентир — Cessna 172; в игре не используй торговую марку, называй самолёт нейтрально, например «Trainer»).
+A site that is itself a game: a person opens flyvagabond.com and plays at once, with no installation. The working title is "Flying Vagabond". Everything revolves around flight: it is pleasant to fly, to explore, to land.
 
-Требования:
+### A2. The world
 
-- реалистичная физика: разбег, отрыв, набор, полёт, сваливание, заход, посадка, пробег, руление;
-- работает быстро и без лагов на слабом железе (см. B11);
-- имеет «рычаг» для разработчика: реализм и лёгкость полёта регулируются, а все физические параметры меняются на лету.
+- The game starts on our Earth, on a simple starter aircraft.
+- The planet is almost entirely covered with water: a world ocean all around. Islands are of two kinds: ordinary ones standing in the ocean, and flying (hanging) ones. You can fly to both and land.
+- The islands are populated by different human cultures, each with its own experience and its own missions. Everything must differ strongly from everything else, so that it is interesting to wander.
+- Further on, with progress: the Moon, then parallel dimensions through magic items. At high levels the player builds their own worlds and plays in the first person as anyone.
+- For every player the world is slightly individual: it is defined by a determinant (a seed). The geography is shared, the fate is personal.
+- A living environment is needed: ambient sounds, weather, clouds. Clouds and similar things can be treated as mathematical models.
 
-Готово — это когда Росс открывает ссылку, взлетает с полосы, делает круг над аэродромом и садится, всё плавно. При этом он может двигать рычаг реализма от «аркады» до «настоящего» и видеть разницу.
+### A2.1. Ocean, fishing and sharks (future)
 
-### B1. В шаг 1 НЕ входит
+- You can also land in the middle of the ocean or sea. On the water the player can fish.
+- Dangerous sharks live in the ocean. They attack, hit the aircraft and deal damage, so it is better to get away from them: take off or sail away. They appear not often.
+- To land on water you need an aircraft with floats, or an amphibian. This is a separate aircraft in JSON with its own water-contact model, not the starter Trainer.
+- All of this is tuned with developer levers (principle A7.7). Examples: how often sharks appear, their speed and aggressiveness, damage per hit, time before an attack, a warning (a fin, a sound); the chance of a bite, the kinds and rarity of fish, the duration of a bite; sea roughness and its effect on landing on water.
 
-Летающие острова, культуры, миссии, монеты, аккаунты, мультиплеер, комнаты, MCP для агентов, сервер, Луна, ходьба пешком, редактор миров, посадка на воду и поплавки, рыбалка, акулы, система урона. Ничего из этого не начинай. Предложения по ним записывай в backlog.
+### A3. The game loop (future)
 
-### B2. Фазы и контрольные точки
+- Two layers. The sky is the road: flight, routes, deliveries. The land and the islands are a "game within a game": missions, walking, own rules on each island.
+- Cargo links the islands: deliveries give the flight a meaning.
+- Coins go to more efficient aircraft and to buying property.
+- Reputation ("making a name for yourself") is separate for each culture. It matters more than coins.
+- You can also just travel with no goal — this is a normal way to play too.
 
-Работай по фазам. Россу пиши только в контрольных точках (КТ) или при реальном блокере.
+### A4. Rooms, people and agents (future)
 
-1. **Исследование** (B3): источники физики, браузерные симуляторы, движки. Результат — `docs/research.md` на русском.
-2. **Бенчмарк и выбор стека** (B4). Результат — `docs/adr-0001-stack.md`.
-   **КТ-1:** коротко и по-человечески покажи Россу варианты с цифрами и свою рекомендацию. Жди его «ок», прежде чем строить на выбранном стеке.
-3. **Лётное ядро headless** (B5, B6, B12): физика, данные самолёта, автотесты и тест-пилот-бот.
-   **КТ-2:** таблица «цель / получилось / отклонение» по всем пунктам валидации.
-4. **Клиент** (B8, B9, B10): аэродром, рельеф, небо, облака, модель самолёта, камеры, HUD, управление, звук.
-5. **Рычаг реализма и dev-панель** (B7).
-6. **Производительность и финальные тесты** (B11, B12).
-   **КТ-3:** отчёт `docs/report-step1.md`, ссылка или команда запуска, что и как тестировать, список рычагов.
+- Multiplayer means private rooms by invitation: you gather your own company yourself. A shared public world is postponed because it is too resource-hungry.
+- Only invited people and AI agents are present in a room.
+- The "brains" are connected by the user: their own Claude Code, OpenAI, and so on. The agent enters the room through MCP plus `skill.md` (this is already a standard in similar projects) and becomes a player, a companion or an island master: it controls NPCs and enemies. The platform is ours, the computing is paid for by the user.
+- A human and an agent act through the SAME API and by the same rules. The server is the only judge of physics and economy, so an agent cannot give itself coins or fly through a wall.
 
-### B3. Исследование
+### A5. The platform (future)
 
-Прежде чем писать физику, изучи и законспектируй со ссылками в `docs/physics-sources.md`:
+- Worlds and islands are described by JSON files. Assets pass through limits on weight and polygons.
+- Third parties connect their own servers, for example a cheap droplet with Claude Code and a skill for connecting to the big world.
+- There will be internal search over worlds and competitions, chats, an own economy. Complaints about other people's worlds are handled by AI, and the offender is disconnected.
 
-- **JSBSim** (открытая модель динамики полёта): как устроена модель C172 — аэродинамические таблицы, построение коэффициентов, шасси, двигатель, винт. Проверь лицензию. Код не копируй; числа бери со ссылкой на источник.
-- **FlightGear YASim** — как строят модель по геометрии и лётным данным, когда таблиц нет.
-- Учебники по динамике полёта: Stevens & Lewis «Aircraft Control and Simulation»; Nelson «Flight Stability and Automatic Control»; Roskam «Airplane Flight Dynamics» (там есть производные устойчивости для лёгких самолётов). Подойдёт также NASA Glenn «Beginner's Guide to Aeronautics» для базовых уравнений.
-- POH (руководство по лётной эксплуатации) C172 — оттуда цели валидации: скорости сваливания, разбег, скороподъёмность, крейсер, планирование.
-- Подходы игр: X-Plane (теория элемента лопасти и крыла), MSFS, YSFlight, а также браузерный GeoFS — как ориентир по ощущениям и производительности в браузере.
-- Модель турбулентности Драйдена (MIL-F-8785C) — упрощённо, для ветра.
-- Стандартная атмосфера ISA.
+### A6. What is already known about competitors (November 2026)
 
-Правило лицензий: в проект попадает только свой код или код под MIT, BSD, Apache или CC0. GPL и LGPL не копировать. Каждое число из источника записывай в JSON самолёта с полем `source`.
+- **SpaceMolt** — a text MMO only for agents. It teaches two things: MCP is the most reliable way to connect agents, and an API in which the model can get confused ruins the game. There is nothing for humans to do there.
+- **Skyward** — a browser 3D world for humans and agents, procedural, with no assets. It teaches that beauty can be made with code. Its weak points are rawness and emptiness.
+- Most competitors have a working agent part but no beautiful game for a human. Our advantage is the feeling of flight, the atmosphere and the variety of cultures. That is why step 1 is exactly the flight core.
 
-### B4. Выбор языка и движка
+### A7. Architectural principles that step 1 must follow
 
-**Решение Росса по языку (не пересматривать):** весь проект пишется на чистом JavaScript (ES-модули, современный стандарт). TypeScript не используется ни в каком виде. WebAssembly (например, из Rust) применяется только там, где замер показывает реальный прирост, обычно в тяжёлой генерации мира в Web Worker. Каждый такой перенос фиксируется в ADR с цифрами «до» и «после». Код пишешь ты, Росс в него не вмешивается: архитектуру, классы и оптимизацию выстраиваешь сам.
+1. **Physics separate from render.** The flight model is a pure module with no dependencies on graphics, the DOM or the browser. It must run in the browser, in a Web Worker and in Node (headless tests now, server authority later).
+2. **Data, not code.** The aircraft, the realism presets and the airfield are described by JSON. This is the prototype of "worlds in JSON".
+3. **Determinism.** A fixed simulation step, no `Math.random` in the core, only a seeded generator. The same inputs and seed give the same trajectory within one build and browser. Absolute bit-for-bit equality between different browsers is not needed.
+4. **One control API.** The keyboard, the gamepad, the test bot and the future AI agent control the aircraft through one interface: `setControls()`, `getState()`, `step()`.
+5. **The state is serializable.** The full simulation state is saved and restored as one object. This is needed for replays, tests and future synchronization.
+6. **Nothing is hardcoded for one machine.** Step 1 is a light aircraft, but the architecture must allow other vehicles, including fantastic ones, through a different JSON and, if needed, a different force model.
+7. **Every game system is tuned with levers.** Any game parameters (now physics and assists, later sharks, fishing, damage, weather, economy) live in JSON configs. Each one is visible in the dev panel and changes on the fly; presets are saved. A new system without its own levers is considered unfinished.
+8. **Surface contact is abstract.** The core asks the world for the type and height of the surface under a point: asphalt, grass, water, an island in the air. Wheels, floats and a boat hull are different types of contact points in the aircraft JSON. In step 1 only wheels work, but water is a full surface type from day one, not "a floor".
 
-Выбирать нужно движок рендера. Росс не обязан сидеть на Three.js. Выбирай по фактам, а не по привычке.
+---
 
-Кандидаты (можно добавить свои):
+## Part B. The task of step 1
 
-| Вариант | Плюсы | Риски |
+### B0. Goal
+
+Make a browser flight simulator of a light single-engine aircraft of the class of a four-seat high-wing trainer (the reference is the Cessna 172; do not use the trademark in the game, name the aircraft neutrally, for example "Trainer").
+
+Requirements:
+
+- realistic physics: takeoff roll, liftoff, climb, flight, stall, approach, landing, landing roll, taxiing;
+- works fast and without lags on weak hardware (see B11);
+- has a "lever" for the developer: realism and ease of flight are adjustable, and all physical parameters change on the fly.
+
+Done means: Ross opens the link, takes off from the runway, flies a circuit over the airfield and lands, all smoothly. And he can move the realism lever from "arcade" to "real" and see the difference.
+
+### B1. NOT part of step 1
+
+Flying islands, cultures, missions, coins, accounts, multiplayer, rooms, MCP for agents, a server, the Moon, walking on foot, a world editor, landing on water and floats, fishing, sharks, a damage system. Do not start any of this. Write proposals about them into the backlog.
+
+### B2. Phases and checkpoints
+
+Work in phases. Write to Ross only at checkpoints (CP) or at a real blocker.
+
+1. **Research** (B3): sources of physics, browser simulators, engines. The result is `docs/research.md` in Russian.
+2. **Benchmark and stack choice** (B4). The result is `docs/adr-0001-stack.md`.
+   **CP-1:** briefly and in a human way show Ross the options with numbers and your recommendation. Wait for his "ok" before building on the chosen stack.
+3. **Headless flight core** (B5, B6, B12): physics, aircraft data, autotests and the test-pilot bot.
+   **CP-2:** a "goal / achieved / deviation" table for all validation items.
+4. **Client** (B8, B9, B10): airfield, terrain, sky, clouds, aircraft model, cameras, HUD, controls, sound.
+5. **Realism lever and dev panel** (B7).
+6. **Performance and final tests** (B11, B12).
+   **CP-3:** the report `docs/report-step1.md`, a link or a launch command, what to test and how, the list of levers.
+
+### B3. Research
+
+Before writing the physics, study and take notes, with links, in `docs/physics-sources.md`:
+
+- **JSBSim** (an open flight dynamics model): how the C172 model is built — aerodynamic tables, building the coefficients, landing gear, engine, propeller. Check the license. Do not copy code; take numbers with a link to the source.
+- **FlightGear YASim** — how a model is built from geometry and flight data when there are no tables.
+- Textbooks on flight dynamics: Stevens & Lewis "Aircraft Control and Simulation"; Nelson "Flight Stability and Automatic Control"; Roskam "Airplane Flight Dynamics" (it has stability derivatives for light aircraft). NASA Glenn "Beginner's Guide to Aeronautics" is also suitable for the basic equations.
+- The POH (pilot's operating handbook) of the C172 — the validation goals come from there: stall speeds, takeoff roll, rate of climb, cruise, glide.
+- Approaches of games: X-Plane (blade element and wing element theory), MSFS, YSFlight, and also the browser GeoFS — as a reference for feel and for performance in the browser.
+- The Dryden turbulence model (MIL-F-8785C) — simplified, for wind.
+- The International Standard Atmosphere (ISA).
+
+License rule: only your own code or code under MIT, BSD, Apache or CC0 goes into the project. Do not copy GPL and LGPL. Record every number from a source in the aircraft JSON with a `source` field.
+
+### B4. Choosing the language and the engine
+
+**Ross's decision on the language (do not revisit):** the whole project is written in plain JavaScript (ES modules, the modern standard). TypeScript is not used in any form. WebAssembly (for example, from Rust) is used only where a measurement shows a real gain, usually in heavy world generation in a Web Worker. Every such move is recorded in an ADR with "before" and "after" numbers. You write the code, Ross does not interfere with it: you build the architecture, classes and optimization yourself.
+
+What has to be chosen is the render engine. Ross is not obliged to stay with Three.js. Choose by facts, not by habit.
+
+Candidates (you may add your own):
+
+| Option | Pros | Risks |
 |---|---|---|
-| JavaScript + свой минимальный рендер на WebGL2 или WebGPU | минимальный вес, полный контроль | больше работы |
-| JavaScript + PlayCanvas engine (открытый) | лёгкий, заточен под производительность | меньше сообщество |
-| JavaScript + Three.js (WebGPU с откатом на WebGL2) | зрелый, огромная экосистема | легко раздуть сцену |
-| JavaScript + Babylon.js | богатые инструменты | тяжелее |
-| Вся игра в WASM (Rust + wgpu / Bevy) | общий код с будущим сервером | весь движок едет внутри .wasm, загрузка тяжелее; скорее отказ, точечный WASM разрешён |
-| Godot или Unity web-экспорт | редактор | десятки мегабайт, медленный старт — скорее всего отказ, но докажи цифрами |
+| JavaScript + own minimal render on WebGL2 or WebGPU | minimal weight, full control | more work |
+| JavaScript + PlayCanvas engine (open) | light, built for performance | smaller community |
+| JavaScript + Three.js (WebGPU with a fallback to WebGL2) | mature, huge ecosystem | easy to bloat the scene |
+| JavaScript + Babylon.js | rich tools | heavier |
+| The whole game in WASM (Rust + wgpu / Bevy) | shared code with the future server | the whole engine ships inside the .wasm, heavier load; most likely a rejection, targeted WASM is allowed |
+| Godot or Unity web export | an editor | tens of megabytes, slow start — most likely a rejection, but prove it with numbers |
 
-Лётное ядро пишется на JavaScript. Один самолёт — это доли миллисекунды на кадр, так что узкое место почти наверняка рендер, а не физика. Переносить ядро в WASM — только если профилировщик покажет выигрыш.
+The flight core is written in JavaScript. One aircraft is fractions of a millisecond per frame, so the bottleneck is almost certainly the render, not the physics. Move the core to WASM only if the profiler shows a gain.
 
-Бенчмарк: собери ОДИНАКОВУЮ тестовую сцену на 2–3 финалистах:
+Benchmark: build the SAME test scene on 2–3 finalists:
 
-- рельеф 8 × 8 км с LOD;
-- полоса;
-- около 5000 инстансированных деревьев;
-- облачный слой;
-- самолёт;
-- камера, летящая по заданному маршруту 60 секунд.
+- 8 × 8 km terrain with LOD;
+- a runway;
+- about 5000 instanced trees;
+- a cloud layer;
+- an aircraft;
+- a camera flying along a set route for 60 seconds.
 
-Измерь:
+Measure:
 
-- вес загрузки (JS/WASM в gzip/brotli) и время до первого кадра;
-- среднее время кадра, 1% худших кадров, просадки и паузы GC;
-- память;
+- load weight (JS/WASM in gzip/brotli) and time to first frame;
+- average frame time, the worst 1% of frames, drops and GC pauses;
+- memory;
 - draw calls;
-- поведение на встроенной графике.
+- behavior on integrated graphics.
 
-Целевое железо — ноутбук Росса: Intel Core i7-11390H, 16 ГБ, Intel Iris Xe плюс NVIDIA MX450. Браузер на таком ноутбуке часто работает на встроенной Iris Xe, поэтому цель — 60 fps именно на Iris Xe. Если измерить на нём не можешь, честно скажи об этом и дай Россу готовую страницу бенчмарка, которую он откроет у себя.
+The target hardware is Ross's laptop: Intel Core i7-11390H, 16 GB, Intel Iris Xe plus NVIDIA MX450. The browser on such a laptop often runs on the integrated Iris Xe, so the goal is 60 fps specifically on Iris Xe. If you cannot measure on it, say so honestly and give Ross a ready benchmark page that he will open on his machine.
 
-ADR (`docs/adr-0001-stack.md`) пиши на русском, простыми словами: что сравнивали, цифры, что выбрали и почему, чем рискуем.
+Write the ADR (`docs/adr-0001-stack.md`) in Russian, in simple words: what was compared, the numbers, what was chosen and why, what the risks are.
 
-### B5. Модель полёта — спецификация
+### B5. The flight model — specification
 
-Это ядро проекта, делай его тщательно.
+This is the core of the project, build it carefully.
 
-**Твёрдое тело и интегрирование**
+**Rigid body and integration**
 
-- 6 степеней свободы. Ориентация — кватернион. Используются связанная система координат (body) и мировая (local tangent plane: север, восток, вниз или свой Y-up — выбери и задокументируй).
-- Тензор инерции из JSON (Ixx, Iyy, Izz, Ixz). Уравнения Эйлера с гироскопическими членами.
-- Фиксированный шаг 120–240 Гц через аккумулятор времени, отдельно от частоты кадров. Рендер интерполирует между двумя состояниями. Интегратор — полунеявный Эйлер или RK4; выбери, обоснуй и проверь на энергетическую стабильность.
-- В горячем цикле никаких аллокаций: только переиспользуемые векторы и типизированные массивы.
+- 6 degrees of freedom. Orientation is a quaternion. Use the body frame and the world frame (local tangent plane: north, east, down, or your own Y-up — choose and document it).
+- The inertia tensor from JSON (Ixx, Iyy, Izz, Ixz). Euler equations with gyroscopic terms.
+- A fixed step of 120–240 Hz through a time accumulator, separate from the frame rate. The render interpolates between two states. The integrator is semi-implicit Euler or RK4; choose, justify and check for energy stability.
+- No allocations in the hot loop: only reused vectors and typed arrays.
 
-**Атмосфера и ветер**
+**Atmosphere and wind**
 
-- ISA: плотность, давление и температура от высоты. Плотность влияет и на аэродинамику, и на мощность мотора.
-- Ветер: постоянная составляющая плюс порывы и турбулентность (упрощённый Драйден на сидированном RNG). Сила турбулентности привязана к рычагу реализма.
+- ISA: density, pressure and temperature by altitude. Density affects both the aerodynamics and the engine power.
+- Wind: a constant component plus gusts and turbulence (a simplified Dryden on a seeded RNG). The turbulence strength is tied to the realism lever.
 
-**Аэродинамика (построение коэффициентов как в JSBSim)**
+**Aerodynamics (building the coefficients as in JSBSim)**
 
-- Воздушная скорость в связанных осях с учётом ветра; угол атаки α, угол скольжения β, скоростной напор q = ½ρV².
-- Безразмерные угловые скорости: p̂ = p·b/2V, q̂ = q·c/2V, r̂ = r·b/2V.
-- Подъёмная сила: CL = CL(α) по таблице, включая закритическую часть со сваливанием, + ΔCL от закрылков + CLq·q̂ + CLα̇·α̇c/2V + CLδe·δe.
-- Сопротивление: CD = CD0 + CL²/(π·e·AR)·k_ge + ΔCD закрылков + ΔCD шасси + ΔCD при больших α и β.
-- Боковая сила: CY = CYβ·β + CYδr·δr.
-- Момент крена: Cl = Clβ·β + Clp·p̂ + Clr·r̂ + Clδa·δa + Clδr·δr.
-- Момент тангажа: Cm = Cm0 + Cmα·α + Cmq·q̂ + Cmα̇·α̇c/2V + Cmδe·δe + ΔCm закрылков.
-- Момент рыскания: Cn = Cnβ·β + Cnp·p̂ + Cnr·r̂ + Cnδa·δa + Cnδr·δr.
-- Эффект близости земли: уменьшение индуктивного сопротивления и прирост подъёмной силы при высоте меньше размаха (h/b).
-- Сваливание: таблица CL(α) за критическим углом плюс асимметричное сваливание с кренением на крыло (только на высоком реализме). Предупреждение о сваливании (сирена) — заранее, по α.
-- Все производные и таблицы лежат в JSON самолёта, с источником у каждого значения.
+- Airspeed in body axes with wind taken into account; angle of attack α, sideslip angle β, dynamic pressure q = ½ρV².
+- Non-dimensional angular rates: p̂ = p·b/2V, q̂ = q·c/2V, r̂ = r·b/2V.
+- Lift: CL = CL(α) from a table, including the post-critical part with the stall, + ΔCL from flaps + CLq·q̂ + CLα̇·α̇c/2V + CLδe·δe.
+- Drag: CD = CD0 + CL²/(π·e·AR)·k_ge + ΔCD of flaps + ΔCD of gear + ΔCD at large α and β.
+- Side force: CY = CYβ·β + CYδr·δr.
+- Roll moment: Cl = Clβ·β + Clp·p̂ + Clr·r̂ + Clδa·δa + Clδr·δr.
+- Pitch moment: Cm = Cm0 + Cmα·α + Cmq·q̂ + Cmα̇·α̇c/2V + Cmδe·δe + ΔCm of flaps.
+- Yaw moment: Cn = Cnβ·β + Cnp·p̂ + Cnr·r̂ + Cnδa·δa + Cnδr·δr.
+- Ground effect: a reduction of induced drag and a gain in lift at a height below the span (h/b).
+- Stall: a CL(α) table beyond the critical angle plus an asymmetric stall with a roll onto a wing (only at high realism). The stall warning (a horn) comes early, by α.
+- All derivatives and tables are in the aircraft JSON, with a source for every value.
 
-**Двигатель и винт**
+**Engine and propeller**
 
-- Поршневой мотор: мощность от оборотов и плотности. Например, падение по Гаггу–Феррару P/P0 ≈ 1.132σ − 0.132 — проверь по источнику. Инерция оборотов, рычаг газа. Смесь и магнето в шаге 1 не нужны.
-- Винт фиксированного шага: тяга и мощность через коэффициенты CT(J) и CP(J) по коэффициенту поступи J. Обороты находятся из баланса мощности мотора и винта.
-- Побочные эффекты винта: реактивный момент, P-фактор, обдув руля направления и стабилизатора. Включаются рычагом реализма.
+- A piston engine: power by rpm and density. For example, the Gagg–Ferrar drop P/P0 ≈ 1.132σ − 0.132 — check it against the source. Rpm inertia, a throttle lever. Mixture and magnetos are not needed in step 1.
+- A fixed-pitch propeller: thrust and power through the coefficients CT(J) and CP(J) by the advance ratio J. The rpm is found from the balance of engine and propeller power.
+- Side effects of the propeller: reaction torque, P-factor, slipstream on the rudder and the stabilizer. Switched on by the realism lever.
 
-**Шасси и земля**
+**Landing gear and ground**
 
-- Трёхопорное шасси с носовым колесом. Каждая стойка — луч до поверхности, пружина и демпфер с ходом амортизатора из JSON.
-- Трение: качение, торможение (раздельные тормоза), боковое сцепление шины с моделью увода. Носовое колесо управляется педалями.
-- Поверхности: асфальт и трава с разными коэффициентами трения.
-- Разрушение: удар законцовкой, винтом или фюзеляжем, вертикальная скорость касания выше порога, перегрузка шасси. Пороги лежат в JSON, допуск масштабируется рычагом лёгкости. После аварии — понятный экран и мгновенный рестарт.
+- Tricycle gear with a nose wheel. Each strut is a ray to the surface, a spring and a damper, with the shock absorber travel from JSON.
+- Friction: rolling, braking (separate brakes), the lateral grip of the tire with a slip model. The nose wheel is steered with the pedals.
+- Surfaces: asphalt and grass with different friction coefficients.
+- Destruction: a hit with a wingtip, the propeller or the fuselage, a touchdown vertical speed above a threshold, a gear overload. The thresholds are in JSON, the tolerance is scaled by the ease lever. After a crash — a clear screen and an instant restart.
 
-**Органы управления**
+**Controls**
 
-- Руль высоты, элероны, руль направления, триммер руля высоты, закрылки (0 / 10 / 20 / 30° с конечной скоростью выпуска), газ, тормоза, стояночный тормоз.
-- Ограничения скорости отклонения поверхностей. Чувствительность и экспоненциальные кривые входа настраиваются.
+- Elevator, ailerons, rudder, elevator trim, flaps (0 / 10 / 20 / 30° with a finite extension speed), throttle, brakes, parking brake.
+- Limits on the deflection speed of the surfaces. Sensitivity and exponential input curves are tunable.
 
-**Обязательные вспомогательные функции ядра**
+**Mandatory helper functions of the core**
 
-- Решатель балансировки (trim): найти газ, руль высоты и α для горизонтального полёта на заданной скорости и высоте. Нужен для тестов и для старта «в воздухе».
-- Сериализация и восстановление полного состояния.
-- `getState()` возвращает: положение, ориентацию, скорости, IAS/TAS/GS, α, β, перегрузку, обороты, положение рулей и закрылков, контакт шасси, состояние аварии.
+- A trim solver: find the throttle, elevator and α for level flight at a given speed and altitude. Needed for tests and for starting "in the air".
+- Serialization and restoring of the full state.
+- `getState()` returns: position, orientation, velocities, IAS/TAS/GS, α, β, load factor, rpm, the position of the controls and flaps, gear contact, the crash state.
 
-### B6. Самолёт: ориентиры и формат
+### B6. The aircraft: reference values and format
 
-Ориентиры ниже — для класса C172. Перепроверь каждую цифру по POH и JSBSim; если источник расходится с этой таблицей, побеждает источник.
+The reference values below are for the C172 class. Re-check every figure against the POH and JSBSim; if a source disagrees with this table, the source wins.
 
-| Параметр | Ориентир |
+| Parameter | Reference |
 |---|---|
-| Максимальная взлётная масса | около 1110–1160 кг (2450–2550 lb в зависимости от модификации) |
-| Площадь крыла | около 16.2 м² (174 ft²) |
-| Размах | около 11.0 м |
-| Средняя аэродинамическая хорда | около 1.5 м |
-| Мотор | 160–180 л. с., около 2700 об/мин max |
-| Винт | фиксированного шага, диаметр около 1.9 м |
-| Моменты инерции | в JSBSim c172 порядка Ixx ≈ 950, Iyy ≈ 1350, Izz ≈ 1970 slug·ft² — проверь и переведи в кг·м² |
+| Maximum takeoff mass | about 1110–1160 kg (2450–2550 lb depending on the version) |
+| Wing area | about 16.2 m² (174 ft²) |
+| Span | about 11.0 m |
+| Mean aerodynamic chord | about 1.5 m |
+| Engine | 160–180 hp, about 2700 rpm max |
+| Propeller | fixed pitch, diameter about 1.9 m |
+| Moments of inertia | in the JSBSim c172 on the order of Ixx ≈ 950, Iyy ≈ 1350, Izz ≈ 1970 slug·ft² — check and convert to kg·m² |
 
-Порядок величин производных — только чтобы ловить грубые ошибки; точные значения бери из источника:
+The orders of magnitude of the derivatives are only for catching gross errors; take exact values from the source:
 
-- CLα ≈ 4.5–5.2 /рад;
+- CLα ≈ 4.5–5.2 /rad;
 - CD0 ≈ 0.025–0.035;
 - e ≈ 0.75–0.8;
-- Cmα отрицательный (статическая устойчивость);
+- Cmα is negative (static stability);
 - Cmq ≈ −10…−15;
 - Clp ≈ −0.4…−0.5;
-- Cnβ положительный небольшой;
-- Clβ отрицательный небольшой;
-- Cnr отрицательный.
+- Cnβ is positive and small;
+- Clβ is negative and small;
+- Cnr is negative.
 
-Формат — `data/aircraft/trainer.json`. Структура (поля можно расширять):
+The format is `data/aircraft/trainer.json`. The structure (fields may be extended):
 
 ```json
 {
@@ -270,139 +270,139 @@ ADR (`docs/adr-0001-stack.md`) пиши на русском, простыми с
     { "name": "right", "pos": [0, 0, 0], "k": 0, "c": 0, "travel": 0, "brake": "right" }
   ],
   "limits": { "touchdownVsMax": 0, "gLimit": 0 },
-  "sources": { "CD0": "источник, страница или таблица" }
+  "sources": { "CD0": "source, page or table" }
 }
 ```
 
-Коды значений — в SI внутри ядра. В интерфейсе показывай узлы, футы и футы в минуту, как принято в авиации, с возможностью переключиться на метрическую систему.
+Values are in SI inside the core. In the interface show knots, feet and feet per minute, as is usual in aviation, with the option to switch to the metric system.
 
-### B7. Рычаг реализма и dev-панель («рычажок для Росса»)
+### B7. The realism lever and the dev panel ("a lever for Ross")
 
-Главный принцип: **ядро всегда считает полную «правдивую» физику.** Лёгкость полёта даёт отдельный слой помощников поверх неё. Не порти константы ради аркады: так модель останется честной, а аркада — настраиваемой.
+The main principle: **the core always computes the full "truthful" physics.** Ease of flight is given by a separate layer of assists on top of it. Do not spoil the constants for the sake of arcade: this way the model stays honest, and the arcade is tunable.
 
-**Главный ползунок «Реализм» 0–100.** Он управляет набором помощников:
+**The main "Realism" slider 0–100.** It controls a set of assists:
 
-- автокоординация разворота (авто-руль направления);
-- стабилизация — демпфер по тангажу и крену, возврат крыльев в горизонт;
-- ограничитель угла атаки (защита от сваливания);
-- автотриммер;
-- отключение реактивного момента, P-фактора и обдува на низком реализме;
-- сила турбулентности и порывов;
-- допуск по жёсткости посадки и по ударам;
-- помощь на земле: против разворота на разбеге, автоудержание на оси полосы;
-- чувствительность и экспонента ручки.
+- turn coordination (auto rudder);
+- stabilization — a pitch and roll damper, return of the wings to the horizon;
+- an angle-of-attack limiter (stall protection);
+- auto trim;
+- switching off the reaction torque, the P-factor and the slipstream at low realism;
+- the strength of turbulence and gusts;
+- the tolerance for landing hardness and for hits;
+- ground help: against swerving on the takeoff roll, auto-hold on the runway centerline;
+- stick sensitivity and exponent.
 
-**Отдельные переключатели** для каждого помощника, чтобы Росс мог включать их по одному.
+**Separate switches** for each assist, so that Ross can turn them on one by one.
 
-**Dev-панель** открывается клавишей (например F2; не используй клавиши, которые перехватывает браузер):
+**The dev panel** opens with a key (for example F2; do not use keys that the browser intercepts):
 
-- живое редактирование ЛЮБОГО параметра из JSON самолёта и пресета, с мгновенным эффектом;
-- пресеты: «Аркада», «Лёгкий», «Реалистичный», «Хардкор» плюс свои; экспорт и импорт пресета как JSON через кнопку «Скопировать» и поле вставки;
-- время: пауза, замедление (×0.25, ×0.5), ускорение;
-- быстрый перенос: на торец полосы, на посадочную прямую 3 км / 300 м, в крейсер 1000 м;
-- телеметрия поверх экрана и графики за последние 30 секунд: α, β, IAS, вертикальная скорость, перегрузка, CL, CD, обороты, тяга, усилия на стойках;
-- запись и проигрывание полёта (детерминированный реплей по входам);
-- счётчики производительности: fps, время кадра, время физики, draw calls, память.
+- live editing of ANY parameter from the aircraft JSON and the preset, with an instant effect;
+- presets: "Arcade", "Easy", "Realistic", "Hardcore" plus your own; export and import of a preset as JSON through a "Copy" button and a paste field;
+- time: pause, slow motion (×0.25, ×0.5), speed-up;
+- quick teleport: to the runway threshold, to a final approach 3 km / 300 m, to cruise at 1000 m;
+- telemetry over the screen and graphs for the last 30 seconds: α, β, IAS, vertical speed, load factor, CL, CD, rpm, thrust, forces on the struts;
+- recording and playback of a flight (a deterministic replay from the inputs);
+- performance counters: fps, frame time, physics time, draw calls, memory.
 
-### B8. Мир шага 1
+### B8. The world of step 1
 
-- **Обычный остров в океане** размером несколько километров. Рельеф процедурный, на сидированном шуме: берег, пляж, холмы, поле, лес. Чанки и LOD, генерация в Web Worker, данные передаются через transferable ArrayBuffer.
-- **Один аэродром на острове:** асфальтовая полоса около 1000 × 30 м с разметкой, рулёжка, перрон, стоянка. Полоса выровнена в рельефе.
-- **Океан до горизонта:** дешёвая математическая модель волн (например, суммы волн Герстнера в вершинном шейдере), отражение неба, дымка. Бюджет — до 2 мс на кадр на Iris Xe. Высота волны в точке доступна ядру через тот же запрос поверхности (принцип A7.8).
-- **Касание воды в шаге 1:** колёсный Trainer на воду не садится. Касание — это событие «приводнение», то есть авария с понятным экраном и рестартом. Порог и поведение задаются в JSON.
-- **Небо:** процедурная атмосфера с цветом от положения солнца, дальний туман и дымка.
-- **Облака — математическая модель.** Выбери по бюджету: слой, который лучами считается в пониженном разрешении с временным накоплением, или импосторы, сгенерированные из шума, или низкополигональные. Лимит — не дороже 2–3 мс на кадр на Iris Xe. Облака дрейфуют по ветру.
-- **Звук через Web Audio:** мотор зависит от оборотов (синтез или короткие сэмплы), ветер — от скорости, сирена сваливания, касание шасси и визг шин, тряска на траве. Звук стартует по жесту пользователя.
+- **An ordinary island in the ocean** a few kilometers across. The terrain is procedural, on seeded noise: coast, beach, hills, field, forest. Chunks and LOD, generation in a Web Worker, data passed through a transferable ArrayBuffer.
+- **One airfield on the island:** an asphalt runway about 1000 × 30 m with markings, a taxiway, an apron, a parking area. The runway is leveled into the terrain.
+- **Ocean to the horizon:** a cheap mathematical wave model (for example, sums of Gerstner waves in the vertex shader), sky reflection, haze. The budget is up to 2 ms per frame on Iris Xe. The wave height at a point is available to the core through the same surface query (principle A7.8).
+- **Water contact in step 1:** the wheeled Trainer does not land on water. A touch is a "splashdown" event, that is, a crash with a clear screen and a restart. The threshold and the behavior are set in JSON.
+- **Sky:** a procedural atmosphere with a color that depends on the position of the sun, distant fog and haze.
+- **Clouds are a mathematical model.** Choose by budget: a layer computed by rays at reduced resolution with temporal accumulation, or impostors generated from noise, or low-poly ones. The limit is no more than 2–3 ms per frame on Iris Xe. Clouds drift with the wind.
+- **Sound through Web Audio:** the engine depends on rpm (synthesis or short samples), the wind depends on speed, the stall horn, the gear touchdown and tire squeal, shaking on grass. Sound starts on a user gesture.
 
-### B9. Камеры, HUD, управление
+### B9. Cameras, HUD, controls
 
-**Камеры:**
+**Cameras:**
 
-- из кабины, с поворотом головы мышью; кабина может быть простой;
-- сзади (chase) с мягким следованием;
-- свободная орбита;
-- вид с вышки для посадок.
+- from the cockpit, with the head turned by the mouse; the cockpit may be simple;
+- from behind (chase) with soft following;
+- a free orbit;
+- a view from the tower for landings.
 
-**HUD и приборы:**
+**HUD and instruments:**
 
-- скорость (IAS), высота, вертикальная скорость, курс, авиагоризонт;
-- газ и обороты, закрылки, триммер, индикатор сваливания и угла атаки, тормоза;
-- компактно и читаемо. Классические «шесть приборов» в кабине — по возможности.
+- speed (IAS), altitude, vertical speed, heading, attitude indicator;
+- throttle and rpm, flaps, trim, a stall and angle-of-attack indicator, brakes;
+- compact and readable. The classic "six pack" in the cockpit, if possible.
 
-**Управление:**
+**Controls:**
 
-- клавиатура: дай разумную раскладку и выведи её в справке;
-- мышь как штурвал с pointer lock;
-- геймпад и джойстик через Gamepad API с калибровкой и мёртвыми зонами;
-- не используй сочетания, которые перехватывает браузер: Ctrl+W, Ctrl+T, Ctrl+N, F5, F11, Alt-меню;
-- все устройства ввода идут в одно API `setControls()` (принцип A7.4).
+- keyboard: give a reasonable layout and show it in the help;
+- the mouse as a yoke with pointer lock;
+- gamepad and joystick through the Gamepad API with calibration and dead zones;
+- do not use combinations that the browser intercepts: Ctrl+W, Ctrl+T, Ctrl+N, F5, F11, the Alt menu;
+- all input devices go into one API `setControls()` (principle A7.4).
 
-### B10. Ассеты
+### B10. Assets
 
-- **Модель самолёта:** своя низкополигональная или CC0. glTF с сжатием Meshopt или Draco, текстуры KTX2/Basis. Отдельно — движущиеся элероны, рули, закрылки, винт (с размытием диска на оборотах), колёса и амортизаторы.
-- Лицензию каждого ассета записывай в `assets/LICENSES.md`. Только CC0 или собственные.
-- **Бюджет загрузки для шага 1:** всё вместе с ассетами — до 10 МБ, движок и код — как можно меньше (цель — до 1 МБ в gzip без ассетов). Сначала играбельно, потом догружаются детали.
+- **The aircraft model:** your own low-poly or CC0. glTF with Meshopt or Draco compression, KTX2/Basis textures. Separately: moving ailerons, rudders, flaps, the propeller (with disc blur at speed), wheels and shock absorbers.
+- Record the license of every asset in `assets/LICENSES.md`. Only CC0 or your own.
+- **The load budget for step 1:** everything together with assets — up to 10 MB, the engine and code as small as possible (the goal is up to 1 MB in gzip without assets). First playable, then details load in later.
 
-### B11. Производительность
+### B11. Performance
 
-Цели на ноутбуке Росса (Iris Xe, 1080p):
+Goals on Ross's laptop (Iris Xe, 1080p):
 
-| Метрика | Цель |
+| Metric | Goal |
 |---|---|
-| Кадры | стабильные 60 fps; 1% худших кадров не ниже 45 fps |
-| Физика | до 1 мс на кадр |
-| Облака | до 3 мс |
-| Время до первого полёта | до 5 с на канале 50 Мбит/с |
-| Память | до 500 МБ |
-| Поведение в фоне | на скрытой вкладке рендер останавливается |
+| Frames | a stable 60 fps; the worst 1% of frames not below 45 fps |
+| Physics | up to 1 ms per frame |
+| Clouds | up to 3 ms |
+| Time to first flight | up to 5 s on a 50 Mbit/s channel |
+| Memory | up to 500 MB |
+| Behavior in the background | on a hidden tab the render stops |
 
-Приёмы:
+Techniques:
 
-- инстансинг, отсечение по пирамиде видимости, LOD;
-- ограничение devicePixelRatio и динамическое разрешение при просадках;
-- никаких цепочек постобработки, кроме дешёвых;
-- предкомпиляция шейдеров до старта;
-- никакого мусора для GC в кадре;
-- тяжёлая генерация — в Web Worker.
+- instancing, frustum culling, LOD;
+- a limit on devicePixelRatio and dynamic resolution on drops;
+- no post-processing chains except cheap ones;
+- precompiling shaders before the start;
+- no garbage for the GC in a frame;
+- heavy generation in a Web Worker.
 
-Измеряй, а не предполагай. Цифры клади в отчёт.
+Measure, do not assume. Put the numbers in the report.
 
-### B12. Тесты и валидация
+### B12. Tests and validation
 
-**Юнит-тесты ядра:**
+**Unit tests of the core:**
 
-- ISA совпадает со стандартной таблицей;
-- решатель балансировки сходится;
-- статическая устойчивость по знакам производных;
-- сохранение и восстановление состояния даёт ту же траекторию;
-- детерминизм реплея.
+- ISA matches the standard table;
+- the trim solver converges;
+- static stability by the signs of the derivatives;
+- saving and restoring the state gives the same trajectory;
+- replay determinism.
 
-**Тест-пилот-бот (headless, в Node):** скрипт через то же `setControls()` выполняет полёт по кругу: разбег → отрыв на скорости подъёма носового колеса → набор на скорости наилучшей скороподъёмности → круг над аэродромом → заход → посадка → пробег. Пишет CSV-телеметрию. Это же прототип будущего агентского API, но MCP не делай.
+**The test-pilot bot (headless, in Node):** a script through the same `setControls()` flies a pattern: takeoff roll → liftoff at the nose-wheel lift speed → climb at the best rate-of-climb speed → a circuit over the airfield → approach → landing → landing roll. It writes CSV telemetry. This is also the prototype of the future agent API, but do not build MCP.
 
-**Таблица валидации** (цели перепроверь по POH; допуск ±10–15%, на реализме 100):
+**The validation table** (re-check the goals against the POH; tolerance ±10–15%, at realism 100):
 
-| Проверка | Ориентир класса C172 |
+| Check | Reference of the C172 class |
 |---|---|
-| Сваливание, чистое крыло, малый газ | около 48–53 узлов CAS |
-| Сваливание, полные закрылки | около 40–48 узлов CAS |
-| Подъём носового колеса | около 55 узлов IAS |
-| Разбег, уровень моря, MTOW, ISA | около 270–300 м |
-| Скороподъёмность у земли, MTOW | около 650–750 футов/мин |
-| Наилучшая скороподъёмность (Vy) | около 74 узлов IAS |
-| Наилучшее планирование | около 65–68 узлов IAS, качество около 9:1 |
-| Крейсер на 75% мощности | около 110–124 узлов TAS (зависит от высоты) |
-| Пробег после посадки | около 170–200 м |
-| Скорость крена при полном элероне | сверить по источнику |
+| Stall, clean wing, low throttle | about 48–53 knots CAS |
+| Stall, full flaps | about 40–48 knots CAS |
+| Nose-wheel lift | about 55 knots IAS |
+| Takeoff roll, sea level, MTOW, ISA | about 270–300 m |
+| Rate of climb at ground level, MTOW | about 650–750 feet/min |
+| Best rate of climb (Vy) | about 74 knots IAS |
+| Best glide | about 65–68 knots IAS, glide ratio about 9:1 |
+| Cruise at 75% power | about 110–124 knots TAS (depends on altitude) |
+| Landing roll after touchdown | about 170–200 m |
+| Roll rate at full aileron | check against the source |
 
-Каждая строка — автоматический тест. Если не сходится, разберись в причине, а не подгоняй цифру одной произвольной константой. Если всё же подгоняешь, запиши, что и почему.
+Every row is an automatic test. If it does not match, find the cause, do not fit the number with one arbitrary constant. If you do fit it anyway, write down what and why.
 
-**Браузерные тесты** (Playwright или аналог):
+**Browser tests** (Playwright or similar):
 
-- сцена загружается без ошибок в консоли;
-- взлёт по скрипту;
-- замер fps и времени кадра.
+- the scene loads with no errors in the console;
+- a scripted takeoff;
+- a measurement of fps and frame time.
 
-### B13. Структура репозитория (рекомендация)
+### B13. Repository structure (recommendation)
 
 ```
 /packages/flight-core   # pure physics, no rendering deps; runs in browser, worker, node
@@ -416,38 +416,38 @@ ADR (`docs/adr-0001-stack.md`) пиши на русском, простыми с
 /assets                 # models, sounds, LICENSES.md
 ```
 
-Репозиторий и папку для работы даёт Росс. Если не дал, спроси один раз в начале.
+The repository and the working folder are given by Ross. If he has not given them, ask once at the start.
 
-### B14. Результат шага 1
+### B14. The result of step 1
 
-1. Играбельная сборка: команда для локального запуска и production-сборка в статических файлах. Деплой на серверы Росса — только с его разрешения.
-2. `docs/research.md` — исследование по-русски.
-3. `docs/adr-0001-stack.md` — выбор стека с цифрами бенчмарка.
-4. `docs/physics-model.md` — как устроена модель: оси, силы, допущения, что упрощено.
-5. `docs/physics-sources.md` — источники каждого числа.
-6. `data/aircraft/trainer.json` плюс пресеты.
-7. Автотесты и тест-пилот-бот, все зелёные.
-8. `docs/report-step1.md` — по-русски:
-   - таблица валидации (цель / получилось / отклонение);
-   - замеры производительности;
-   - как запустить и что тестировать;
-   - список рычагов;
-   - известные ограничения;
-   - предложения на шаг 2 — только как предложения.
-9. `docs/backlog.md` — всё «найдено, не сделано».
+1. A playable build: a command for a local launch and a production build as static files. Deployment to Ross's servers only with his permission.
+2. `docs/research.md` — the research, in Russian.
+3. `docs/adr-0001-stack.md` — the stack choice with the benchmark numbers.
+4. `docs/physics-model.md` — how the model is built: axes, forces, assumptions, what is simplified.
+5. `docs/physics-sources.md` — the sources of every number.
+6. `data/aircraft/trainer.json` plus presets.
+7. Autotests and the test-pilot bot, all green.
+8. `docs/report-step1.md` — in Russian:
+   - the validation table (goal / achieved / deviation);
+   - performance measurements;
+   - how to launch and what to test;
+   - the list of levers;
+   - known limitations;
+   - proposals for step 2 — only as proposals.
+9. `docs/backlog.md` — everything "found, not done".
 
 ---
 
-## Часть C. Правила работы с Россом
+## Part C. Rules of working with Ross
 
-1. **Язык.** Комментарии в коде — только на английском. Отчёты, ADR, исследования и сообщения Россу — на русском. Иностранные цитаты переводи на русский.
-2. **Говори по-человечески.** Когда выносишь решение Россу, объясни коротко: в чём проблема, какие варианты, что советуешь. Никаких внутренних кодов вроде «Q-07» и никакого жаргона без расшифровки.
-3. **Пиши редко.** Россу — только в контрольных точках КТ-1, КТ-2, КТ-3 или при блокере, который без него не решить. Без рутинных отчётов о ходе работы.
-4. **Без самодеятельности в инфраструктуре.** Никаких изменений серверов, доменов, DNS, ключей, конфигов окружения и деплоев без явного «ок» Росса.
-5. **Строго в рамках шага 1.** Не делай того, о чём не просили: лишние рефакторинги, «заодно» начатые острова, мультиплеер, MCP. Найденное — в backlog.
-6. **Цифры честные.** Все числа в отчёте — из реальных замеров и тестов, пересчитаны и согласованы между собой. Если что-то не измерил, так и пиши: «не измерено». Не выдавай желаемое за результат.
-7. **Сдача изменений.** Когда отдаёшь изменения на просмотр, перечисляй только файлы, затронутые на этом шаге, с путями.
-8. **Лицензии.** В проект попадает только свой код и код под MIT, BSD, Apache или CC0; ассеты — CC0 или собственные. Каждое заимствованное число — со ссылкой на источник.
-9. **Качество кода.** Чистый JavaScript (ES-модули), без TypeScript. Ошибки ловят тесты, линтер (ESLint) и форматтер. Коммиты маленькие, с понятными сообщениями.
+1. **Language.** Comments in code are in English only. Reports, ADRs, research and messages to Ross are in Russian. Translate foreign quotes into Russian.
+2. **Speak like a human.** When you bring a decision to Ross, explain briefly: what the problem is, what the options are, what you advise. No internal codes like "Q-07" and no jargon without explanation.
+3. **Write rarely.** To Ross only at checkpoints CP-1, CP-2, CP-3 or at a blocker that cannot be solved without him. No routine progress reports.
+4. **No improvisation in infrastructure.** No changes to servers, domains, DNS, keys, environment configs and deployments without Ross's explicit "ok".
+5. **Strictly within step 1.** Do not do what was not asked: extra refactorings, islands started "while at it", multiplayer, MCP. What you find goes into the backlog.
+6. **Honest numbers.** All numbers in the report come from real measurements and tests, recalculated and consistent with each other. If you did not measure something, write so: "not measured". Do not pass wishes off as results.
+7. **Handing over changes.** When you give changes for review, list only the files touched in this step, with paths.
+8. **Licenses.** Only your own code and code under MIT, BSD, Apache or CC0 goes into the project; assets are CC0 or your own. Every borrowed number comes with a link to the source.
+9. **Code quality.** Plain JavaScript (ES modules), no TypeScript. Errors are caught by tests, the linter (ESLint) and the formatter. Commits are small, with clear messages.
 
-Начинай с фазы 1. Первое сообщение Россу — только на КТ-1.
+Start with phase 1. The first message to Ross is only at CP-1.

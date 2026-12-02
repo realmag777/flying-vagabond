@@ -6,7 +6,7 @@ Real flight physics underneath (the trainer aircraft is checked against the Cess
 
 **Status:** work in progress, a playable prototype. Pure JavaScript and [three.js](https://threejs.org). MIT licence — take it and make your own.
 
-> Русская версия: [README.ru.md](README.ru.md). The game interface and the documents in `docs/` are in Russian; the code and its comments are in English.
+> The game interface is in Russian for now. The code, its comments and all the documents are in English.
 
 ![A seaplane flying towards a waterfall that falls from a cliff into the sea](docs/screenshots/waterfall.jpg)
 
@@ -93,7 +93,7 @@ packages/game-core     the rules: missions, shop, combat, economy, traders, fish
 packages/client        the screen: three.js rendering, input, instruments, sound, menus, dev panel
 data/                  everything that is data: aircraft, world, missions, shop, economy, traders
 tools/                 test pilot, browser tests and screenshots, world and economy tools
-docs/                  research, decisions, reports, the journal, the backlog (in Russian)
+docs/                  research, decisions, reports, the journal, the backlog
 assets/                textures and music, with their origin
 ```
 
@@ -108,7 +108,7 @@ The rules that hold the project together:
 ## Continuing the project
 
 - [CLAUDE.md](CLAUDE.md) — the short guide for whoever picks the project up next, human or AI coding agent.
-- [SKILL.md](SKILL.md) — the full vision of the game and the original brief (Russian).
+- [SKILL.md](SKILL.md) — the full vision of the game and the original brief.
 - [docs/roadmap.md](docs/roadmap.md) — the order of work by dependencies; [docs/plan-step2.md](docs/plan-step2.md) — the journal; [docs/backlog.md](docs/backlog.md) — found, not done.
 - [docs/physics-model.md](docs/physics-model.md), [docs/physics-sources.md](docs/physics-sources.md), [docs/validation-step1.md](docs/validation-step1.md) — the flight model and where its numbers come from.
 - [docs/economy.md](docs/economy.md) — the economy, the traders and the hired drivers.

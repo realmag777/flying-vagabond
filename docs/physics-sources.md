@@ -1,92 +1,92 @@
-# Источники физики
+# Physics sources
 
-Состояние на 16 ноября 2026, после фазы «лётное ядро». Здесь перечислены источники, итоговый выбор чисел и все подгонки. Привязка «число → источник» для каждого поля лежит в самом файле самолёта: `data/aircraft/trainer.json`, раздел `sources`; для поверхностей — `data/surfaces.json`.
+State as of 16 November 2026, after the "flight core" phase. This lists the sources, the final choice of numbers and all the fitting. The link "number → source" for each field is in the aircraft file itself: `data/aircraft/trainer.json`, the `sources` section; for surfaces, `data/surfaces.json`.
 
-Полные таблицы и точные места в источниках — в конспектах [notes/jsbsim-yasim.md](notes/jsbsim-yasim.md) и [notes/poh-and-theory.md](notes/poh-and-theory.md).
+The full tables and the exact places in the sources are in the notes [notes/jsbsim-yasim.md](notes/jsbsim-yasim.md) and [notes/poh-and-theory.md](notes/poh-and-theory.md).
 
-## 1. Список источников
+## 1. List of sources
 
-| Обозначение | Источник | Что берём | Как проверено |
+| Label | Source | What we take | How checked |
 |---|---|---|---|
-| JSBSim-c172p | `aircraft/c172p/c172p.xml`, репозиторий JSBSim-Team/jsbsim, ветка master (коммит f80b9df) | геометрия, массы, инерция, таблицы и производные, шасси | файл прочитан целиком |
-| JSBSim-prop | `engine/prop_75in2f.xml`, тот же репозиторий | таблицы тяги и мощности винта от коэффициента поступи | файл прочитан |
-| JSBSim-c172x | `aircraft/c172x/c172x.xml` (GPL) | только для сверки, числа в проект не идут | файл прочитан |
-| POH-172S | Cessna 172S Information Manual, ревизия 5 | цели проверки: скорости, дистанции, скороподъёмность, крейсер, планирование, ограничения | прочитано по PDF |
-| NASA-TM-80163 | отчёт NASA о лётных испытаниях Cessna 172 | постоянная времени крена, голландский шаг, моменты инерции изготовителя | прочитано |
-| Роскам | Roskam, «Airplane Flight Dynamics and Automatic Flight Controls», часть I, приложение B | производные устойчивости Cessna 172 для сверки | по вторичным воспроизведениям |
-| Нельсон | Nelson, «Flight Stability and Automatic Control» | данные Navion для сверки порядка величин | по вторичным воспроизведениям |
-| ISA | Стандартная атмосфера (ISO 2533 / US Standard Atmosphere 1976) | формулы и контрольные строки таблицы | формулы и строки таблицы по вторичным источникам; сам стандарт не открывался |
-| Гагг–Феррар | Gagg, Farrar, статья SAE 340096 (1934) | падение мощности мотора с высотой | константы по вторичным источникам, сходятся с POH в пределах 1% |
-| MIL-F-8785C | спецификация ВВС США | модель турбулентности Драйдена | по вторичным источникам |
-| FAR 23 | нормы лётной годности, пункт 23.157 | норматив скорости перекладки крена | прочитано |
+| JSBSim-c172p | `aircraft/c172p/c172p.xml`, repository JSBSim-Team/jsbsim, master branch (commit f80b9df) | geometry, masses, inertia, tables and derivatives, landing gear | file read in full |
+| JSBSim-prop | `engine/prop_75in2f.xml`, same repository | propeller thrust and power tables by advance ratio | file read |
+| JSBSim-c172x | `aircraft/c172x/c172x.xml` (GPL) | only for cross-checking, numbers do not go into the project | file read |
+| POH-172S | Cessna 172S Information Manual, revision 5 | check targets: speeds, distances, rate of climb, cruise, glide, limits | read from the PDF |
+| NASA-TM-80163 | NASA report on Cessna 172 flight tests | roll time constant, Dutch roll, manufacturer's moments of inertia | read |
+| Roskam | Roskam, "Airplane Flight Dynamics and Automatic Flight Controls", part I, appendix B | Cessna 172 stability derivatives for cross-checking | from secondary reproductions |
+| Nelson | Nelson, "Flight Stability and Automatic Control" | Navion data for checking orders of magnitude | from secondary reproductions |
+| ISA | Standard atmosphere (ISO 2533 / US Standard Atmosphere 1976) | formulas and control rows of the table | formulas and table rows from secondary sources; the standard itself was not opened |
+| Gagg-Farrar | Gagg, Farrar, SAE paper 340096 (1934) | engine power loss with altitude | constants from secondary sources, agree with the POH within 1% |
+| MIL-F-8785C | US Air Force specification | Dryden turbulence model | from secondary sources |
+| FAR 23 | airworthiness standards, section 23.157 | standard for the roll rate | read |
 
-## 2. Лицензии
+## 2. Licences
 
-- Код JSBSim — LGPL 2.1, YASim — GPL 2. В проект не копируется ни строчки.
-- Из файлов моделей берутся только числа как факты, с указанием источника. Реализация — своя.
-- `c172p.xml`: автор «Unknown», лицензии в файле нет, есть пометка «не для продажи», источники данных не названы. Большинство чисел совпадает с таблицей Роскама, поэтому для ключевых производных вторым источником указываем Роскама и лётные испытания NASA.
+- The JSBSim code is LGPL 2.1, YASim is GPL 2. Not a single line is copied into the project.
+- From the model files only numbers are taken, as facts, with the source named. The implementation is our own.
+- `c172p.xml`: author "Unknown", no licence in the file, it has a "not for sale" note, and the data sources are not named. Most numbers match the Roskam table, so for the key derivatives we name Roskam and the NASA flight tests as the second source.
 
-## 3. Что откуда взято
+## 3. What comes from where
 
-Единицы в ядре — только СИ. Производные — на радиан.
+Units in the core are SI only. Derivatives are per radian.
 
-### Взято из источника без изменений
+### Taken from the source unchanged
 
-| Что | Значение | Источник |
+| What | Value | Source |
 |---|---|---|
-| Площадь крыла, размах, хорда | 16.165 м², 10.912 м, 1.4935 м | JSBSim-c172p |
-| Масса | 1156.7 кг (2550 фунтов) | POH-172S |
-| Таблица подъёмной силы от −5° до +5° | CL0 0.25, наклон 5.3 | JSBSim-c172p |
-| Нижняя кривая после глубокого срыва, пороги гистерезиса | 0.09 и 0.36 рад | JSBSim-c172p |
-| Прибавки закрылков к подъёмной силе и моменту | +0.20 / +0.30 / +0.35; −0.065 / −0.098 / −0.114 | JSBSim-c172p |
-| Производные подъёмной силы и сопротивления | CLq 3.9, CLα̇ 1.7, CLδe 0.43, CDδe 0.06, CDβ 0.17 | JSBSim-c172p |
-| Тангаж | Cm0 0.1, Cmq −12.4, Cmα̇ −7.27, Cmδe −1.122 | JSBSim-c172p |
-| Крен и рыскание | Clβ −0.0923, Clp −0.484, Clδr 0.0147, Cnβ 0.0587, Cnp −0.0278, Cnr −0.0937, Cnδr −0.043 | JSBSim-c172p |
-| Боковая сила | CYβ −0.393, CYδr 0.187 | JSBSim-c172p |
-| Продольная статическая устойчивость | Cmα −0.89 | Роскам (таблица Cessna 172) |
-| Эффективность элеронов | Clδa 0.178, Cnδa −0.0216 | Роскам |
-| Таблицы эффекта земли | до −52% индуктивного сопротивления, до +20% подъёмной силы | JSBSim-c172p, опечатка исправлена |
-| Отклонения рулей | руль высоты −28…+23°, руль направления ±16°, носовое колесо ±10° | JSBSim-c172p |
-| Мощность, обороты, диаметр винта | 180 л. с., 2700 об/мин, 76 дюймов | POH-172S |
-| Падение мощности с высотой | P/P0 = 1.132·σ − 0.132 | Гагг–Феррар |
-| Положение стоек, жёсткость основных стоек | 78 807 Н/м | JSBSim-c172p |
-| Трение качения и боковое сцепление на асфальте | 0.02 и 0.8 | JSBSim-c172p |
-| Предельная вертикальная скорость касания | 3.05 м/с (10 футов/с) | FAR 23 |
-| Перегрузки и предельная скорость | +3.8 / −1.52; 160 узлов CAS | POH-172S |
+| Wing area, span, chord | 16.165 m², 10.912 m, 1.4935 m | JSBSim-c172p |
+| Mass | 1156.7 kg (2550 lb) | POH-172S |
+| Lift table from −5° to +5° | CL0 0.25, slope 5.3 | JSBSim-c172p |
+| Lower curve after deep stall, hysteresis thresholds | 0.09 and 0.36 rad | JSBSim-c172p |
+| Flap increments to lift and moment | +0.20 / +0.30 / +0.35; −0.065 / −0.098 / −0.114 | JSBSim-c172p |
+| Lift and drag derivatives | CLq 3.9, CLα̇ 1.7, CLδe 0.43, CDδe 0.06, CDβ 0.17 | JSBSim-c172p |
+| Pitch | Cm0 0.1, Cmq −12.4, Cmα̇ −7.27, Cmδe −1.122 | JSBSim-c172p |
+| Roll and yaw | Clβ −0.0923, Clp −0.484, Clδr 0.0147, Cnβ 0.0587, Cnp −0.0278, Cnr −0.0937, Cnδr −0.043 | JSBSim-c172p |
+| Side force | CYβ −0.393, CYδr 0.187 | JSBSim-c172p |
+| Longitudinal static stability | Cmα −0.89 | Roskam (Cessna 172 table) |
+| Aileron effectiveness | Clδa 0.178, Cnδa −0.0216 | Roskam |
+| Ground effect tables | up to −52% induced drag, up to +20% lift | JSBSim-c172p, typo fixed |
+| Control deflections | elevator −28…+23°, rudder ±16°, nose wheel ±10° | JSBSim-c172p |
+| Propeller power, RPM, diameter | 180 hp, 2700 rpm, 76 inches | POH-172S |
+| Power loss with altitude | P/P0 = 1.132·σ − 0.132 | Gagg-Farrar |
+| Strut positions, main strut stiffness | 78 807 N/m | JSBSim-c172p |
+| Rolling friction and lateral grip on asphalt | 0.02 and 0.8 | JSBSim-c172p |
+| Limit vertical touchdown speed | 3.05 m/s (10 ft/s) | FAR 23 |
+| Load factors and limit speed | +3.8 / −1.52; 160 knots CAS | POH-172S |
 
-### Наши подгонки (сделаны осознанно, записаны здесь и в файле самолёта)
+### Our fitting (done deliberately, recorded here and in the aircraft file)
 
-Правило: сначала разбирался в причине расхождения, подгонял только то, что физически обосновано, и по возможности не одной произвольной константой.
+The rule: first find the reason for the discrepancy, fit only what is physically justified, and where possible not with one arbitrary constant.
 
-| Что изменено | Было в источнике | Стало | Зачем |
+| What was changed | Was in the source | Now | Why |
 |---|---|---|---|
-| Максимум подъёмной силы | 1.47 (JSBSim) | 1.63 | С 1.47 сваливание при 2550 фунтах получалось на 57 узлах вместо 53 по руководству. |
-| Участок за срывом | подъёмная сила «замирает» | модель плоской пластины до ±180° | В источнике после срыва модели нет. |
-| Продольная устойчивость Cmα | −1.8 (JSBSim) | −0.89 (Роскам) | С −1.8 руля высоты не хватало, чтобы довести самолёт до сваливания с полными закрылками; оценка по допустимому диапазону центровок тоже даёт около −0.9. |
-| Постоянное сопротивление CD0 | 0.027 (JSBSim) | 0.033 | Крейсерская и максимальная скорости по руководству. |
-| Множитель индуктивного сопротивления | K = 0.083 (JSBSim) | K = 0.0635 (e = 0.68) | Вместе с CD0: планирование, набор и крейсер по руководству. |
-| Сопротивление закрылков | таблица от угла атаки | 0.016 / 0.026 / 0.035 плюс рост индуктивной части | Тот же суммарный прирост, что в таблице JSBSim при угле атаки 8°. |
-| Моменты инерции | 1285 / 1825 / 2667 кг·м² (Роскам, JSBSim) | 1650 / 1620 / 2860 | Данные изготовителя из отчёта NASA (1395 / 1480 / 2563 при 2098 фунтах) плюс добавка от топлива в крыле и задних пассажиров до 2550 фунтов. С числами Роскама крен был на 35% быстрее лётных испытаний. |
-| Тяга винта на малых скоростях | статическая тяга 1760 Н (таблица JSBSim, винт 75 дюймов) | 2420 Н | Разбег и скороподъёмность по руководству. Это около 3 фунтов тяги на лошадиную силу, обычное значение для винта фиксированного шага. |
-| Мощность, потребляемая винтом на малых скоростях | таблица JSBSim | на 7% меньше | Статические обороты 2300–2400 по руководству. |
-| Винт на больших коэффициентах поступи | мощность не уходит в минус, в таблице тяги скачок | тяга проходит через ноль при J ≈ 1.04, мощность отрицательна выше J = 1.15 | Чтобы поток раскручивал винт и винт тормозил на планировании (качество 9.1 по руководству). |
-| Кривая момента мотора, трение, холостой ход | в руководстве нет | наши допущения | Обороты холостого хода 650 и статические обороты. |
-| Доля струи винта на оперении | 1.0 (JSBSim) | 0.15 | С полной струёй нос поднимался на месте, на полном газе с ручкой на себя. |
-| Демпфирование основных стоек | 23 350 Н·с/м | 6000 | В двух файлах JSBSim значения отличаются вдесятеро; наше даёт коэффициент затухания около 0.5. |
-| Жёсткость носовой стойки | 26 269 Н/м | 45 000 | С исходной при торможении винт доставал до земли: статический зазор выходил 12 см против 29 см у настоящего самолёта. |
-| Трение при торможении на асфальте | 0.8 (JSBSim), 0.3–0.5 (Реймер) | 0.35 | Пробег 175 м по руководству. |
-| Регулировочные отклонения элеронов и руля направления | нет | +0.41° и −0.31° | Чтобы в крейсере самолёт не кренило от момента винта, как на настоящем самолёте. Посчитано самой симуляцией. |
-| Отклонение элеронов | −20°…+15°, в формулах только левый (JSBSim) | ±17.5° симметрично | В источнике крен влево на треть сильнее, чем вправо. |
+| Maximum lift | 1.47 (JSBSim) | 1.63 | With 1.47 the stall at 2550 lb came out at 57 knots instead of 53 by the manual. |
+| Section beyond the stall | lift "freezes" | flat-plate model out to ±180° | The source has no model after the stall. |
+| Longitudinal stability Cmα | −1.8 (JSBSim) | −0.89 (Roskam) | With −1.8 the elevator was not enough to bring the aircraft to a stall with full flaps; an estimate from the permitted CG range also gives about −0.9. |
+| Constant drag CD0 | 0.027 (JSBSim) | 0.033 | Cruise and maximum speeds by the manual. |
+| Induced drag factor | K = 0.083 (JSBSim) | K = 0.0635 (e = 0.68) | Together with CD0: glide, climb and cruise by the manual. |
+| Flap drag | table by angle of attack | 0.016 / 0.026 / 0.035 plus growth of the induced part | The same total increase as in the JSBSim table at 8° angle of attack. |
+| Moments of inertia | 1285 / 1825 / 2667 kg·m² (Roskam, JSBSim) | 1650 / 1620 / 2860 | Manufacturer data from the NASA report (1395 / 1480 / 2563 at 2098 lb) plus an addition for fuel in the wing and rear passengers up to 2550 lb. With the Roskam numbers the roll was 35% faster than in the flight tests. |
+| Propeller thrust at low speeds | static thrust 1760 N (JSBSim table, 75-inch propeller) | 2420 N | Takeoff run and rate of climb by the manual. This is about 3 lb of thrust per horsepower, a usual value for a fixed-pitch propeller. |
+| Power absorbed by the propeller at low speeds | JSBSim table | 7% lower | Static RPM 2300–2400 by the manual. |
+| Propeller at high advance ratios | power does not go negative, a jump in the thrust table | thrust passes through zero at J ≈ 1.04, power is negative above J = 1.15 | So that the airflow spins the propeller and the propeller brakes in a glide (glide ratio 9.1 by the manual). |
+| Engine torque curve, friction, idle | not in the manual | our assumptions | Idle RPM 650 and static RPM. |
+| Share of the propeller slipstream on the tail | 1.0 (JSBSim) | 0.15 | With the full slipstream the nose rose on the spot, at full throttle with the stick back. |
+| Main strut damping | 23 350 N·s/m | 6000 | The values differ tenfold in two JSBSim files; ours gives a damping ratio of about 0.5. |
+| Nose strut stiffness | 26 269 N/m | 45 000 | With the original one, under braking the propeller reached the ground: the static clearance came out 12 cm against 29 cm on the real aircraft. |
+| Braking friction on asphalt | 0.8 (JSBSim), 0.3–0.5 (Raymer) | 0.35 | Landing roll of 175 m by the manual. |
+| Trim deflections of ailerons and rudder | none | +0.41° and −0.31° | So that in cruise the aircraft does not roll from the propeller torque, as on a real aircraft. Computed by the simulation itself. |
+| Aileron deflection | −20°…+15°, only the left one in the formulas (JSBSim) | ±17.5° symmetric | In the source the roll to the left is a third stronger than to the right. |
 
-### Расхождения между источниками, которые остались открытыми
+### Discrepancies between sources that are still open
 
-- **Моменты инерции при полной загрузке.** Точного значения нет ни в одном источнике; наша оценка описана выше.
-- **Трение на траве** взято по памяти из таблицы Реймера и не сверено с первоисточником.
-- **Пересчёт скоростей по прибору в калиброванные** сделан по опорным точкам; полная таблица поправок из руководства не открывалась.
+- **Moments of inertia at full load.** The exact value is in no source; our estimate is described above.
+- **Friction on grass** is taken from memory from the Raymer table and not checked against the primary source.
+- **Conversion of indicated speeds to calibrated** is done by reference points; the full correction table from the manual was not opened.
 
-## 4. Известные ошибки в источниках, которые мы не переносим
+## 4. Known errors in the sources that we do not carry over
 
-- Опечатка в таблице эффекта земли JSBSim (1.055 при h/b = 0.4; по ходу таблицы должно быть 1.028).
-- Несимметричный крен в c172p (в формулах участвует только левый элерон).
-- Исторически неверный знак гироскопического момента винта в JSBSim.
-- «Замирание» подъёмной силы после срыва.
+- A typo in the JSBSim ground effect table (1.055 at h/b = 0.4; by the trend of the table it should be 1.028).
+- Asymmetric roll in c172p (only the left aileron takes part in the formulas).
+- A historically wrong sign of the propeller gyroscopic moment in JSBSim.
+- The "freezing" of lift after the stall.
