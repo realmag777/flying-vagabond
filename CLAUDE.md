@@ -95,4 +95,5 @@ Known weak spots are listed honestly in `docs/backlog.md`. The ones that matter 
 - Floating islands have an underside. `world.surface(north, east, out, altitude)` answers for the point at that altitude: under a floating island it looks further down, inside its rock it reports the top (a collision).
 - `window.__fv.game` is the live game in the browser: tests and screenshot scenarios drive it from there.
 - The default time of day is evening (`LIGHTS` in `render/common.js`); the light is baked into the terrain for that sun when an island is generated.
-- Windows: the project was developed on Windows 10; nothing in it is Windows-only, but only Windows was tried.
+- Platforms: the project was developed on Windows 10 with Node 26. A fresh clone was also checked on Linux with Node 22 in a container: `npm ci`, `npm test` (172 pass), lint, format check and build. The browser tools and the game in a browser were tried on Windows only; macOS was not tried at all.
+- `npm test` goes through `tools/run-tests.mjs`, which lists the test files itself: `node --test <folder>` does not work on Node 22.
