@@ -3,7 +3,14 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "Flying Vagabond - browser flight game. Step 1: flight core.",
+  "description": "Flying Vagabond - a browser flight game: real flight physics, islands, trade and mining.",
+  "license": "MIT",
+  "author": "Rostislav Sofronov (realmag777)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realmag777/flying-vagabond.git"
+  },
+  "homepage": "https://github.com/realmag777/flying-vagabond#readme",
   "scripts": {
     "dev": "node tools/dev-server.mjs",
     "build": "node tools/build-client.mjs",
