@@ -268,3 +268,13 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **With the limiter the training plane in a held turn still loses about 110 m in 25 seconds** (the others 13–40 m). Found, not done.
 - **The speed on a free machine was not measured again after this day** (see the log: a comparison with the old build in identical conditions showed no difference).
 - **A fresh copy on Linux (Node 22) was not checked after the work of 2 Dec**: Docker on the machine was off, I did not start it myself. Before sending to GitHub the check should be repeated (as for `public-v1`). Not verified.
+
+## After the AI agents (2 Dec)
+
+- **`docs/report-step2.md` is still in Russian.** The subagent that translated it was stopped by the safeguards of the model; the instruction was not to do its work in the main session. Translate it in a new session or with another model. Found, not done.
+- **The agent plays in its own copy of the world, not in the game a person is flying in.** Putting them into one world needs a server between the page and the agent; the game is a static page. A decision for Ross. Found, not done.
+- **The agent does not fly**: a flight is a number of minutes. No missions, pirates, fishing or hidden things for it either. Found, not done.
+- **Pearls dominate the economy.** In the comparison of models the best score (14068 against 9141) came from one pearl loop with no quarry at all: a hold of pearls is worth far more than a hold of anything else, and an iron quarry with a driver brings about 4000–5000 coins in two hours. Quarries should pay better than plain trading, or pearls should be scarcer. Balance not played through. Found, not done.
+- **Only two games per model.** The ranking was the same in each pair, but the gap between Opus and the better game of Sonnet is small. More games would settle it; each costs a few minutes and a share of the subscription limit. Not verified.
+- **The benchmark was run on Windows only**, with Claude Code 2.1.333. The command line is started through the shell there, which is why the task is passed through standard input. Not verified elsewhere.
+- **The game interface and the names in the data files are still in Russian** (markets, traders, hints, menus). Only the documents were translated. Found, not done.

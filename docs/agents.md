@@ -87,7 +87,34 @@ Two yardsticks are measured with the models:
 
 The results of every game are written to `tools/agent/out/` (not kept in git): the score, the number of moves, and the whole story of the game move by move.
 
-RESULTS_PLACEHOLDER
+### Results of 2 December 2026
+
+Two games per model, 2 hours of world time each, the same world for everybody. Claude Code 2.1.333 on a subscription.
+
+| Player | Game | Score | From trade | From ore | Flights | Tool calls | Quarry bought | Real time |
+|---|---|---|---|---|---|---|---|---|
+| Fable 5.2 | 2 | **14068** | 12568 | 0 | 27 | 150 | none | 264 s |
+| Fable 5.2 | 1 | **13325** | 11825 | 0 | 24 | 140 | none | 387 s |
+| Opus 5.5 | 1 | 9141 | 5033 | 3808 | 28 | 121 | iron, at minute 9 | 154 s |
+| Opus 5.5 | 2 | 9124 | 3864 | 4960 | 28 | 113 | iron, at minute 17 | 168 s |
+| Sonnet 5.5 | 1 | 8290 | 3296 | 4694 | 30 | 103 | iron, at minute 35 | 150 s |
+| Sonnet 5.5 | 2 | 6907 | 5407 | 0 | 21 | 81 | none | 101 s |
+| plain trader (code) | — | 6813 | 5313 | 0 | 21 | — | never | — |
+| does nothing | — | 1500 | 0 | 0 | 0 | — | — | — |
+
+"From trade" and "from ore" are the books of the game: profit of bought-and-sold goods, and what the ore brought minus the wages of the driver. The start capital of 1500 and the price of a quarry make up the rest of the score.
+
+What the games show:
+
+- **All three models beat the plain trader, and every one of them finished with an empty hold and was never caught in the air by the end of the game.** Nobody waited: no model spent a minute standing still.
+- **Fable won by a wide margin, and it won by trading, not by mining.** Both of its games are one loop held from the first minute to the last: pearls from Lagoon and Pearl Shoal to Skyhaven, Dunes and Home, split between markets so that no sale drops the price far, with medicine, tools and spice carried on the way back. It looked at the quarries and decided against them in both games; its own words: the cheap ones dig low-value ore, and the crystal mine (6000 coins) became affordable too late to pay back.
+- **Opus played the same plan twice and got the same score twice** (9141 and 9124): the iron quarry and a driver within the first quarter of an hour, then iron out and pearls back. It is the most consistent of the three.
+- **Sonnet found the same two ideas but later and less steadily.** In one game it bought the quarry only at minute 35; in the other it never did and ended level with the plain trader.
+- **Every model lost money on its first big deal** (a full load of medicine or spice sold in one place) and then, in its own words, switched to smaller lots spread over several markets. The plain trader never learns this.
+
+How far to trust this: two games per model is a small number. The ranking Fable > Opus > Sonnet held in every pair of games, but the gap between Opus and the better game of Sonnet (9124 against 8290) is small enough to be an accident. The scores are counted by the game, not judged by anybody.
+
+What the games say about the game itself, not about the models: a load of pearls is worth so much more than a load of anything else that one pearl loop beats owning a quarry. That is a balance problem (see the backlog).
 
 ## What it is not yet
 
