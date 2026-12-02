@@ -360,7 +360,8 @@ if (scenario === 'quarry') {
   await shot('quarry-' + id + '-overview');
   await page.evaluate(() => (window.__fv.game._truckView.distance = 15));
   // by hand: forward for a while, a turn
-  const pose = () => page.evaluate(() => ({ ...window.__fv.game.truck.serialize(), kg: window.__fv.game.economy.truck.kg }));
+  const pose = () =>
+    page.evaluate(() => ({ ...window.__fv.game.truck.serialize(), kg: window.__fv.game.economy.truckLoad(window.__fv.game.driving.id) }));
   const p0 = await pose();
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(2500);
@@ -388,7 +389,7 @@ if (scenario === 'quarry') {
   // the whole layer
   await page.evaluate(() => (window.__fv.game.timeScale = 8));
   await page.waitForFunction(
-    (q) => window.__fv.game.economy.quarryList().find((e) => e.id === q).done && window.__fv.game.economy.truck.kg === 0,
+    (q) => window.__fv.game.economy.quarryList().find((e) => e.id === q).done && window.__fv.game.economy.truckLoad(q) === 0,
     id,
     { timeout: 240000 },
   );
@@ -414,6 +415,71 @@ if (scenario === 'quarry') {
     };
   }, id);
   await page.keyboard.press('Escape');
+  console.log(JSON.stringify(result));
+}
+if (scenario === 'crew') {
+  // a hired driver works the quarry of the home island while the player sits in the aircraft
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
+  const result = {};
+  const id = arg('quarry', 'home-iron');
+  result.hire = await page.evaluate((q) => {
+    const g = window.__fv.game;
+    g.missions.coins = Math.max(g.missions.coins, 20000);
+    const buy = g.economy.buyQuarry(q);
+    return { buy, hire: g.hireDriver(q) };
+  }, id);
+  await page.keyboard.press('KeyI');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector('.gm-body').scrollTo(0, 99999));
+  await page.waitForTimeout(200);
+  await shot('crew-menu-hired');
+  await page.keyboard.press('Escape');
+  // the camera of the screenshot stands behind the truck of the hired driver
+  await page.evaluate((q) => {
+    const g = window.__fv.game;
+    const entry = g.quarrySites.get(q);
+    g.rig.update = () => {
+      const t = g.crew.truck(q);
+      const back = 24;
+      const cn = t.north - Math.cos(t.heading - 0.5) * back;
+      const ce = t.east - Math.sin(t.heading - 0.5) * back;
+      const y = g.world.heightAt(t.north, t.east, entry.hint);
+      g.camera.position.set(ce, y + 11, -cn);
+      g.camera.lookAt(t.east, y + 1.5, -t.north);
+      g.camera.updateMatrixWorld(true);
+    };
+  }, id);
+  await page.waitForTimeout(12000);
+  await shot('crew-digging');
+  await page.evaluate(() => (window.__fv.game.timeScale = 4));
+  await page.waitForFunction((q) => window.__fv.game.crew.info(q).status === 'hauling', id, { timeout: 120000 });
+  await page.evaluate(() => (window.__fv.game.timeScale = 1));
+  await page.waitForTimeout(2500);
+  await shot('crew-hauling');
+  await page.evaluate(() => (window.__fv.game.timeScale = 4));
+  await page.waitForFunction((q) => window.__fv.game.crew.info(q).loads >= 2, id, { timeout: 240000 });
+  await page.evaluate(() => (window.__fv.game.timeScale = 1));
+  await page.waitForTimeout(800);
+  await shot('crew-after-two-loads');
+  result.after = await page.evaluate((q) => {
+    const g = window.__fv.game;
+    return { info: g.crew.info(q), coins: g.missions.coins, store: Math.round(g.economy.quarryState(q).store), mining: g.economy.ledger.mining };
+  }, id);
+  // save, wreck the state, load: the driver is still hired and the truck is where it was
+  result.save = await page.evaluate((q) => {
+    const g = window.__fv.game;
+    const before = JSON.stringify(g.crew.serialize());
+    const problem = g.saveGame('quick');
+    g.crew.reset();
+    const loaded = g.loadGame('quick');
+    return { problem, loaded, same: JSON.stringify(g.crew.serialize()) === before, hired: g.crew.info(q).hired };
+  }, id);
+  await page.keyboard.press('KeyI');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector('.gm-body').scrollTo(0, 99999));
+  await page.waitForTimeout(200);
+  await shot('crew-menu-working');
   console.log(JSON.stringify(result));
 }
 if (scenario === 'sound') {

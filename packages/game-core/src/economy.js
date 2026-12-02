@@ -88,8 +88,7 @@ export class Economy {
     this.hold = {}; // good -> { kg, paid, own }: paid - coins spent on it, own - kg that came from the player's quarries
     this.ledger = { missions: 0, trade: 0, mining: 0, hunting: 0, fishing: 0 }; // coins each way of earning has brought
     this.accounts.clear();
-    this.owned = {}; // quarry id -> { layer, heaps: [kg left], total, store }
-    this.truck = { quarry: null, kg: 0 };
+    this.owned = {}; // quarry id -> { layer, heaps: [kg left], total, store, truckKg }: every quarry has its own truck
     this.events.length = 0;
   }
 
@@ -363,7 +362,8 @@ export class Economy {
   _openLayer(q, layer) {
     const ore = this._heapOre(q, layer);
     const heaps = new Array(q.rows * q.cols).fill(ore);
-    return { layer, heaps, total: ore * heaps.length, store: this.owned[q.id]?.store || 0, paidBonus: false };
+    const before = this.owned[q.id];
+    return { layer, heaps, total: ore * heaps.length, store: before?.store || 0, truckKg: before?.truckKg || 0, paidBonus: false };
   }
 
   // Ore in a whole heap of the open layer of a quarry (of the first layer if it is not owned), kg.
@@ -373,6 +373,11 @@ export class Economy {
 
   quarryState(id) {
     return this.owned[id] || null;
+  }
+
+  // Ore in the truck of a quarry, kg.
+  truckLoad(id) {
+    return this.owned[id]?.truckKg || 0;
   }
 
   // Ore still in the ground of the open layer, kg.
@@ -412,6 +417,7 @@ export class Economy {
         left,
         progress: state ? 1 - left / state.total : 0,
         store: state ? state.store : 0,
+        truck: state ? state.truckKg || 0 : 0,
         done: !!state && left <= 0,
         nextLayerPrice: this.layerPrice(q.id),
         // what the whole first layer is worth at the normal price of the best market
@@ -449,18 +455,17 @@ export class Economy {
   dig(id, index, dt) {
     const state = this.owned[id];
     if (!state || !(state.heaps[index] > 0)) return 0;
-    if (this.truck.quarry !== id) this.truck = { quarry: id, kg: 0 };
-    const room = this.config.truckCapacity - this.truck.kg;
+    const room = this.config.truckCapacity - (state.truckKg || 0);
     if (room <= 0) return 0;
     let kg = Math.min(this.config.digRate * dt, state.heaps[index], room);
     if (state.heaps[index] - kg < SWEEP && state.heaps[index] <= room) kg = state.heaps[index];
     state.heaps[index] -= kg;
-    this.truck.kg += kg;
+    state.truckKg = (state.truckKg || 0) + kg;
     if (state.heaps[index] <= 0) {
       state.heaps[index] = 0;
       this.events.push({ type: 'heap', quarry: id, index, left: state.heaps.filter((h) => h > 0).length });
     }
-    if (this.config.truckCapacity - this.truck.kg < 0.5) this.events.push({ type: 'truckFull', quarry: id });
+    if (this.config.truckCapacity - state.truckKg < 0.5) this.events.push({ type: 'truckFull', quarry: id });
     if (!state.paidBonus && this.quarryLeft(id) <= 0) {
       state.paidBonus = true;
       const bonus = this.config.layerBonus * state.layer;
@@ -474,10 +479,10 @@ export class Economy {
   // The truck tips its load at the store of the quarry. Returns the kg unloaded.
   unloadTruck(id) {
     const state = this.owned[id];
-    if (!state || this.truck.quarry !== id || this.truck.kg <= 0) return 0;
-    const kg = this.truck.kg;
+    if (!state || !(state.truckKg > 0)) return 0;
+    const kg = state.truckKg;
     state.store += kg;
-    this.truck.kg = 0;
+    state.truckKg = 0;
     return kg;
   }
 
@@ -499,7 +504,7 @@ export class Economy {
 
   serialize() {
     const accounts = [...this.accounts.values()].map((a) => ({ id: a.id, coins: a.wallet.coins, hold: a.hold, ledger: a.ledger }));
-    return JSON.parse(JSON.stringify({ glut: this.glut, hold: this.hold, ledger: this.ledger, owned: this.owned, truck: this.truck, accounts }));
+    return JSON.parse(JSON.stringify({ glut: this.glut, hold: this.hold, ledger: this.ledger, owned: this.owned, accounts }));
   }
 
   restore(data) {
@@ -510,7 +515,8 @@ export class Economy {
     this.hold = copy.hold || {};
     this.ledger = { ...this.ledger, ...(copy.ledger || {}) };
     this.owned = copy.owned || {};
-    this.truck = copy.truck || { quarry: null, kg: 0 };
+    // an old save had one truck for all the quarries: its load goes to the truck of its quarry
+    if (copy.truck?.quarry && this.owned[copy.truck.quarry] && copy.truck.kg > 0) this.owned[copy.truck.quarry].truckKg = copy.truck.kg;
     for (const a of copy.accounts || []) {
       const account = this.account(a.id, a.coins || 0);
       account.hold = a.hold || {};

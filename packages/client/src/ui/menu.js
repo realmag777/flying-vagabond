@@ -629,6 +629,17 @@ export function createMenu(root, source, actions) {
     }
   };
 
+  // what a hired driver is doing, in words
+  const DRIVER_STATUS = {
+    idle: 'заводит мотор',
+    digging: 'сгребает руду',
+    hauling: 'везёт руду на склад',
+    full: 'ждёт: склад полон, вывези руду',
+    unpaid: 'ждёт: нечем заплатить за ходку',
+    done: 'пласт выработан, отдыхает',
+    driven: 'ждёт, пока ты за рулём',
+  };
+
   // ----- "the business": the ways of earning and the quarries -----
   const drawBusiness = (data) => {
     if (note) body.append(el('div', 'gm-note', note));
@@ -674,7 +685,7 @@ export function createMenu(root, source, actions) {
       data.ledger.mining,
       '#ff9a4a',
       [
-        'Купи карьер, сгреби руду грузовиком, свези на склад, вывези самолётом и продай. Весь доход твой.',
+        'Купи карьер, сгреби руду грузовиком, свези на склад, вывези самолётом и продай. Копать можно самому — тогда весь доход твой — или нанять водителя за долю.',
         mine ? `Твоих карьеров: ${mine}.` : 'Карьеров у тебя пока нет — они ниже.',
       ],
       ['Цены на руду', 'market'],
@@ -714,6 +725,17 @@ export function createMenu(root, source, actions) {
             q.done ? (q.nextLayerPrice === null ? 'Карьер выработан полностью.' : 'Пласт выработан. Глубже руды больше.') : q.hint,
           ),
         );
+        const d = q.driver;
+        if (d)
+          card.append(
+            el(
+              'div',
+              'gm-text',
+              d.hired
+                ? `Водитель ${DRIVER_STATUS[d.status] || ''}. Привёз ${Math.round(d.brought)} кг за ${d.loads} ходок, получил ${d.paid} монет.`
+                : `Водителя нет. Наёмный копает и возит сам, берёт ${Math.round(d.wageShare * 100)}% цены руды: около ${d.wagePerLoad} монет за полный кузов.`,
+            ),
+          );
       } else {
         card.append(
           el('div', 'gm-route', `Руды в первом пласте: ${Math.round(q.total)} кг`),
@@ -722,6 +744,15 @@ export function createMenu(root, source, actions) {
       }
       const bottom = el('div', 'gm-card-bottom');
       bottom.append(el('span', 'gm-state', q.owned && q.done && q.nextLayerPrice === null ? 'выработан' : ''));
+      if (q.owned && q.driver && actions.hireDriver && !(q.done && q.nextLayerPrice === null && !q.driver.hired)) {
+        const b = el('button', 'gm-btn gm-btn-second', q.driver.hired ? 'Рассчитать водителя' : 'Нанять водителя');
+        b.addEventListener('click', () =>
+          q.driver.hired
+            ? say(actions.dismissDriver(q.id), 'Водитель рассчитан. Грузовик ждёт тебя.')
+            : say(actions.hireDriver(q.id), `Водитель нанят: ${q.name}. Он копает и возит на склад, платишь за каждую ходку.`),
+        );
+        bottom.append(b);
+      }
       if (!q.owned) {
         const b = el('button', 'gm-btn', q.affordable ? 'Купить' : 'Не хватает монет');
         b.disabled = !q.affordable;

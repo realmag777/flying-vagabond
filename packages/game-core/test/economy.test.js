@@ -114,7 +114,7 @@ test('a quarry: buy it, dig every heap, carry the ore to the store, load it, sel
       seconds += 0.1;
       if (dug === 0) {
         // the truck is full: to the store and back
-        assert.ok(eco.truck.kg >= eco.config.truckCapacity - 0.5);
+        assert.ok(eco.truckLoad(q.id) >= eco.config.truckCapacity - 0.5);
         assert.ok(eco.unloadTruck(q.id) > 0);
         trips++;
       }

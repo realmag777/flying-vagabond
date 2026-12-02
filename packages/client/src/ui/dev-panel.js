@@ -665,10 +665,15 @@ export function createDevPanel(game, root) {
       button('Выдать все карьеры', () => {
         for (const q of eco.quarries) if (!eco.owned[q.id]) eco.owned[q.id] = eco._openLayer(q, 1);
       }),
+      button('Нанять водителей во все карьеры', () => {
+        for (const id of Object.keys(eco.owned)) game.crew.hire(id);
+      }),
       button('Вернуть цены к обычным', () => (eco.glut = {})),
       button('Сбросить экономику', () => {
         eco.reset();
         game.residents.reset();
+        if (game.driving) game.leaveTruck(true);
+        game.crew.reset();
         game.sim.payload = game._payload();
       }),
     );
@@ -696,6 +701,21 @@ export function createDevPanel(game, root) {
       (v) => (game.truckAuto = v),
     );
     mining.push(auto);
+    const cc = game.crew.config;
+    const crewLever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => cc[key],
+        (v) => (cc[key] = v),
+      );
+    mining.push(
+      crewLever('Наёмный водитель: доля цены руды за ходку', 0, 1, 0.05, 'wageShare'),
+      crewLever('Наёмный водитель: темп работы (1 — как машина)', 0.1, 3, 0.1, 'pace'),
+      crewLever('Наёмный водитель ждёт при складе от, кг (0 — не ждёт)', 0, 30000, 500, 'storeLimit'),
+    );
     const sc = game.sealife.config;
     const seaLever = (label, min, max, step, key) =>
       slider(
@@ -741,7 +761,7 @@ export function createDevPanel(game, root) {
       const l = eco.ledger;
       status.textContent =
         (market ? `Рынок: ${market.name}` : 'Не на рынке') +
-        ` · трюм ${Math.round(eco.holdMass())} из ${game.holdCapacity()} кг · кузов ${Math.round(eco.truck.kg)} кг` +
+        ` · трюм ${Math.round(eco.holdMass())} из ${game.holdCapacity()} кг · в кузовах ${Math.round(Object.keys(eco.owned).reduce((kg, id) => kg + eco.truckLoad(id), 0))} кг` +
         ` · принесли: задания ${Math.round(l.missions)}, торговля ${Math.round(l.trade)}, добыча ${Math.round(l.mining)}, охота ${Math.round(l.hunting)}`;
     };
   });

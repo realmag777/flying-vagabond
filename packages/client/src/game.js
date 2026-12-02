@@ -20,7 +20,7 @@ import {
   Economy,
   Residents,
   residentPlaces,
-  Truck,
+  Crew,
   quarryLayout,
   mineStep,
   driveTo,
@@ -67,6 +67,7 @@ import { Soundtrack } from './audio/soundtrack.js';
 
 const MAX_STEPS_PER_FRAME = 16;
 const SAVE_SLOTS = ['quick', 'auto'];
+const TRUCK_SEEN = 3000; // m: the trucks of the quarries are drawn this near to the camera
 const SAVE_KEY = (slot) => 'fv.save.' + slot;
 const TRUCK_KEYS = new Set(['KeyJ', 'KeyG', 'KeyO', 'KeyI', 'KeyH', 'KeyP', 'KeyK', 'KeyZ', 'F2']);
 
@@ -163,19 +164,17 @@ export class Game {
     this.scene.add(this.seaView.group);
     this._sea = {};
     this._line = { out: false, bite: false, north: 0, east: 0 };
-    this.truck = new Truck();
+    // every quarry of the player has a truck; a hired driver or the player works with it
+    this.crew = new Crew(this.economy, data.world.islands);
+    this.truck = null; // the truck the player drives now (it belongs to the crew)
     this.driving = null; // { id, quarry, layout, site, hint } while the player drives the quarry truck
-    this.truckAt = null; // id of the quarry the truck stands in
     this.quarrySites = new Map(); // quarry id -> { quarry, layout, site, hint, shown }
     this.waterfalls = []; // { name, group, falls, centre }
     this.life = []; // deer, farms, people of every island: { group, centre, update, reach }
     // piers of the markets by the sea: boats and seaplanes trade there
     this.ports = (data.economy.markets || []).filter((m) => m.port).map((m) => ({ market: m, ...createPort(m.port) }));
     for (const port of this.ports) this.scene.add(port.group);
-    this.truckModel = createTruckModel();
-    this.truckModel.group.visible = false;
-    this.scene.add(this.truckModel.group);
-    this._truckView = { time: 0, y: 0, pitch: 0, roll: 0, heading: 0, distance: 15, wheel: 0 };
+    this._truckView = { time: 0, heading: 0, distance: 15, wheel: 0 }; // the camera behind the truck the player drives
     this._mine = {};
     this._devUnlock();
     this.aircraftJson = this.hangar.aircraftJson();
@@ -710,6 +709,7 @@ export class Game {
     });
     save.sealife = this.sealife.serialize();
     save.residents = this.residents.serialize();
+    save.crew = this.crew.serialize();
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
@@ -746,6 +746,8 @@ export class Game {
     this.economy.restore(save.economy);
     this.sealife.restore(save.sealife);
     this.residents.restore(save.residents);
+    if (this.driving) this.leaveTruck(true);
+    this.crew.restore(save.crew);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -957,30 +959,62 @@ export class Game {
     }
     const entry = this.quarrySites.get(quarryId);
     if (!entry) return 'остров этого карьера ещё строится';
-    if (!this.economy.quarryState(quarryId)) return 'карьер не куплен';
+    const truck = this.crew.truck(quarryId);
+    if (!truck) return 'карьер не куплен';
     if (this.marketHere()?.id !== entry.quarry.market) return 'сядь и остановись на аэродроме острова, где карьер';
-    if (this.truckAt !== quarryId) {
-      this.truck.place(entry.layout.spawn.north, entry.layout.spawn.east, entry.layout.spawn.heading);
-      this.truckAt = quarryId;
-      this._truckView.y = this.world.heightAt(this.truck.north, this.truck.east, entry.hint);
-    }
+    const hired = this.crew.info(quarryId).hired;
+    this.truck = truck;
+    this.crew.setDriven(quarryId);
     this.driving = entry;
     this.input.throttle = 0;
     this.input.parkingBrake = 1;
     this._truckView.heading = this.truck.heading;
     this._truckView.time = 0;
     this.economy.events.length = 0;
-    this.truckModel.setTint(ORE_COLOR[entry.quarry.good] || [0.6, 0.6, 0.6]);
-    this.ui.toast('Ты в грузовике. Наезжай отвалом на кучи руды, полный кузов вези на склад — синий круг у навеса.', 'info');
+    this.ui.toast(
+      'Ты в грузовике. Наезжай отвалом на кучи руды, полный кузов вези на склад — синий круг у навеса.' +
+        (hired ? ' Наёмный водитель подождёт, пока ты за рулём.' : ''),
+      'info',
+    );
     return '';
   }
 
-  leaveTruck() {
+  // quiet: no words on the screen (a saved game is being loaded).
+  leaveTruck(quiet = false) {
     if (!this.driving) return;
+    const hired = this.crew.info(this.driving.id).hired;
     this.driving = null;
-    this.truck.speed = 0;
+    this.crew.setDriven(null);
+    if (this.truck) this.truck.speed = 0;
+    this.truck = null;
     this.ui.hideMining?.();
-    this.ui.toast('Ты снова в самолёте. Руду со склада грузят на рынке — O.', 'info');
+    if (!quiet) this.ui.toast('Ты снова в самолёте. Руду со склада грузят на рынке — O.' + (hired ? ' Водитель вернулся за руль.' : ''), 'info');
+  }
+
+  // Hiring and paying off the driver of a quarry: '' or the reason of the refusal.
+  hireDriver(quarryId) {
+    return this.crew.hire(quarryId);
+  }
+
+  dismissDriver(quarryId) {
+    return this.crew.dismiss(quarryId);
+  }
+
+  // What the hired drivers did while the player was busy with something else.
+  _crewNews() {
+    for (const e of this.crew.events) {
+      const name = this.economy.quarryById.get(e.quarry)?.name || 'Карьер';
+      if (e.type === 'layer') {
+        this.audio.chime(true);
+        this.ui.toast(
+          `${name}: водитель выработал пласт. Премия +${e.bonus} монет.` +
+            (e.last ? ' Карьер выработан полностью.' : ' Следующий пласт — в меню «Дело» (I).'),
+          'good',
+        );
+      } else if (e.type === 'unpaid') this.ui.toast(`${name}: водителю нечем заплатить за ходку — он ждёт с полным кузовом.`, 'warn');
+      else if (e.type === 'full') this.ui.toast(`${name}: склад полон, водитель ждёт. Вывези руду самолётом.`, 'warn');
+    }
+    this.crew.events.length = 0;
   }
 
   // One frame of driving: the keys, the truck, the digging, what the player hears and reads.
@@ -1028,20 +1062,21 @@ export class Game {
         }
       }
       eco.events.length = 0;
-      if (eco.truck.kg < eco.config.truckCapacity - 1) this._truckFullSaid = false;
+      if (eco.truckLoad(d.id) < eco.config.truckCapacity - 1) this._truckFullSaid = false;
     }
     const q = eco.quarryList().find((x) => x.id === d.id);
-    const full = eco.truck.kg >= eco.config.truckCapacity - 0.5;
+    const load = eco.truckLoad(d.id);
+    const full = load >= eco.config.truckCapacity - 0.5;
     this.ui.showMining?.({
       title: `${q.name} · пласт ${q.layer} из ${q.layers} · на складе ${Math.round(q.store)} кг`,
       progress: q.progress,
       left: q.left,
-      load: eco.truck.quarry === d.id ? eco.truck.kg : 0,
+      load,
       capacity: eco.config.truckCapacity,
       hint: full
         ? 'Кузов полон. Вези на склад: синий круг у навеса с оранжевой крышей.'
         : q.done
-          ? eco.truck.kg > 0 && eco.truck.quarry === d.id
+          ? load > 0
             ? 'Последняя ходка: довези руду до склада.'
             : 'Пласт выработан, руда на складе. E — в самолёт, потом рынок (O): погрузить и везти продавать.'
           : 'Наезжай отвалом на кучи: руда сыплется в кузов. Кузов заполнится — вези на склад.',
@@ -1055,7 +1090,8 @@ export class Game {
     const out = this._auto || (this._auto = {});
     const heaps = eco.quarryState(d.id).heaps;
     const left = eco.quarryLeft(d.id);
-    if (eco.truck.kg >= eco.config.truckCapacity - 0.5 || (left <= 0 && eco.truck.kg > 0))
+    const load = eco.truckLoad(d.id);
+    if (load >= eco.config.truckCapacity - 0.5 || (left <= 0 && load > 0))
       return driveTo(t, d.layout.store.north, d.layout.store.east, { byBlade: false, stopWithin: 3 }, out);
     let best = -1;
     let bestD = Infinity;
@@ -1075,30 +1111,45 @@ export class Game {
     return driveTo(t, d.layout.heaps[best].north, d.layout.heaps[best].east, { stopWithin: 1.5 }, out);
   }
 
-  // Puts the truck on the ground it stands on and, while it is driven, the camera behind it.
-  _showTruck(realDt) {
-    const entry = this.truckAt ? this.quarrySites.get(this.truckAt) : null;
-    const group = this.truckModel.group;
-    group.visible = !!entry;
-    if (!entry) return;
-    const t = this.truck;
+  // Puts the truck of every quarry the player owns on the ground it stands on (only near the camera)
+  // and, while one of them is driven, the camera behind it.
+  _showTrucks(realDt) {
+    for (const entry of this.quarrySites.values()) if (entry.truck) entry.truck.model.group.visible = false;
+    let driven = null;
+    for (const t of this.crew.view()) {
+      const entry = this.quarrySites.get(t.id);
+      if (!entry) continue;
+      const mine = this.driving?.id === t.id;
+      if (!mine && entry.site.centre.distanceTo(this.camera.position) > TRUCK_SEEN) continue;
+      if (!entry.truck) {
+        const model = createTruckModel(ORE_COLOR[entry.quarry.good] || [0.6, 0.6, 0.6]);
+        this.scene.add(model.group);
+        entry.truck = { model, y: this.world.heightAt(t.north, t.east, entry.hint), pitch: 0, roll: 0 };
+      }
+      const view = entry.truck;
+      const ground = (along, right) =>
+        this.world.heightAt(
+          t.north + Math.cos(t.heading) * along - Math.sin(t.heading) * right,
+          t.east + Math.sin(t.heading) * along + Math.cos(t.heading) * right,
+          entry.hint,
+        );
+      const blend = Math.min(1, realDt * 8);
+      view.y += (ground(0, 0) - view.y) * blend;
+      view.pitch += (Math.atan2(ground(2.6, 0) - ground(-2.6, 0), 5.2) - view.pitch) * blend;
+      view.roll += (Math.atan2(ground(0, 1.3) - ground(0, -1.3), 2.6) - view.roll) * blend;
+      const group = view.model.group;
+      group.visible = true;
+      group.position.set(t.east, view.y, -t.north);
+      group.rotation.set(view.pitch, -t.heading, view.roll, 'YXZ');
+      view.model.setLoad(t.load);
+      // a hired driver works at his own pace: the wheels turn as fast as the truck really covers the ground
+      view.model.update(mine ? t.speed : t.working ? t.speed * this.crew.config.pace : 0, t.steer, this.paused ? 0 : realDt);
+      if (mine) driven = { t, y: view.y, entry };
+    }
+    if (!driven) return;
+    const { t, entry } = driven;
     const view = this._truckView;
-    const ground = (along, right) =>
-      this.world.heightAt(
-        t.north + Math.cos(t.heading) * along - Math.sin(t.heading) * right,
-        t.east + Math.sin(t.heading) * along + Math.cos(t.heading) * right,
-        entry.hint,
-      );
-    const blend = Math.min(1, realDt * 8);
-    view.y += (ground(0, 0) - view.y) * blend;
-    view.pitch += (Math.atan2(ground(2.6, 0) - ground(-2.6, 0), 5.2) - view.pitch) * blend;
-    view.roll += (Math.atan2(ground(0, 1.3) - ground(0, -1.3), 2.6) - view.roll) * blend;
-    group.position.set(t.east, view.y, -t.north);
-    group.rotation.set(view.pitch, -t.heading, view.roll, 'YXZ');
-    const eco = this.economy;
-    this.truckModel.setLoad(eco.truck.quarry === entry.id ? eco.truck.kg / eco.config.truckCapacity : 0);
-    this.truckModel.update(t.speed, t.steer, this.paused ? 0 : realDt);
-    if (!this.driving) return;
+    view.y = driven.y;
     // the camera: behind and above, turning after the truck; the wheel moves it nearer and further
     let turn = t.heading - view.heading;
     while (turn > Math.PI) turn -= 2 * Math.PI;
@@ -1144,6 +1195,7 @@ export class Game {
       east: entry?.layout.centre.east,
       canDrive: here && this.quarrySites.has(quarryId),
       inTruck: this.driving?.id === quarryId,
+      driver: this.crew.info(quarryId),
       hint: here ? 'Ты на острове карьера: садись в грузовик.' : 'Копать можно, прилетев на остров карьера.',
     };
   }
@@ -1716,6 +1768,8 @@ export class Game {
       if (!this.driving) this._updateSea(s, steps * DT);
       this.economy.tick(steps * DT);
       this.residents.tick(steps * DT);
+      this.crew.tick(steps * DT);
+      if (this.crew.events.length) this._crewNews();
       this._traderWorld.ready = !!this.worldReady;
       this._traderWorld.cruiseHeight = this.residents.config.cruiseHeight;
       this.traderView.update(this.residents.view(), sim.t, steps * DT, this._ground, this._traderWorld);
@@ -1748,7 +1802,7 @@ export class Game {
     input.lookDX = 0;
     input.lookDY = 0;
     input.wheel = 0;
-    this._showTruck(realDt);
+    this._showTrucks(realDt);
     this._showQuarries();
     this.seaView.update(this._line, this.sealife.sharks, sim.t);
     // the living things move only on the islands near enough to be seen

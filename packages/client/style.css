@@ -720,6 +720,15 @@ body {
   margin-top: auto;
   padding-top: 6px;
   min-height: 30px;
+  flex-wrap: wrap; /* a card with two buttons puts the second one on its own line */
+}
+.gm-card-bottom .gm-btn {
+  margin-left: auto;
+}
+.gm-btn-second {
+  color: #fff;
+  background: linear-gradient(180deg, #34506c 0%, #24384e 100%);
+  border-bottom-color: #14212f;
 }
 .gm-state {
   font-size: 12.5px;

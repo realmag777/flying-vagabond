@@ -99,9 +99,9 @@ test('a driver works a whole layer out: heap after heap, load after load to the 
   let trips = 0;
   let inHeap = 0; // seconds with the blade in a heap
   let inHeapPath = 0; // metres driven meanwhile
-  while (eco.quarryLeft(q.id) > 0 || eco.truck.kg > 0) {
+  while (eco.quarryLeft(q.id) > 0 || eco.truckLoad(q.id) > 0) {
     const heaps = eco.quarryState(q.id).heaps;
-    const full = eco.truck.kg >= eco.config.truckCapacity - 0.5 || eco.quarryLeft(q.id) <= 0;
+    const full = eco.truckLoad(q.id) >= eco.config.truckCapacity - 0.5 || eco.quarryLeft(q.id) <= 0;
     if (full) {
       driveTo(truck, layout.store.north, layout.store.east, { byBlade: false, stopWithin: 3 }, control);
     } else {

@@ -145,14 +145,15 @@ export class Truck {
 
 // One step of working a quarry: drive, dig whatever the blade is in, tip the load at the store.
 // Returns { heap: index of the heap being dug or -1, dug, unloaded } (kilograms).
-export function mineStep(truck, economy, quarryId, layout, dt, drive, steer, out = {}) {
+// canUnload: false keeps the load in the truck even at the store (a hired driver who cannot be paid).
+export function mineStep(truck, economy, quarryId, layout, dt, drive, steer, out = {}, canUnload = true) {
   const state = economy.quarryState(quarryId);
   const heap = state ? truck.heapUnder(layout, state.heaps) : -1;
   truck.step(dt, drive, steer, layout, heap >= 0);
   out.heap = heap;
   out.dug = heap >= 0 ? economy.dig(quarryId, heap, dt) : 0;
   out.unloaded = 0;
-  if (state && economy.truck.quarry === quarryId && economy.truck.kg > 0 && truck.atStore(layout) && Math.abs(truck.speed) < truck.config.storeSpeed)
+  if (canUnload && state && economy.truckLoad(quarryId) > 0 && truck.atStore(layout) && Math.abs(truck.speed) < truck.config.storeSpeed)
     out.unloaded = economy.unloadTruck(quarryId);
   return out;
 }
