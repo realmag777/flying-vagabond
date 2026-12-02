@@ -17,6 +17,7 @@ import economy from '../../../data/economy.json';
 import residents from '../../../data/residents.json';
 import audio from '../../../data/audio.json';
 import sealife from '../../../data/sealife.json';
+import secrets from '../../../data/secrets.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -43,6 +44,7 @@ const data = {
   residents,
   audio,
   sealife,
+  secrets,
   presets: [arcade, easy, realistic, hardcore],
 };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
@@ -131,6 +133,7 @@ ui.menu = createMenu(
       deals: traderDeals(),
       ledger: game.economy.ledger,
       fishing: { caught: game.sealife.caught, kinds: Object.keys(game.sealife.records).length, of: sealife.fish.filter((f) => !f.junk).length },
+      finds: { list: game.discoveries.list(), sets: game.discoveries.setList(), count: game.discoveries.count, earned: game.discoveries.earned },
       ports: game.economy.markets.filter((m) => m.port).map((m) => ({ name: m.name, north: m.port.north, east: m.port.east })),
       quarries: game.economy
         .quarryList()

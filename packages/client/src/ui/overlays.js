@@ -86,10 +86,21 @@ export function createOverlays(root) {
   const fishing = el('div', 'fv-fishing fv-hidden', '');
   let fishingShown = '';
 
+  // "something is near": one quiet line; and the card of a thing just found
+  const sense = el('div', 'fv-sense fv-hidden', '');
+  let senseShown = '';
+  const find = el('div', 'fv-find fv-hidden');
+  const findHead = el('div', 'fv-find-head', 'Находка');
+  const findTitle = el('div', 'fv-find-title', '');
+  const findText = el('div', 'fv-find-text', '');
+  const findReward = el('div', 'fv-find-reward', '');
+  find.append(findHead, findTitle, findText, findReward);
+  let findTimer = 0;
+
   // short messages at the top of the screen
   const toasts = el('div', 'fv-toasts');
 
-  root.append(start, help, crash, mining, fishing, toasts);
+  root.append(start, help, crash, mining, fishing, sense, find, toasts);
 
   const api = {
     onStart: null,
@@ -169,6 +180,26 @@ export function createOverlays(root) {
       fishing.classList.toggle('fv-hidden', !text);
       fishing.classList.toggle('fv-fishing-urgent', !!urgent);
       fishing.textContent = text;
+    },
+    // text: '' hides the line
+    showSense(text) {
+      if (text === senseShown) return;
+      senseShown = text;
+      sense.classList.toggle('fv-hidden', !text);
+      sense.textContent = text;
+    },
+    // info: { title, text, reward, count, of }: the card stays for a while and goes by itself
+    showFind(info) {
+      findHead.textContent = `Находка ${info.count} из ${info.of}`;
+      findTitle.textContent = info.title;
+      findText.textContent = info.text;
+      findReward.textContent = `+${info.reward} монет · все находки — в меню, вкладка «Находки»`;
+      find.classList.remove('fv-hidden', 'fv-find-out');
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => {
+        find.classList.add('fv-find-out');
+        findTimer = setTimeout(() => find.classList.add('fv-hidden'), 900);
+      }, 11000);
     },
     hideMining() {
       miningShown = '';

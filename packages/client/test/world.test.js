@@ -929,3 +929,68 @@ test('resident traders: every boat route stays on the water, every plane route c
   );
   assert.ok(steepest < 0.62, `no flight climbs or dives steeper than a plane can (steepest: ${steepest.toFixed(2)})`);
 });
+
+test('hidden things: every one is a real place - on dry land, on open water, on the sea bed or in free air', async () => {
+  const { Discoveries } = await import('../../game-core/src/index.js');
+  const finds = new Discoveries(readJson('data/secrets.json'), { coins: 0 });
+  finds.ground = (secret, north, east) => (secret.on === 'seabed' ? world.seabed(north, east) : world.heightAt(north, east, secret.altitude + 300));
+  const rects = worldDef.islands.flatMap((island) => islandRects(island).map((r) => ({ ...r, north: island.north + r.n, east: island.east + r.e })));
+  for (const s of finds.secrets) {
+    // a moving thing is checked all the way round its circle
+    const times = s.orbit ? Array.from({ length: 36 }, (_, i) => (i / 36) * s.orbit.period) : [0];
+    for (const t of times) {
+      const p = finds.place(s, t, {});
+      const top = query(p.north, p.east);
+      const where = `${s.id} at N ${Math.round(p.north)} E ${Math.round(p.east)}`;
+      if (s.on === 'ground') {
+        assert.notEqual(top.type, SURFACE_WATER, `${where}: on land`);
+        assert.ok(Math.abs(p.altitude - s.altitude) < 40, `${where}: the land is at ${p.altitude.toFixed(0)} m, the file says ${s.altitude}`);
+        // level enough for the thing to stand: the ground 8 m around differs by a few metres at most
+        let spread = 0;
+        for (const [dn, de] of [
+          [8, 0],
+          [-8, 0],
+          [0, 8],
+          [0, -8],
+        ])
+          spread = Math.max(spread, Math.abs(world.heightAt(p.north + dn, p.east + de, s.altitude + 300) - p.altitude));
+        assert.ok(spread < (s.kind === 'crater' ? 12 : 6), `${where}: ${spread.toFixed(1)} m of slope under it`);
+        // not on a runway
+        for (const r of rects) {
+          const dn = p.north - r.north;
+          const de = p.east - r.east;
+          const along = Math.abs(dn * r.cos + de * r.sin);
+          const across = Math.abs(-dn * r.sin + de * r.cos);
+          assert.ok(along > r.halfLength + 20 || across > r.halfWidth + 20, `${where}: clear of the runways`);
+        }
+      } else if (s.on === 'sea') {
+        assert.equal(top.type, SURFACE_WATER, `${where}: on the water`);
+        assert.ok(world.seabed(p.north, p.east) < -15, `${where}: deep water (${world.seabed(p.north, p.east).toFixed(0)} m)`);
+        // nothing overhead: a floating island above would hide it
+        assert.ok(top.height < 5, `${where}: open sky above`);
+      } else if (s.on === 'seabed') {
+        assert.equal(top.type, SURFACE_WATER, `${where}: under water`);
+        assert.ok(
+          p.altitude < -0.5 && Math.abs(p.altitude - s.altitude) < 15,
+          `${where}: the bed is at ${p.altitude.toFixed(1)} m, the file says ${s.altitude}`,
+        );
+      } else {
+        // in the air: free space around the point at its own altitude
+        for (const [dn, de] of [
+          [0, 0],
+          [60, 0],
+          [-60, 0],
+          [0, 60],
+          [0, -60],
+        ]) {
+          const under = query(p.north + dn, p.east + de, p.altitude);
+          assert.ok(p.altitude - under.height > 35, `${where}: ${(p.altitude - under.height).toFixed(0)} m of air under it`);
+        }
+      }
+    }
+  }
+  // the crystal hangs under the floating island: rock above it, the sea below
+  const heart = finds.byId.get('heart-skyhaven');
+  assert.ok(query(heart.north, heart.east).height > 600, 'the island is above the crystal');
+  assert.equal(query(heart.north, heart.east, heart.altitude).type, SURFACE_WATER, 'the sea is below the crystal');
+});

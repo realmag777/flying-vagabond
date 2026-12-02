@@ -18,6 +18,7 @@ const TABS = [
   ['missions', 'Задания'],
   ['market', 'Рынок'],
   ['business', 'Дело'],
+  ['finds', 'Находки'],
   ['hangar', 'Ангар'],
   ['weapons', 'Оружие'],
 ];
@@ -208,6 +209,9 @@ export function createMenu(root, source, actions) {
       c.fillStyle = '#5fd0ff';
       c.fillText('◆ ' + d.name, X(d.east), Y(d.north));
     }
+    // what has been found
+    c.fillStyle = '#ffe680';
+    for (const f of data.finds?.list || []) if (f.found) c.fillText('✦', X(f.east), Y(f.north) + 4);
     // piers
     c.fillStyle = '#9fd8ff';
     for (const p of data.ports || []) c.fillText('⚓', X(p.east), Y(p.north) + 4);
@@ -780,6 +784,31 @@ export function createMenu(root, source, actions) {
     body.append(grid);
   };
 
+  // ----- the journal of hidden things -----
+  const drawFinds = (data) => {
+    const finds = data.finds;
+    body.append(
+      el(
+        'div',
+        'gm-text gm-lead',
+        `В архипелаге спрятано ${finds.list.length} вещей: места, существа, чьи-то следы. Найдено ${finds.count}, это принесло ${finds.earned} монет. Подлети поближе, сядь рядом или нырни — и находка попадёт сюда.`,
+      ),
+    );
+    const sets = el('div', 'gm-finds-sets');
+    for (const s of finds.sets) sets.append(el('span', 'gm-finds-set' + (s.done ? ' gm-finds-set-done' : ''), `${s.name}: ${s.found} из ${s.of}`));
+    body.append(sets);
+    const grid = el('div', 'gm-grid');
+    for (const f of finds.list) {
+      const card = el('div', 'gm-card' + (f.found ? ' gm-active' : ' gm-find-hidden'));
+      card.style.setProperty('--accent', f.found ? '#ffe680' : '#4a6480');
+      const top = el('div', 'gm-card-top');
+      top.append(el('span', 'gm-kind', f.found ? 'найдено' : 'не найдено'), el('span', 'gm-reward', `${f.found ? '+' : ''}${f.reward} монет`));
+      card.append(top, el('div', 'gm-card-title', f.name), el('div', 'gm-text', f.text));
+      grid.append(card);
+    }
+    body.append(grid);
+  };
+
   function render() {
     const data = source();
     coins.textContent = `● ${data.coins}`;
@@ -791,6 +820,7 @@ export function createMenu(root, source, actions) {
     else if (tab === 'missions') drawMissions(data);
     else if (tab === 'market') drawMarket(data);
     else if (tab === 'business') drawBusiness(data);
+    else if (tab === 'finds') drawFinds(data);
     else if (tab === 'hangar') drawHangar(data);
     else drawWeapons(data);
     body.scrollTop = scrolled;

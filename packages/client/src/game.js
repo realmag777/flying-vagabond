@@ -21,6 +21,7 @@ import {
   Residents,
   residentPlaces,
   Crew,
+  Discoveries,
   quarryLayout,
   mineStep,
   driveTo,
@@ -48,6 +49,7 @@ import { createShapeModel } from './render/aircraft-shapes.js';
 import { createMissionMarker, createGateRings, createFire, createDropEffect } from './render/markers.js';
 import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
+import { createSecretsView } from './render/secrets.js';
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
 import { createWreckFire } from './render/wreck-fire.js';
@@ -167,6 +169,15 @@ export class Game {
     // every quarry of the player has a truck; a hired driver or the player works with it
     this.crew = new Crew(this.economy, data.world.islands);
     this.truck = null; // the truck the player drives now (it belongs to the crew)
+    // the hidden things of the world and the journal of what has been found
+    this.discoveries = new Discoveries(data.secrets || { secrets: [] }, this.missions);
+    this.discoveries.ground = (secret, north, east) =>
+      secret.on === 'seabed' ? this.world.seabed(north, east) : this.world.heightAt(north, east, secret.altitude + 300);
+    this.secretView = createSecretsView(this.discoveries.secrets);
+    this.scene.add(this.secretView.group);
+    this._craft = {};
+    this._senseTime = 0;
+    this._waveAt = (north, east) => waveHeight(north, east, this.sim.t);
     this.driving = null; // { id, quarry, layout, site, hint } while the player drives the quarry truck
     this.quarrySites = new Map(); // quarry id -> { quarry, layout, site, hint, shown }
     this.waterfalls = []; // { name, group, falls, centre }
@@ -645,6 +656,30 @@ export class Game {
     return true;
   }
 
+  // Puts the craft into level flight at a point of the world (a developer tool, the screenshots).
+  flyAt(north, east, altitude, heading = 0) {
+    const sim = this.sim;
+    if (sim.ac.hull) return false;
+    sim.payload = this._payload();
+    sim.reset();
+    this.assists.reset();
+    if (this.recorder.mode === 'playing') this.recorder.stop();
+    this.input.centre();
+    if (sim.ac.rotor) {
+      sim.setState({ north, east, altitude, heading, pitch: 0, roll: 0, u: 0, v: 0, w: 0, rpm: 400 });
+      sim.setControls({ pitch: 0, roll: 0, yaw: 0, throttle: 0.56, flaps: 0, parkingBrake: 0, brakeLeft: 0, brakeRight: 0, trim: 0 });
+      sim.snapControls();
+      this.input.setLevers({ throttle: 0.5, flaps: 0, parkingBrake: 0, trim: 0 });
+    } else {
+      const speeds = sim.ac.json.speeds || { cruise: 100 * KT };
+      const t = trimSim(sim, { north, east, altitude, cas: speeds.cruise, flaps: 0, heading, gamma: 0 });
+      this.input.setLevers({ throttle: t.throttle, flaps: 0, parkingBrake: 0, trim: sim.cTrim });
+      sim.setControls({ parkingBrake: 0, throttle: t.throttle });
+    }
+    this._placed('cruise');
+    return true;
+  }
+
   // The aircraft standing still with the parking brake set (on the ground or afloat).
   _stand(north, east, heading, altitude) {
     const sim = this.sim;
@@ -710,6 +745,7 @@ export class Game {
     save.sealife = this.sealife.serialize();
     save.residents = this.residents.serialize();
     save.crew = this.crew.serialize();
+    save.discoveries = this.discoveries.serialize();
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
@@ -748,6 +784,7 @@ export class Game {
     this.residents.restore(save.residents);
     if (this.driving) this.leaveTruck(true);
     this.crew.restore(save.crew);
+    this.discoveries.restore(save.discoveries);
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -998,6 +1035,38 @@ export class Game {
 
   dismissDriver(quarryId) {
     return this.crew.dismiss(quarryId);
+  }
+
+  // The hidden things: has the craft come upon one, is one near.
+  _updateDiscoveries(s, dt) {
+    const finds = this.discoveries;
+    const c = this._craft;
+    c.north = s.position.north;
+    c.east = s.position.east;
+    c.altitude = s.position.altitude;
+    c.speed = s.groundSpeed;
+    c.afloat = (s.floatsInWater || 0) >= 6 && !s.crashed;
+    c.submerged = !!this.sim.ac.hull && s.position.altitude < -2;
+    if (s.crashed || !this.worldReady) return;
+    if (finds.update(c, this.sim.t)) {
+      for (const e of finds.events) {
+        if (e.type === 'found') {
+          this.audio.chime(true);
+          this.secretView.found(e.secret.id);
+          this.ui.showFind?.({ title: e.secret.name, text: e.secret.text, reward: e.reward, count: e.count, of: e.of });
+        } else if (e.type === 'set') this.ui.toast(`Собрано всё из набора «${e.name}» (${e.size}). Премия +${e.reward} монет.`, 'good');
+        else if (e.type === 'all') this.ui.toast(`Ты нашёл всё, что спрятано в архипелаге. Премия +${e.reward} монет. Настоящий бродяга.`, 'good');
+      }
+      finds.events.length = 0;
+      this.saveGame('auto');
+    }
+    // "something is near": asked twice a second, it does not have to be exact
+    this._senseTime -= dt;
+    if (this._senseTime <= 0) {
+      this._senseTime = 0.5;
+      const d = this.driving ? Infinity : finds.sense(c, this.sim.t);
+      this.ui.showSense?.(d === Infinity ? '' : `✦ Рядом что-то необычное — ${d < 150 ? 'совсем близко' : Math.round(d / 50) * 50 + ' м'}`);
+    }
   }
 
   // What the hired drivers did while the player was busy with something else.
@@ -1770,6 +1839,7 @@ export class Game {
       this.residents.tick(steps * DT);
       this.crew.tick(steps * DT);
       if (this.crew.events.length) this._crewNews();
+      this._updateDiscoveries(s, steps * DT);
       this._traderWorld.ready = !!this.worldReady;
       this._traderWorld.cruiseHeight = this.residents.config.cruiseHeight;
       this.traderView.update(this.residents.view(), sim.t, steps * DT, this._ground, this._traderWorld);
@@ -1805,6 +1875,7 @@ export class Game {
     this._showTrucks(realDt);
     this._showQuarries();
     this.seaView.update(this._line, this.sealife.sharks, sim.t);
+    this.secretView.update(this.discoveries, sim.t, this.paused ? 0 : realDt, this.camera, this._waveAt);
     // the living things move only on the islands near enough to be seen
     for (let i = 0; i < this.life.length; i++) {
       const life = this.life[i];

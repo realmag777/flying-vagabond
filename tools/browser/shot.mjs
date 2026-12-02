@@ -482,6 +482,82 @@ if (scenario === 'crew') {
   await shot('crew-menu-working');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'secrets') {
+  // every hidden thing seen from near by (the camera of the screenshot goes to it, the craft stays),
+  // then one of them found for real: the card on the screen and the journal in the menu.
+  //   --only=id,id   just these
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(800);
+  const only = arg('only', '');
+  const list = await page.evaluate(() => window.__fv.game.discoveries.secrets.map((s) => ({ id: s.id, kind: s.kind })));
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g._rigUpdate = g.rig.update.bind(g.rig);
+    g.rig.update = (...args) => {
+      const look = window.__look;
+      if (!look) return g._rigUpdate(...args);
+      const p = g.discoveries.place(g.discoveries.byId.get(look.id), g.sim.t, {});
+      const y = p.altitude + (look.lift || 0);
+      g.camera.position.set(p.east + Math.sin(look.yaw) * look.back, y + look.up, -(p.north + Math.cos(look.yaw) * look.back));
+      g.camera.lookAt(p.east, y + look.aim, -p.north);
+      g.camera.updateMatrixWorld(true);
+    };
+  });
+  // how far and how high the camera stands for each kind
+  const VIEW = {
+    lighthouse: { back: 70, up: 22, aim: 14 },
+    bottle: { back: 9, up: 3, aim: 1 },
+    stones: { back: 34, up: 12, aim: 2 },
+    snowman: { back: 22, up: 7, aim: 4 },
+    crater: { back: 260, up: 150, aim: 20 },
+    pyramid: { back: 46, up: 14, aim: 5 },
+    hut: { back: 26, up: 8, aim: 3 },
+    nest: { back: 24, up: 9, aim: 1.5 },
+    hammock: { back: 24, up: 6, aim: 4 },
+    pearl: { back: 16, up: 7, aim: 1 },
+    chest: { back: 12, up: 4, aim: 1.5 },
+    whale: { back: 55, up: 14, aim: 1 },
+    ghostship: { back: 70, up: 16, aim: 10 },
+    balloon: { back: 75, up: 6, aim: 18 },
+    crystal: { back: 90, up: -10, aim: 0 },
+    ufo: { back: 40, up: 10, aim: 1 },
+    flag: { back: 22, up: 6, aim: 5 },
+    sign: { back: 14, up: 3, aim: 2.5 },
+  };
+  for (const s of list) {
+    if (only && !only.split(',').includes(s.id)) continue;
+    const v = VIEW[s.kind] || { back: 40, up: 12, aim: 3 };
+    await page.evaluate((look) => (window.__look = look), { id: s.id, yaw: 2.2, ...v });
+    // the whale is caught when it is up for air
+    if (s.kind === 'whale') await page.waitForFunction(() => Math.abs((window.__fv.game.sim.t % 24) / 24 - 0.3) < 0.02, null, { timeout: 40000 });
+    else await page.waitForTimeout(1200);
+    await shot('secret-' + s.id);
+  }
+  await page.evaluate(() => (window.__look = null));
+  if (!only) {
+    // found for real: fly past the lighthouse of the home island
+    const result = await page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.discoveries.byId.get('lighthouse-home');
+      g.flyAt(s.north - 700, s.east, 110, 0);
+      return { coins: g.missions.coins, count: g.discoveries.count };
+    });
+    await page.waitForFunction(() => window.__fv.game.discoveries.found['lighthouse-home'] !== undefined, null, { timeout: 60000 });
+    await page.waitForTimeout(700);
+    await shot('secret-found-card');
+    result.after = await page.evaluate(() => {
+      const g = window.__fv.game;
+      return { coins: g.missions.coins, count: g.discoveries.count, saved: !!g.latestSave() };
+    });
+    await page.keyboard.press('KeyJ');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => [...document.querySelectorAll('.gm-tab')].find((b) => b.textContent === 'Находки')?.click());
+    await page.waitForTimeout(300);
+    await shot('secret-journal');
+    await page.keyboard.press('Escape');
+    console.log(JSON.stringify(result));
+  }
+}
 if (scenario === 'sound') {
   // music and nature: the files are there and are not silent, the mood follows the situation
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });

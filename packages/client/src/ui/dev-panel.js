@@ -716,6 +716,34 @@ export function createDevPanel(game, root) {
       crewLever('Наёмный водитель: темп работы (1 — как машина)', 0.1, 3, 0.1, 'pace'),
       crewLever('Наёмный водитель ждёт при складе от, кг (0 — не ждёт)', 0, 30000, 500, 'storeLimit'),
     );
+    const fc = game.discoveries.config;
+    const findLever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => fc[key],
+        (v) => (fc[key] = v),
+      );
+    const finds = [
+      findLever('Награды за находки (множитель)', 0, 10, 0.25, 'rewardFactor'),
+      findLever('Как близко надо подойти (множитель)', 0.25, 6, 0.25, 'radiusFactor'),
+      findLever('«Рядом что-то есть» слышно за, м (0 — никогда)', 0, 6000, 100, 'senseDistance'),
+      findLever('Премия за набор, монет', 0, 5000, 50, 'setBonus'),
+      findLever('Премия за все находки, монет', 0, 20000, 250, 'allBonus'),
+    ];
+    const findBar = el('div', { class: 'fv-bar' });
+    findBar.append(
+      button('Забыть все находки', () => game.discoveries.reset()),
+      ...game.discoveries.secrets.map((s) =>
+        button(s.name, () => {
+          // next to the thing: a kilometre to the south of it and a little above
+          const p = game.discoveries.place(s, game.sim.t, {});
+          game.flyAt(p.north - 1200, p.east, Math.max(p.altitude + 120, 150), 0);
+        }),
+      ),
+    );
     const sc = game.sealife.config;
     const seaLever = (label, min, max, step, key) =>
       slider(
@@ -745,6 +773,9 @@ export function createDevPanel(game, root) {
       ...traders,
       section('Добыча'),
       ...mining,
+      section('Находки (кнопки — перенос на километр южнее находки)'),
+      ...finds,
+      findBar,
       section('Рыбалка и акулы'),
       ...sea,
       seaBar,
@@ -756,6 +787,7 @@ export function createDevPanel(game, root) {
       for (const row of prices) row.sync();
       for (const row of traders) row.sync();
       for (const row of mining) row.sync();
+      for (const row of finds) row.sync();
       for (const row of sea) row.sync();
       const market = game.marketHere();
       const l = eco.ledger;
