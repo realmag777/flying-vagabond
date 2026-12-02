@@ -79,7 +79,8 @@ export class AgentWorld {
 
   _note(action, more) {
     this.actions++;
-    this.log.push({ t: Math.round(this.t), action, ...more });
+    // coinsNow: what the wallet holds after the move (the wages of drivers show up here too)
+    this.log.push({ t: Math.round(this.t), action, ...more, coinsNow: this.wallet.coins });
   }
 
   _refuse(error) {

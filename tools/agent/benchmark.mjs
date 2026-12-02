@@ -9,12 +9,13 @@
 //
 // The plain trader of the rules (`playGreedy`) and a player who does nothing are measured too, as
 // yardsticks.
-import { spawn } from 'node:child_process';
+import { spawn, execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { AgentWorld, playGreedy } from '../../packages/game-core/src/index.js';
+import { entry, record, render } from './stats.mjs';
 
 const arg = (name, def) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -132,19 +133,49 @@ function runModel(name, run) {
 }
 
 const rows = [];
+// every game goes into the record (tools/agent/stats.jsonl), unless --norecord is given
+const keep = !process.argv.includes('--norecord');
+const note = arg('note', '');
+let client = '';
+try {
+  client =
+    'Claude Code ' +
+    execSync('claude --version', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+      .split(' ')[0];
+} catch {
+  client = 'Claude Code';
+}
 // the yardsticks
 const idle = world();
 while (!idle.finished) idle.wait(60);
 rows.push({ player: 'does nothing', run: 1, ...idle.result(), toolCalls: 0 });
-rows.push({ player: 'plain trader (code)', run: 1, ...playGreedy(world()), toolCalls: 0 });
+const plain = world();
+rows.push({ player: 'plain trader (code)', run: 1, ...playGreedy(plain), toolCalls: 0 });
+if (keep) record(entry({ ...plain.result(), story: plain.log, finished: true }, { bot: 'plain trader (code)', hours, note }));
 for (const name of models)
   for (let run = 1; run <= runs; run++) {
     console.log(`playing: ${name}, run ${run} ...`);
     const row = await runModel(name, run);
     rows.push(row);
     console.log(JSON.stringify({ ...row, words: undefined }));
+    const log = join(out, `${name}-${run}.json`);
+    if (keep && existsSync(log))
+      record(
+        entry(JSON.parse(readFileSync(log, 'utf8')), {
+          bot: name,
+          model: MODELS[name] || name,
+          hours,
+          words: row.words,
+          client,
+          realSeconds: row.wallSeconds,
+          note,
+        }),
+      );
   }
 writeFileSync(join(out, 'results.json'), JSON.stringify({ hours, at: new Date().toISOString(), rows }, null, 1));
+if (keep) console.log(`${render()} games in the record (docs/agent-stats.md)`);
 console.log('\nplayer               run  score  flights  tool calls  quarries');
 for (const r of rows)
   console.log(
