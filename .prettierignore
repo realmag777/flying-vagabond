@@ -6,3 +6,4 @@ package-lock.json
 docs/
 SKILL.md
 tools/browser/out/
+tools/agent/out/

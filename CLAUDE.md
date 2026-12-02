@@ -15,7 +15,7 @@ Node.js 22 or newer.
 ```
 npm install
 npm run dev            # http://127.0.0.1:8157 - rebuilds when a source file changes
-npm test               # 203 tests, about 25 s on a healthy machine
+npm test               # 210 tests, about 25 s on a healthy machine
 npm run lint
 npm run format:check
 npm run test:browser   # a real flight in headless Chromium; needs the dev server running
@@ -33,14 +33,15 @@ node tools/browser/shot.mjs --scenario=<name>     # PNG files in tools/browser/o
 
 Scenarios: `views panel world missions menu trade quarry crew sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates dive secrets voxel night coach`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/sheet.mjs <prefix> 3` puts many screenshots on one sheet. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README. `node tools/browser/compare.mjs <old address> <new address>` measures two running builds in turn: the speed of this machine changes from minute to minute, so a change of speed is only believable when both builds were measured side by side.
 
-Other tools: `node tools/economy/traders-sim.mjs [hours] [lever=value ...]` runs the economy with the traders without the screen; `tools/world/*.mjs` find places on the generated islands (`secret-spots.mjs`: summits, capes, open sea); `tools/testpilot/` is the autopilot that flies in the tests; `tools/audio/eleven.mjs` orders music from ElevenLabs and needs your own key in `ELEVENLABS_API_KEY` (never commit a key).
+Other tools: `node tools/economy/traders-sim.mjs [hours] [lever=value ...]` runs the economy with the traders without the screen; `tools/world/*.mjs` find places on the generated islands (`secret-spots.mjs`: summits, capes, open sea); `tools/testpilot/` is the autopilot that flies in the tests; `tools/agent/` is the way in for AI agents (an MCP server, a benchmark of models, see `docs/agents.md`); `tools/audio/eleven.mjs` orders music from ElevenLabs and needs your own key in `ELEVENLABS_API_KEY` (never commit a key).
 
 ## Where things are
 
 ```
 packages/flight-core/src   FlightSim, wing / rotor / hull models, atmosphere, gear. DT = 1/240 s
 packages/game-core/src     missions, savegame, shop, combat, economy, residents (traders), truck, crew (hired drivers),
-                           sealife, discoveries (hidden things), voxel (cube worlds), coach (first-flight hints)
+                           sealife, discoveries (hidden things), voxel (cube worlds), coach (first-flight hints),
+                           agent-world (the game as an outside AI agent plays it)
 packages/client/src
   game.js                  the game loop; wires rules, world and views together (large)
   main.js                  entry point: loads the data, starts the terrain worker, builds the menu
@@ -83,7 +84,7 @@ Done: the flight core, ten craft, the archipelago with mountains and waterfalls,
 
 Next, in this order (`docs/roadmap.md`):
 
-1. **Step C: a way in for outside agents through MCP.** An agent is a trader whose decisions come from outside: the same `economy.account`, `buy`, `sell` and `residents.view()`.
+1. **Step C, the rest of it.** The first part is done: an agent plays the trading game in its own copy of the world through `tools/agent/mcp-server.mjs` (`docs/agents.md`). Not done: an agent inside the world a person is flying in (that needs a server between them, the game is a static page today), two agents in one world, an agent that flies.
 2. Balance of prices and rewards (never played through by a person), then switching the development mode off.
 3. More of what `docs/research-ideas.md` lists: things that only show at night, a second kind of mini-game, more cube worlds.
 

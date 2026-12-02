@@ -45,6 +45,7 @@ While the game is in development every craft is owned from the start and there a
 - **Worlds made of cubes — games inside the game:** gates beside three airfields lead to obstacle courses you walk through in first person: gaps, stairs, a narrow plank, pillars, blinking platforms. Checkpoints, crystals, a clock and medals.
 - **Night and day:** the day goes round by itself (evening, night, morning, day); at night there are stars, lit windows and runway lights.
 - **The first flight:** seven hints that take a newcomer from the parking brake to level flight.
+- **AI agents:** an outside AI agent can play the trading side of the game through MCP — the same economy, neighbours and quarries, without the screen. A tool runs several models through the same game and compares them. See [docs/agents.md](docs/agents.md).
 - **A hangar** with upgrades and guns, saved games, a map, music and nature sounds.
 - **A developer panel (`F2`):** every number of every system can be changed while the game runs.
 
@@ -79,7 +80,7 @@ A gamepad works too.
 | ---------------------- | ---------------------------------------------------------------------- |
 | `npm run dev`          | local server with the game (rebuilds when a source file changes)       |
 | `npm run build`        | static build in `packages/client/dist`                                 |
-| `npm test`             | 203 automatic tests: physics, rules, the generated world, a test pilot |
+| `npm test`             | 210 automatic tests: physics, rules, the generated world, a test pilot |
 | `npm run test:browser` | a flight in a real headless browser (needs `npm run dev` running)      |
 | `npm run validate`     | the trainer against the flight manual, as a table                      |
 | `npm run lint`         | ESLint                                                                 |
@@ -112,6 +113,7 @@ The rules that hold the project together:
 - [docs/roadmap.md](docs/roadmap.md) — the order of work by dependencies; [docs/plan-step2.md](docs/plan-step2.md) — the journal; [docs/backlog.md](docs/backlog.md) — found, not done.
 - [docs/physics-model.md](docs/physics-model.md), [docs/physics-sources.md](docs/physics-sources.md), [docs/validation-step1.md](docs/validation-step1.md) — the flight model and where its numbers come from.
 - [docs/economy.md](docs/economy.md) — the economy, the traders and the hired drivers.
+- [docs/agents.md](docs/agents.md) — how an AI agent plays through MCP, and how models are compared.
 - [docs/research-ideas.md](docs/research-ideas.md) — what other games do with secrets, collections and games inside the game, and what of it was taken.
 
 ## Measured
