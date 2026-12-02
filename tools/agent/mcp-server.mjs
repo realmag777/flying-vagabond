@@ -1,13 +1,16 @@
 // An MCP server (stdio) through which an outside AI agent plays Flying Vagabond as a trader:
-// the same economy, resident traders and quarries as in the game, without the screen
-// (packages/game-core/src/agent-world.js). One process is one game of one agent.
+// the same economy and resident traders as in the game, without the screen. One process is one
+// agent. It plays either alone in its own copy of the world (packages/game-core/src/agent-world.js,
+// with quarries and hired drivers), or in a room shared with other agents (room-server.mjs, trade only).
 //
 //   node tools/agent/mcp-server.mjs
 //
 // Settings come from the environment:
-//   FV_AGENT_HOURS   length of the game in hours of world time (default 2)
-//   FV_AGENT_COINS   coins at the start (default 1500)
-//   FV_AGENT_LOG     a file the result and the story of the game are written to after every action
+//   FV_AGENT_HOURS   length of a game played alone, hours of world time (default 2)
+//   FV_AGENT_COINS   coins at the start of a game played alone (default 1500)
+//   FV_AGENT_LOG     a file the result and the story of a game played alone are written to
+//   FV_ROOM_URL      address of a room, e.g. http://127.0.0.1:8159 - then the agent plays there
+//   FV_ROOM_NAME     the seat of the agent in that room
 //
 // The protocol is the Model Context Protocol over standard input and output: one JSON-RPC message
 // per line. Nothing but protocol messages may be written to standard output.
@@ -16,123 +19,43 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { AgentWorld } from '../../packages/game-core/src/index.js';
+import { roomClient } from './room-client.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const json = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
-const config = {};
-if (process.env.FV_AGENT_HOURS) config.hours = Number(process.env.FV_AGENT_HOURS);
-if (process.env.FV_AGENT_COINS) config.coins = Number(process.env.FV_AGENT_COINS);
-const world = new AgentWorld(
-  { economy: json('data/economy.json'), residents: json('data/residents.json'), world: json('data/worlds/archipelago.json') },
-  config,
-);
+const inRoom = !!process.env.FV_ROOM_URL;
 const started = Date.now();
-
-const text = { type: 'string' };
-const number = { type: 'number' };
-const TOOLS = [
-  {
-    name: 'look',
-    description: 'Where you are, minutes left, coins, what is in the hold, free room, your quarries, and the score so far. Costs no time.',
-    schema: {},
-    run: () => world.look(),
-  },
-  {
-    name: 'overview',
-    description: 'Selling price of every good at every market right now, and the flight time from here to each market. Costs no time.',
-    schema: {},
-    run: () => world.overview(),
-  },
-  {
-    name: 'prices',
-    description: 'Selling and buying price per kg of every good at one market (the one you are at if `market` is left out). Costs no time.',
-    schema: { market: { ...text, description: 'market id, e.g. "dunes"' } },
-    run: (a) => world.prices(a.market || undefined),
-  },
-  {
-    name: 'buy',
-    description:
-      'Buy `kg` of a good at the market you are at. A big purchase pushes the price up as it goes, so the average price is worse than the listed one.',
-    schema: { good: { ...text, description: 'good id' }, kg: number },
-    required: ['good', 'kg'],
-    run: (a) => world.buy(a.good, a.kg),
-  },
-  {
-    name: 'sell',
-    description:
-      'Sell `kg` of a good from the hold at the market you are at. A big sale pushes the price down as it goes; the price comes back within about ten minutes.',
-    schema: { good: { ...text, description: 'good id' }, kg: number },
-    required: ['good', 'kg'],
-    run: (a) => world.sell(a.good, a.kg),
-  },
-  {
-    name: 'fly',
-    description: 'Fly to another market. This is what takes time. If the game ends before you arrive, the cargo stays unsold in the hold.',
-    schema: { market: { ...text, description: 'market id' } },
-    required: ['market'],
-    run: (a) => world.fly(a.market),
-  },
-  {
-    name: 'wait',
-    description: 'Stay where you are for some minutes (60 at most at a time): prices recover, drivers dig.',
-    schema: { minutes: number },
-    required: ['minutes'],
-    run: (a) => world.wait(a.minutes),
-  },
-  {
-    name: 'neighbours',
-    description:
-      'The resident traders: where each one is, what it carries and where to. Their sales push prices down where they land. Costs no time.',
-    schema: {},
-    run: () => world.neighbours(),
-  },
-  {
-    name: 'quarries',
-    description: 'The quarries: price, ore, what is in the ground and in the store, the wage of a hired driver. Costs no time.',
-    schema: {},
-    run: () => world.quarries(),
-  },
-  {
-    name: 'buy_quarry',
-    description: 'Buy a quarry (from anywhere). Nothing is dug until a driver is hired.',
-    schema: { quarry: { ...text, description: 'quarry id' } },
-    required: ['quarry'],
-    run: (a) => world.buyQuarry(a.quarry),
-  },
-  {
-    name: 'hire_driver',
-    description:
-      'Hire a driver for a quarry you own (from anywhere). He digs and brings ore to the store by himself, and is paid from your coins for every truckload; with no coins he waits.',
-    schema: { quarry: { ...text, description: 'quarry id' } },
-    required: ['quarry'],
-    run: (a) => world.hireDriver(a.quarry),
-  },
-  {
-    name: 'dismiss_driver',
-    description: 'Pay off the driver of a quarry.',
-    schema: { quarry: { ...text, description: 'quarry id' } },
-    required: ['quarry'],
-    run: (a) => world.dismissDriver(a.quarry),
-  },
-  {
-    name: 'load_ore',
-    description: 'Load ore from the store of your quarry into the hold, free of charge. You must be at the market of the quarry.',
-    schema: { quarry: { ...text, description: 'quarry id' }, kg: number },
-    required: ['quarry', 'kg'],
-    run: (a) => world.loadOre(a.quarry, a.kg),
-  },
-  {
-    name: 'finish',
-    description: 'End the game now and get the final score.',
-    schema: {},
-    run: () => world.finish(),
-  },
-];
-const byName = new Map(TOOLS.map((t) => [t.name, t]));
-
 let calls = 0;
+
+// ----- playing alone -----
+let world = null;
+if (!inRoom) {
+  const config = {};
+  if (process.env.FV_AGENT_HOURS) config.hours = Number(process.env.FV_AGENT_HOURS);
+  if (process.env.FV_AGENT_COINS) config.coins = Number(process.env.FV_AGENT_COINS);
+  world = new AgentWorld(
+    { economy: json('data/economy.json'), residents: json('data/residents.json'), world: json('data/worlds/archipelago.json') },
+    config,
+  );
+}
+const ALONE = {
+  look: () => world.look(),
+  overview: () => world.overview(),
+  prices: (a) => world.prices(a.market || undefined),
+  buy: (a) => world.buy(a.good, a.kg),
+  sell: (a) => world.sell(a.good, a.kg),
+  fly: (a) => world.fly(a.market),
+  wait: (a) => world.wait(a.minutes),
+  neighbours: () => world.neighbours(),
+  quarries: () => world.quarries(),
+  buy_quarry: (a) => world.buyQuarry(a.quarry),
+  hire_driver: (a) => world.hireDriver(a.quarry),
+  dismiss_driver: (a) => world.dismissDriver(a.quarry),
+  load_ore: (a) => world.loadOre(a.quarry, a.kg),
+  finish: () => world.finish(),
+};
 function save() {
-  if (!process.env.FV_AGENT_LOG) return;
+  if (inRoom || !process.env.FV_AGENT_LOG) return;
   const report = {
     ...world.result(),
     finished: world.finished,
@@ -143,9 +66,105 @@ function save() {
   writeFileSync(process.env.FV_AGENT_LOG, JSON.stringify(report, null, 1));
 }
 
+// ----- playing in a room -----
+const client = inRoom ? roomClient(process.env.FV_ROOM_URL, process.env.FV_ROOM_NAME || 'agent') : null;
+let joined = null;
+const play = async (tool, args) => {
+  if (!inRoom) return ALONE[tool](args);
+  if (!joined) joined = client.join();
+  const seat = await joined;
+  if (!seat.ok) return seat;
+  return client.act(tool, args);
+};
+
+const text = { type: 'string' };
+const number = { type: 'number' };
+const quarry = { quarry: { ...text, description: 'quarry id' } };
+const TOOLS = [
+  {
+    name: 'look',
+    description: 'Where you are, minutes left, coins, what is in the hold, free room, and the score so far. Costs no time.',
+    schema: {},
+  },
+  {
+    name: 'overview',
+    description: 'Selling price of every good at every market right now, and the flight time from here to each market. Costs no time.',
+    schema: {},
+  },
+  {
+    name: 'prices',
+    description: 'Selling and buying price per kg of every good at one market (the one you are at if `market` is left out). Costs no time.',
+    schema: { market: { ...text, description: 'market id, e.g. "dunes"' } },
+  },
+  {
+    name: 'buy',
+    description:
+      'Buy `kg` of a good at the market you are at. A big purchase pushes the price up as it goes, so the average price is worse than the listed one.',
+    schema: { good: { ...text, description: 'good id' }, kg: number },
+    required: ['good', 'kg'],
+  },
+  {
+    name: 'sell',
+    description:
+      'Sell `kg` of a good from the hold at the market you are at. A big sale pushes the price down as it goes; the price comes back within about ten minutes.',
+    schema: { good: { ...text, description: 'good id' }, kg: number },
+    required: ['good', 'kg'],
+  },
+  {
+    name: 'fly',
+    description: 'Fly to another market. This is what takes time. If the game ends before you arrive, the cargo stays unsold in the hold.',
+    schema: { market: { ...text, description: 'market id' } },
+    required: ['market'],
+  },
+  {
+    name: 'wait',
+    description: 'Stay where you are for some minutes (60 at most at a time): prices recover.',
+    schema: { minutes: number },
+    required: ['minutes'],
+  },
+  {
+    name: 'neighbours',
+    description: inRoom
+      ? 'The other players and the resident traders: where each one is, what it carries and where to, and the score of every player. Costs no time.'
+      : 'The resident traders: where each one is, what it carries and where to. Their sales push prices down where they land. Costs no time.',
+    schema: {},
+  },
+  {
+    name: 'quarries',
+    alone: true,
+    description: 'The quarries: price, ore, what is in the ground and in the store, the wage of a hired driver. Costs no time.',
+    schema: {},
+  },
+  {
+    name: 'buy_quarry',
+    alone: true,
+    description: 'Buy a quarry (from anywhere). Nothing is dug until a driver is hired.',
+    schema: quarry,
+    required: ['quarry'],
+  },
+  {
+    name: 'hire_driver',
+    alone: true,
+    description:
+      'Hire a driver for a quarry you own (from anywhere). He digs and brings ore to the store by himself, and is paid from your coins for every truckload; with no coins he waits.',
+    schema: quarry,
+    required: ['quarry'],
+  },
+  { name: 'dismiss_driver', alone: true, description: 'Pay off the driver of a quarry.', schema: quarry, required: ['quarry'] },
+  {
+    name: 'load_ore',
+    alone: true,
+    description: 'Load ore from the store of your quarry into the hold, free of charge. You must be at the market of the quarry.',
+    schema: { ...quarry, kg: number },
+    required: ['quarry', 'kg'],
+  },
+  { name: 'finish', description: 'End your game now and get the final score.', schema: {} },
+].filter((tool) => !inRoom || !tool.alone);
+const byName = new Map(TOOLS.map((t) => [t.name, t]));
+
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
 
-function handle(message) {
+async function handle(message) {
   const { id, method, params } = message;
   if (method === 'initialize') {
     return send({
@@ -154,7 +173,7 @@ function handle(message) {
       result: {
         protocolVersion: params?.protocolVersion || '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'flying-vagabond', version: '0.1.0' },
+        serverInfo: { name: 'flying-vagabond', version: '0.2.0' },
         instructions:
           'You are a trader with a cargo seaplane in the archipelago of Flying Vagabond. The game lasts a fixed time of the world; only flying and waiting take time. The score is your coins at the end plus half the normal price of unsold cargo. Start with `look` and `overview`.',
       },
@@ -175,12 +194,11 @@ function handle(message) {
     });
   }
   if (method === 'tools/call') {
-    const tool = byName.get(params?.name);
-    if (!tool) return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `no tool "${params?.name}"` } });
+    if (!byName.has(params?.name)) return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `no tool "${params?.name}"` } });
     calls++;
     let result;
     try {
-      result = tool.run(params.arguments || {});
+      result = await play(params.name, params.arguments || {});
     } catch (error) {
       result = { ok: false, error: String(error.message || error) };
     }
@@ -192,6 +210,8 @@ function handle(message) {
 }
 
 save();
+// one message at a time, in the order they came
+let queue = Promise.resolve();
 createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line.trim()) return;
   let message;
@@ -200,5 +220,5 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   } catch {
     return send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'not JSON' } });
   }
-  handle(message);
+  queue = queue.then(() => handle(message));
 });

@@ -278,3 +278,11 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **Only two games per model.** The ranking was the same in each pair, but the gap between Opus and the better game of Sonnet is small. More games would settle it; each costs a few minutes and a share of the subscription limit. Not verified.
 - **The benchmark was run on Windows only**, with Claude Code 2.1.333. The command line is started through the shell there, which is why the task is passed through standard input. Not verified elsewhere.
 - **The game interface and the names in the data files are still in Russian** (markets, traders, hints, menus). Only the documents were translated. Found, not done.
+
+## After the shared room (2 Dec)
+
+- **Quarries are not in the shared world.** The economy keeps the quarries of one wallet; they need an owner before several agents can have them. Found, not done.
+- **The room is not the game in the browser.** It is a headless world on a local port; the page a person flies in does not talk to it yet. Found, not done.
+- **One match only.** The order of the models in a shared world (Opus, Fable, Sonnet) comes from a single game of one hour. Not verified by repetition.
+- **Two players who act at the same moment of world time are served in the order their requests arrive**, so a match is not exactly repeatable the way a game alone is. Found, not done.
+- **The plain trader of a match looks only at listed prices** and sells whole loads; it is a weaker yardstick than the one of a game alone. Found, not done.

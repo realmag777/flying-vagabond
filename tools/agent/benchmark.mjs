@@ -136,7 +136,7 @@ const rows = [];
 // every game goes into the record (tools/agent/stats.jsonl), unless --norecord is given
 const keep = !process.argv.includes('--norecord');
 const note = arg('note', '');
-let client = '';
+let client;
 try {
   client =
     'Claude Code ' +

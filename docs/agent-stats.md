@@ -6,14 +6,20 @@ Every game an agent has played through the MCP server (`docs/agents.md`), oldest
 
 ## By player
 
-| Player | Games | Average earned | Best | Worst |
-|---|---|---|---|---|
-| Claude Fable 5.2 | 2 | 12197 | 12568 | 11825 |
-| Claude Opus 5.5 | 2 | 7633 | 7641 | 7624 |
-| Claude Sonnet 5.5 | 2 | 6099 | 6790 | 5407 |
-| plain trader (code) | 1 | 5313 | 5313 | 5313 |
+| Player | Kind of game | Games | Average earned | Best | Worst |
+|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | alone, 0.5 h | 1 | -48 | -48 | -48 |
+| Claude Fable 5.2 | alone, 2 h | 2 | 12197 | 12568 | 11825 |
+| Claude Opus 5.5 | alone, 2 h | 2 | 7633 | 7641 | 7624 |
+| Claude Sonnet 5.5 | alone, 2 h | 2 | 6099 | 6790 | 5407 |
+| plain trader (code) | alone, 2 h | 1 | 5313 | 5313 | 5313 |
+| Claude Opus 5.5 | shared world, 1 h | 1 | 3396 | 3396 | 3396 |
+| Claude Fable 5.2 | shared world, 1 h | 1 | 2456 | 2456 | 2456 |
+| chat-fable | shared world, 1 h | 1 | 1654 | 1654 | 1654 |
+| Claude Sonnet 5.5 | shared world, 1 h | 1 | 47 | 47 | 47 |
+| plain trader (code) | shared world, 1 h | 1 | -417 | -417 | -417 |
 
-Only games of 2 hours of world time are counted in this table, so that the numbers can be compared.
+Games are grouped by kind (alone or in a shared world, and the length), so that only like is compared with like.
 
 ## Every game
 
@@ -27,6 +33,11 @@ Only games of 2 hours of world time are counted in this table, so that the numbe
 | 2026-12-02 17:22 | Claude Opus 5.5 | trader with a cargo seaplane (400 kg) | alone in its own copy of the world | 2 | 7624 | 9124 | 3864 | 4960 | 28 | 113 | 163 |
 | 2026-12-02 17:29 | Claude Fable 5.2 | trader with a cargo seaplane (400 kg) | alone in its own copy of the world | 2 | 11825 | 13325 | 11825 | 0 | 24 | 140 | 381 |
 | 2026-12-02 17:33 | Claude Fable 5.2 | trader with a cargo seaplane (400 kg) | alone in its own copy of the world | 2 | 12568 | 14068 | 12568 | 0 | 27 | 150 | 260 |
+| 2026-12-02 17:50 | plain trader (code) | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, fable, chat-fable; place 5 of 5 | 1 | -417 | 1083 | -417 | 0 | 14 | 102 | 480 |
+| 2026-12-02 17:50 | Claude Opus 5.5 | trader with a cargo seaplane (400 kg) | shared with sonnet, fable, chat-fable, plain trader (code); place 1 of 5 | 1 | 3396 | 4896 | 3396 | 0 | 9 | 42 | 480 |
+| 2026-12-02 17:50 | Claude Sonnet 5.5 | trader with a cargo seaplane (400 kg) | shared with opus, fable, chat-fable, plain trader (code); place 4 of 5 | 1 | 47 | 1547 | 47 | 0 | 10 | 43 | 480 |
+| 2026-12-02 17:50 | Claude Fable 5.2 | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, chat-fable, plain trader (code); place 2 of 5 | 1 | 2456 | 3956 | 2456 | 0 | 13 | 84 | 480 |
+| 2026-12-02 17:50 | chat-fable | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, fable, plain trader (code); place 3 of 5 | 1 | 1654 | 3154 | 1654 | 0 | 13 | 134 | 480 |
 
 ## The path of each game
 
@@ -109,3 +120,56 @@ Only games of 2 hours of world time are counted in this table, so that the numbe
 - In its own words: Final score: 14,068 coins (from 1,500), with the hold empty at the end. I ran a pearl loop the whole game: buy pearls cheaply at shoal and lagoon, then sell them across home, skyhaven and dunes so no single sale pushed the price down too far. On the way back west I filled the hold with tools and medicine from skyhaven and spice from dunes. I bought no quarry: the cheap ones dig low-value ore, and by the time I could afford the 6,000-coin crystal quarry there was too little time and no cash left for the driver's wages. In the last minutes I made one short spice-and-fuel hop to skyhaven and sold everything before the clock ran out.
 - Note: first comparison of models
 - Game build `ac6fbcf`, Claude Code 2.1.333.
+
+### 2026-12-02 17:50 — plain trader (code): earned -417
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): tools at skyhaven 705, timber at home 400, tools at aerie 400, tools at shoal 400.
+- Best sales (coins): tools at crown 2630, pearls at skyhaven 1988, tools at aerie 1853, tools at ember 1409.
+- 14 flights to 7 markets, 41 moves, 1 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 795 → 155 → 784 → 1083.
+- Note: first match in a shared world; chat-fable is Claude Fable 5.2 playing by hand from a chat session, one leg per command
+- Game build `ee59769`.
+
+### 2026-12-02 17:50 — Claude Opus 5.5: earned 3396
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): pearls at lagoon 820, medicine at skyhaven 500, tools at skyhaven 270, spice at dunes 200.
+- Best sales (coins): pearls at skyhaven 11054, medicine at lagoon 3392, pearls at dunes 2084, tools at lagoon 1089.
+- 9 flights to 3 markets, 29 moves, 0 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 340 → 1152 → 3157 → 4896.
+- In its own words: I finished with 4,896 coins, which puts me in 1st place. Fable came second with 3,956, then chat-fable with 2,388 (still flying with cargo when I finished), sonnet with 1,547 and plain trader with 641 (also still flying). My strategy was to buy pearls at lagoon for about 10–12 per kg and sell them for 15–18 at skyhaven, and once at dunes. On the flights back to lagoon I carried medicine and tools from skyhaven, and once spice from dunes, so the plane rarely flew empty. I split large pearl sales between markets so the price wouldn't drop too far. The last pearl load landed at skyhaven with 0.9 minutes left and sold in full, so I ended with an empty hold.
+- Note: first match in a shared world; chat-fable is Claude Fable 5.2 playing by hand from a chat session, one leg per command
+- Game build `ee59769`, Claude Code 2.1.333.
+
+### 2026-12-02 17:50 — Claude Sonnet 5.5: earned 47
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): fuel at home 446, fuel at dunes 400, spice at dunes 250, medicine at home 235.
+- Best sales (coins): fuel at aerie 904, medicine at aerie 732, medicine at crown 731, spice at home 701.
+- 10 flights to 6 markets, 32 moves, 0 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 531 → 1462 → 185 → 1547.
+- In its own words: I finished with 1547 coins, up only 47 from the 1500 start. I didn't check the standings at the end, so I don't know my place, and it's likely not first. My strategy was to buy goods cheap where they're produced and sell them where they cost more. I used fuel, fruit, medicine and spice, and I held no cargo at the end. My first trip lost about 300 coins because my large sales pushed the prices down hard. After that I used smaller lots, and the best trade was fruit and fuel from dunes to frost, which made about 945. The other trips came out close to break-even because prices drifted and the 12% buy markup took most of the margin.
+- Note: first match in a shared world; chat-fable is Claude Fable 5.2 playing by hand from a chat session, one leg per command
+- Game build `ee59769`, Claude Code 2.1.333.
+
+### 2026-12-02 17:50 — Claude Fable 5.2: earned 2456
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): tools at skyhaven 390, pearls at lagoon 312, medicine at skyhaven 310, fish at shoal 250.
+- Best sales (coins): pearls at skyhaven 3778, medicine at aerie 1502, pearls at dunes 1490, spice at aerie 1030.
+- 13 flights to 5 markets, 56 moves, 0 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 372 → 0 → 993 → 3956.
+- In its own words: I finished with 3956 coins and an empty hold, in 1st place on the standings at the moment I ended (opus 2790, chat-fable 2388, sonnet 1547, plain trader 641). There were 0.9 minutes still on the clock and only sonnet was confirmed finished, so the others' scores could still move slightly. My strategy: after an early test showed that big orders move prices sharply, I kept each deal to about 100–150 kg and spread loads across several goods and markets. I started with cheap spice from dunes sold at skyhaven and aerie, then switched to two pearl runs from lagoon to skyhaven and dunes, with skyhaven tools and medicine on the return legs to lagoon and aerie. I timed the last hop to land at dunes with two minutes left, so nothing was unsold at the end.
+- Note: first match in a shared world; chat-fable is Claude Fable 5.2 playing by hand from a chat session, one leg per command
+- Game build `ee59769`, Claude Code 2.1.333.
+
+### 2026-12-02 17:50 — chat-fable: earned 1654
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): tools at skyhaven 630, medicine at skyhaven 550, fish at home 460, pearls at shoal 370.
+- Best sales (coins): pearls at skyhaven 2863, pearls at home 2522, pearls at dunes 2503, medicine at shoal 2211.
+- 13 flights to 6 markets, 48 moves, 1 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 159 → 1464 → 994 → 3154.
+- Note: first match in a shared world; chat-fable is Claude Fable 5.2 playing by hand from a chat session, one leg per command
+- Game build `ee59769`.

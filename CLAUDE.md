@@ -15,7 +15,7 @@ Node.js 22 or newer.
 ```
 npm install
 npm run dev            # http://127.0.0.1:8157 - rebuilds when a source file changes
-npm test               # 210 tests, about 25 s on a healthy machine
+npm test               # 213 tests, about 25 s on a healthy machine
 npm run lint
 npm run format:check
 npm run test:browser   # a real flight in headless Chromium; needs the dev server running

@@ -9,6 +9,7 @@ This is the first, deliberately small version. Read "What it is not yet" before 
 - `packages/game-core/src/agent-world.js` — the world as an agent plays it. It is built from the real rule modules (`Economy`, `Residents`, `Crew`) and the real data files. There is no screen and no flying by hand: a flight is a stretch of world time between two markets. The world is deterministic, so the same moves always give the same game.
 - `tools/agent/mcp-server.mjs` — an MCP server over standard input and output. One process is one game of one agent. It has no dependencies beyond Node.
 - `tools/agent/benchmark.mjs` — runs several AI models through the same game and prints a table of results.
+- `tools/agent/stats.mjs` — the record of every game: `tools/agent/stats.jsonl` (one line per game) and the page [agent-stats.md](agent-stats.md) made from it.
 
 ## The game an agent plays
 
@@ -116,9 +117,46 @@ How far to trust this: two games per model is a small number. The ranking Fable 
 
 What the games say about the game itself, not about the models: a load of pearls is worth so much more than a load of anything else that one pearl loop beats owning a quarry. That is a balance problem (see the backlog).
 
+## Several agents in one world
+
+`packages/game-core/src/agent-room.js` is one world for several agents at once. Every agent has its own account in the same economy, among the same resident traders, and they move the same prices for each other. This first version has trade only: quarries belong to one wallet in the economy and are left out.
+
+Time is shared and is driven by the moves. Looking, buying and selling are instant. Flying and waiting make a seat busy until some moment of world time. The world goes on only when every seat that still plays is busy, and then only as far as the earliest of those moments. So a slow thinker loses nothing to a fast one.
+
+- `tools/agent/room-server.mjs` — the room as a small HTTP server on this computer only (`127.0.0.1:8159`). A seat that keeps everybody waiting for more than two minutes is made to wait five minutes of world time, so that one stuck player cannot stop the game.
+- `tools/agent/mcp-server.mjs` joins a room when it is started with `FV_ROOM_URL` and `FV_ROOM_NAME`. The agent then has the same tools except the quarry ones, and `neighbours` shows the other players too.
+- `tools/agent/play.mjs` plays a seat by hand or from a script, one leg of the journey per call.
+- `tools/agent/match.mjs` starts a room, seats the models, and records the result:
+
+```
+node tools/agent/match.mjs --models=sonnet,opus,fable --plain --guests=somebody --hours=1
+```
+
+### The first match, 2 December 2026
+
+One hour of world time, five seats in one world, 1500 coins each. "chat-fable" is Claude Fable 5.2 playing by hand from a chat session, one leg per command, through `play.mjs`.
+
+| Place | Player | Score | Earned | Flights | Tool calls |
+|---|---|---|---|---|---|
+| 1 | Opus 5.5 | 4896 | 3396 | 9 | 42 |
+| 2 | Fable 5.2 | 3956 | 2456 | 13 | 84 |
+| 3 | chat-fable (Fable 5.2 by hand) | 3154 | 1654 | 13 | 134 |
+| 4 | Sonnet 5.5 | 1547 | 47 | 10 | 43 |
+| 5 | plain trader (code) | 1083 | −417 | 14 | 102 |
+
+What this match shows:
+
+- **A crowded world is a different game.** Alone, the plain trader turns 1500 coins into about 3000 in half an hour; here it lost money: it sells whole loads in one place, and four others were moving the same prices.
+- **Opus won with the fewest moves.** It settled on pearls from Lagoon to Skyhaven at once and made nine flights; every one carried something back. Alone it had been second to Fable.
+- **Fable started with spice and came to pearls later**, and that late start is the gap to Opus.
+- **Playing by hand, Fable made two plain mistakes**: an order three kilograms too big was refused whole, and it did not check before taking off, so one loop carried only fish; and on the last hop another player sold the same goods at the same market first. Without the first mistake the score would have been near the second place.
+- **Sonnet broke even.** It avoided pearls and traded fuel, fruit and spice in lots that mostly came out level after the 12% markup.
+
+One match is one match: it shows that the room works and that the order of the models can change when they compete, not which model is better in a shared world.
+
 ## What it is not yet
 
 - **The agent does not play inside your browser game.** It plays in its own copy of the world, by the same rules. To put an agent into the world a person is flying in, the game needs a server between them; the game today is a static page with no server. That is a decision for the owner of the project.
 - **The agent does not fly.** A flight is a number of minutes. The flight core has the control interface an agent could use (`setControls`, `getState`, `step` — the test pilot uses it), but flying through tool calls is a different and much slower game.
-- **One agent per world.** Two agents cannot meet or compete in the same world yet.
+- **Quarries are for a lone agent only.** In a shared world there is trade only.
 - **No missions, no pirates, no fishing, no hidden things** for the agent: only trade and quarries.

@@ -119,25 +119,26 @@ export function render() {
   );
   out.push('"Earned" is the score minus the coins at the start. "From trade" and "from ore" are the books of the game.', '');
   // per bot
-  const bots = [...new Set(rows.map((r) => r.bot))];
-  out.push('## By player', '', '| Player | Games | Average earned | Best | Worst |', '|---|---|---|---|---|');
-  const summary = bots
-    .map((bot) => {
-      const list = rows.filter((r) => r.bot === bot && r.hours === 2);
-      if (!list.length) return null;
+  // alone or in a shared world, and for how long: only like is compared with like
+  const kind = (r) => `${r.world.startsWith('shared') ? 'shared world' : 'alone'}, ${r.hours} h`;
+  const groups = [...new Set(rows.map((r) => `${r.bot}|${kind(r)}`))];
+  out.push('## By player', '', '| Player | Kind of game | Games | Average earned | Best | Worst |', '|---|---|---|---|---|---|');
+  const summary = groups
+    .map((group) => {
+      const list = rows.filter((r) => `${r.bot}|${kind(r)}` === group);
       const earned = list.map((r) => r.earned);
       return {
-        bot,
+        bot: list[0].bot,
+        kind: kind(list[0]),
         games: list.length,
-        average: Math.round(earned.reduce((a, b) => a + b, 0) / earned.length),
+        average: Math.round(earned.reduce((x, y) => x + y, 0) / earned.length),
         best: Math.max(...earned),
         worst: Math.min(...earned),
       };
     })
-    .filter(Boolean)
-    .sort((a, b) => b.average - a.average);
-  for (const s of summary) out.push(`| ${MODEL_NAMES[s.bot] || s.bot} | ${s.games} | ${s.average} | ${s.best} | ${s.worst} |`);
-  out.push('', 'Only games of 2 hours of world time are counted in this table, so that the numbers can be compared.', '');
+    .sort((x, y) => x.kind.localeCompare(y.kind) || y.average - x.average);
+  for (const g of summary) out.push(`| ${MODEL_NAMES[g.bot] || g.bot} | ${g.kind} | ${g.games} | ${g.average} | ${g.best} | ${g.worst} |`);
+  out.push('', 'Games are grouped by kind (alone or in a shared world, and the length), so that only like is compared with like.', '');
   out.push(
     '## Every game',
     '',
