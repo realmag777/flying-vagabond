@@ -34,6 +34,8 @@ export class Discoveries {
     this.wallet = wallet;
     this.ground = null; // (secret, north, east) -> real height of the land or the sea bed there; set by the game
     this.setNames = def.sets || {}; // name of a group -> what the journal calls it
+    // what the world gives back as the finds add up: [{ at (number of finds), id, name, text }]
+    this.ladder = (def.ladder || []).slice().sort((a, b) => a.at - b.at);
     this.events = []; // { type: 'found' | 'set' | 'all', secret, reward, ... } for the screen; the game empties it
     this._at = { north: 0, east: 0, altitude: 0 };
     this.reset();
@@ -97,6 +99,7 @@ export class Discoveries {
     const reward = Math.round(hit.reward * c.rewardFactor);
     this._pay(reward);
     this.events.push({ type: 'found', secret: hit, reward, count: this.count, of: this.secrets.length });
+    for (const rung of this.ladder) if (rung.at === this.count) this.events.push({ type: 'ladder', rung });
     if (hit.set && !this.setsDone[hit.set] && this.sets[hit.set].every((id) => this.found[id] !== undefined)) {
       this.setsDone[hit.set] = true;
       const bonus = Math.round(c.setBonus * c.rewardFactor);
@@ -149,6 +152,16 @@ export class Discoveries {
         leads: found && s.leads && this.found[s.leads] === undefined ? s.leads : '',
       };
     });
+  }
+
+  // Has the world already given this (a rung of the ladder)?
+  unlocked(id) {
+    const rung = this.ladder.find((r) => r.id === id);
+    return !!rung && this.count >= rung.at;
+  }
+
+  ladderList() {
+    return this.ladder.map((r) => ({ id: r.id, at: r.at, name: r.name, text: r.text, done: this.count >= r.at }));
   }
 
   // The groups: how many of each are found.

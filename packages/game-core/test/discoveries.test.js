@@ -97,6 +97,27 @@ test('a finished group and the whole collection pay a bonus once', () => {
   assert.ok(finds.list().every((x) => x.found && x.name !== '???'));
 });
 
+test('the world answers the finds: a rung of the ladder is announced once, exactly when its count is reached', () => {
+  const finds = new Discoveries(def, { coins: 0 });
+  assert.ok(finds.ladder.length >= 2);
+  const first = finds.ladder[0];
+  assert.equal(finds.unlocked(first.id), false);
+  const said = [];
+  let t = 0;
+  for (const s of finds.secrets) {
+    finds.update(over(finds, s.id, ++t, { afloat: true, submerged: s.needs === 'dive' }), t);
+    for (const e of finds.events) if (e.type === 'ladder') said.push({ id: e.rung.id, count: finds.count });
+    finds.events.length = 0;
+    assert.equal(finds.unlocked(first.id), finds.count >= first.at);
+  }
+  assert.deepEqual(
+    said,
+    finds.ladder.map((r) => ({ id: r.id, count: r.at })),
+  );
+  assert.ok(finds.ladderList().every((r) => r.done));
+  assert.equal(finds.unlocked('no-such-rung'), false);
+});
+
 test('"something is near" is said only within the sensing distance and only about things not found yet', () => {
   const finds = new Discoveries(def, { coins: 0 });
   const stones = finds.byId.get('circle-home');

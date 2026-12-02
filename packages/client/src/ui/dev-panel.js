@@ -1282,10 +1282,27 @@ export function createDevPanel(game, root) {
           pick('morning', 'Утро'),
           pick('day', 'День'),
           pick('evening', 'Вечер'),
+          pick('night', 'Ночь'),
           button('Пересчитать тени под ползунки', () => game.rebakeLight()),
         );
         return bar;
       })(),
+      slider(
+        'Сутки идут сами: минут на полный круг (0 — время стоит)',
+        0,
+        120,
+        1,
+        () => game.dayCycle.minutes,
+        (v) => (game.dayCycle.minutes = v),
+      ),
+      slider(
+        'Смена времени суток длится, с',
+        2,
+        180,
+        1,
+        () => game.dayCycle.fadeSeconds,
+        (v) => (game.dayCycle.fadeSeconds = v),
+      ),
       slider(
         'Высота солнца, °',
         2,

@@ -661,6 +661,89 @@ if (scenario === 'voxel') {
   await shot('voxel-back');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'night') {
+  // the night and the day going round: the runway with its lights, a town, a lighthouse, the
+  // approach, then evening turning into night step by step
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(800);
+  const result = {};
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.dayCycle.minutes = 0;
+    g.setTimeOfDay('night');
+  });
+  // the shadows of the moon come from the worker
+  await page.waitForTimeout(6000);
+  result.worker = await page.evaluate(() => typeof window.__fv.game._lightWorker === 'object' && !!window.__fv.game._lightWorker);
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(600);
+  await shot('night-runway');
+  await page.evaluate(() => window.__fv.game.reset('final'));
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(1500);
+  await shot('night-final');
+  await page.evaluate(() => window.__fv.game.reset('cruise'));
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(1500);
+  await shot('night-cruise');
+  // over the town of the home island and past its lighthouse
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const town = g.map.towns[0];
+    g.flyAt(town.north - 900, town.east, 220, 0);
+  });
+  await page.waitForTimeout(2500);
+  await shot('night-town');
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const s = g.discoveries.byId.get('lighthouse-home');
+    g.flyAt(s.north - 500, s.east - 500, 90, 0.78);
+  });
+  await page.waitForTimeout(1200);
+  await shot('night-lighthouse');
+  // what the world gives for the finds: fireworks over the town, the northern lights
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.data.dev = true;
+    const town = g.map.towns[0];
+    g.flyAt(town.north - 1500, town.east, 160, 0);
+  });
+  await page.waitForTimeout(4200);
+  await shot('night-fireworks');
+  await page.evaluate(() => window.__fv.game.flyAt(-3000, -2500, 700, 0));
+  await page.keyboard.press('Digit1');
+  await page.waitForTimeout(1500);
+  await shot('night-aurora');
+  await page.keyboard.press('Digit2');
+  await page.evaluate(() => (window.__fv.game.data.dev = false));
+  // evening turns into night: five moments of a short change
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.setTimeOfDay('evening');
+    g.reset('cruise');
+  });
+  await page.waitForTimeout(5000);
+  await shot('night-fade-0');
+  await page.evaluate(() => window.__fv.game.setTimeOfDay('night', 8));
+  for (let i = 1; i <= 4; i++) {
+    await page.waitForTimeout(2000);
+    await shot('night-fade-' + i);
+  }
+  // the day goes round by itself: a whole day in a minute, see that every time of day comes
+  result.cycle = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    g.dayCycle.minutes = 0.5;
+    g.dayCycle.fadeSeconds = 2;
+    const seen = [];
+    for (let i = 0; i < 80; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (seen[seen.length - 1] !== g.light) seen.push(g.light);
+    }
+    g.dayCycle.minutes = 0;
+    return seen;
+  });
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'sound') {
   // music and nature: the files are there and are not silent, the mood follows the situation
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });

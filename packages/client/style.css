@@ -1246,3 +1246,10 @@ body {
 .fv-trial-result .fv-find-reward {
   color: #d9b8ff;
 }
+.gm-ladder {
+  margin: 0 0 8px;
+  color: #8ea5bb;
+}
+.gm-ladder-done {
+  color: #ffe9a0;
+}

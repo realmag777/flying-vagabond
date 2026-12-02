@@ -27,7 +27,8 @@ export function createSky() {
         vec3 d = normalize(vDir);
         vec3 col = skyColor(d);
         float sun = dot(d, uSunDir);
-        col += uSunColor * smoothstep(0.99965, 0.9998, sun) * 1.4;
+        // the disc of the sun by day; by night a bigger, pale one: the moon
+        col += mix(uSunColor * smoothstep(0.99965, 0.9998, sun) * 1.4, vec3(0.93, 0.95, 1.0) * smoothstep(0.9992, 0.99945, sun), uNight);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -133,7 +134,8 @@ export function createOcean(shoreMap) {
         vec3 r = reflect(-v, n);
         r.y = abs(r.y) + 0.02;
         vec3 reflection = skyColor(normalize(r));
-        vec3 col = mix(body * (0.55 + 0.45 * max(uSunDir.y, 0.0)), reflection, fresnel);
+        // at night the water keeps only a trace of its own colour
+        vec3 col = mix(body * (0.55 + 0.45 * max(uSunDir.y, 0.0)) * mix(1.0, 0.1, uNight), reflection, fresnel);
         // sun glitter
         float glint = pow(max(dot(normalize(r), uSunDir), 0.0), 260.0);
         col += uSunColor * glint * 1.6 * (0.3 + 0.7 * rippleFade);
@@ -147,7 +149,7 @@ export function createOcean(shoreMap) {
         float line = sin(depth * 2.4 + uTime * 1.2 + valueNoise(en * 0.045) * 7.0);
         float foam = smoothstep(0.6, 0.97, line) * surf * (0.35 + 0.65 * valueNoise(en * 0.8 + uTime * 0.25));
         foam += (1.0 - smoothstep(0.0, 0.32, depth)) * near * (0.15 + 0.5 * valueNoise(en * 1.6 - uTime * 0.45));
-        foam = clamp(foam, 0.0, 1.0) * (1.0 - smoothstep(1500.0, 5000.0, dist) * 0.6);
+        foam = clamp(foam, 0.0, 1.0) * (1.0 - smoothstep(1500.0, 5000.0, dist) * 0.6) * mix(1.0, 0.3, uNight);
         col = mix(col, vec3(0.94, 0.97, 1.0) * (uAmbient * 0.9 + uSunColor * 0.6), foam);
         alpha = max(alpha, foam);
         if (uUnderwater > 0.5) {
@@ -280,6 +282,8 @@ export function createClouds() {
         vec3 col = mix(bright, dark, shadow * (0.75 - 0.35 * vLayer));
         // seen from below the base looks greyer
         col *= mix(0.82, 1.0, vLayer);
+        // at night the clouds are dark shapes with a little moonlight on them
+        col = mix(col, col * vec3(0.13, 0.16, 0.25), uNight);
         float dist = distance(vWorld, cameraPosition);
         float far = 1.0 - smoothstep(18000.0, 42000.0, dist);
         gl_FragColor = vec4(applyFog(col, vWorld), a * 0.94 * far);
@@ -319,9 +323,10 @@ export function createStars(count = 900) {
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
   points.renderOrder = -1;
-  points.userData.update = (camera, air) => {
+  // air: how much of it is around the camera; night: 0..1 - by night the stars are seen from the ground too
+  points.userData.update = (camera, air, night = 0) => {
     points.position.copy(camera.position);
-    material.opacity = Math.max(0, 1 - air * 2.2);
+    material.opacity = Math.max(0, 1 - air * 2.2, night * 0.9);
     points.visible = material.opacity > 0.01;
   };
   return points;

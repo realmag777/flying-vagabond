@@ -14,7 +14,7 @@ const dist = join(client, 'dist');
 export async function buildClient({ dev = false } = {}) {
   mkdirSync(dist, { recursive: true });
   await build({
-    entryPoints: [join(client, 'src', 'main.js'), join(client, 'src', 'world', 'terrain-worker.js')],
+    entryPoints: [join(client, 'src', 'main.js'), join(client, 'src', 'world', 'terrain-worker.js'), join(client, 'src', 'world', 'light-worker.js')],
     outdir: dist,
     entryNames: '[name]',
     bundle: true,

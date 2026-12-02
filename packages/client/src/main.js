@@ -135,7 +135,13 @@ ui.menu = createMenu(
       deals: traderDeals(),
       ledger: game.economy.ledger,
       fishing: { caught: game.sealife.caught, kinds: Object.keys(game.sealife.records).length, of: sealife.fish.filter((f) => !f.junk).length },
-      finds: { list: game.discoveries.list(), sets: game.discoveries.setList(), count: game.discoveries.count, earned: game.discoveries.earned },
+      finds: {
+        list: game.discoveries.list(),
+        sets: game.discoveries.setList(),
+        ladder: game.discoveries.ladderList(),
+        count: game.discoveries.count,
+        earned: game.discoveries.earned,
+      },
       worlds: game.trials.list().map((t) => ({ ...t, ...game.trialInfo(t.id) })),
       ports: game.economy.markets.filter((m) => m.port).map((m) => ({ name: m.name, north: m.port.north, east: m.port.east })),
       quarries: game.economy

@@ -279,3 +279,38 @@ export function createShadow() {
   mesh.renderOrder = 2;
   return mesh;
 }
+
+// The lights of a runway: white along both edges, green across each end, a blue row beside the
+// buildings. Points of a fixed size on the screen, so they are seen from far away the way real
+// runway lights are. They are switched on at dusk (the game sets `visible`).
+export function createRunwayLights(airfield, world) {
+  const rw = airfield.runway;
+  const course = (rw.headingDeg * Math.PI) / 180;
+  const hint = airfield.elevation + 60;
+  const positions = [];
+  const colors = [];
+  const put = (along, right, color) => {
+    const north = rw.north + Math.cos(course) * along - Math.sin(course) * right;
+    const east = rw.east + Math.sin(course) * along + Math.cos(course) * right;
+    positions.push(east, world.heightAt(north, east, hint) + 0.6, -north);
+    colors.push(color[0], color[1], color[2]);
+  };
+  const half = rw.length / 2;
+  const side = rw.width / 2 + 1.5;
+  const WHITE = [1, 0.93, 0.72];
+  const GREEN = [0.3, 1, 0.45];
+  const BLUE = [0.35, 0.6, 1];
+  const step = rw.length > 900 ? 60 : 40;
+  for (let d = -half; d <= half + 0.1; d += step) {
+    put(d, side, WHITE);
+    put(d, -side, WHITE);
+  }
+  for (const end of [-half - 4, half + 4]) for (let k = -3; k <= 3; k++) put(end, (k / 3) * side, GREEN);
+  for (let d = -half * 0.6; d <= -half * 0.1; d += 30) put(d, side + 22, BLUE);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 3.2, sizeAttenuation: false, vertexColors: true, fog: false }));
+  points.visible = false;
+  return points;
+}

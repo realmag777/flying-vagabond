@@ -798,6 +798,15 @@ export function createMenu(root, source, actions) {
     const sets = el('div', 'gm-finds-sets');
     for (const s of finds.sets) sets.append(el('span', 'gm-finds-set' + (s.done ? ' gm-finds-set-done' : ''), `${s.name}: ${s.found} из ${s.of}`));
     body.append(sets);
+    // what the world gives back as the finds add up
+    for (const rung of finds.ladder || [])
+      body.append(
+        el(
+          'div',
+          'gm-text gm-ladder' + (rung.done ? ' gm-ladder-done' : ''),
+          rung.done ? `✦ ${rung.name}. ${rung.text}` : `За ${rung.at} находок мир чем-то ответит (осталось ${rung.at - finds.count}).`,
+        ),
+      );
     const grid = el('div', 'gm-grid');
     for (const f of finds.list) {
       const card = el('div', 'gm-card' + (f.found ? ' gm-active' : ' gm-find-hidden'));

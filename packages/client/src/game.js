@@ -42,7 +42,7 @@ import { ArchipelagoWorld } from './world/archipelago-world.js';
 import { ShoreMap, islandThumbnail } from './render/shore-map.js';
 import { TerrainRenderer } from './render/terrain.js';
 import { createSky, createOcean, createClouds, createStars, createFarBody } from './render/environment.js';
-import { createTrees, createAirfieldBuildings, createShadow } from './render/objects.js';
+import { createTrees, createAirfieldBuildings, createRunwayLights, createShadow } from './render/objects.js';
 import { createSettlement } from './render/settlements.js';
 import { createPirates } from './render/pirates.js';
 import { createTraders } from './render/traders.js';
@@ -54,6 +54,7 @@ import { createMissionMarker, createGateRings, createFire, createDropEffect } fr
 import { createCarriers } from './render/carriers.js';
 import { createQuarrySite, createTruckModel, ORE_COLOR } from './render/quarry.js';
 import { createSecretsView } from './render/secrets.js';
+import { createFireworks, createAurora } from './render/nightlife.js';
 import { createVoxelView, createTrialGate } from './render/voxel.js';
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
@@ -64,7 +65,7 @@ import { createSeaLifeView } from './render/sealife.js';
 import { traceWaterfall } from './world/waterfall-gen.js';
 import { waveHeight } from './world/waves.js';
 import { CameraRig, CAMERA_MODES, CAMERA_NAMES } from './render/cameras.js';
-import { globals, setLight, sun, DEFAULT_LIGHT, LIGHTS, textures, loadTextures } from './render/common.js';
+import { globals, setLight, setSun, sun, DEFAULT_LIGHT, LIGHTS, DAY_ORDER, DAY_SHARE, textures, loadTextures } from './render/common.js';
 import { bakeLight } from './world/terrain-gen.js';
 import { createPost, DEFAULT_GLOW } from './render/post.js';
 import { Input, DEFAULT_INPUT_SETTINGS } from './input/input.js';
@@ -145,8 +146,13 @@ export class Game {
     this.audio = new GameAudio();
     this.soundtrack = new Soundtrack(this.audio, data.audio || {});
     this._sound = {};
-    this.light = data.world.light || DEFAULT_LIGHT; // the time of day: 'morning' | 'day' | 'evening'
+    this.light = data.world.light || DEFAULT_LIGHT; // the time of day: 'morning' | 'day' | 'evening' | 'night'
     setLight(this.light);
+    // the day goes round by itself: minutes for a whole day (0 - the time stands still), seconds for one change
+    this.dayCycle = { minutes: 24, fadeSeconds: 40 };
+    this._dayTime = 0; // seconds since the current time of day began
+    this._fade = null; // { from, to, t, seconds, baked } while one time of day turns into the next
+    this.runwayLights = []; // switched on at dusk
 
     this.position = new THREE.Vector3();
     this.quaternion = new THREE.Quaternion();
@@ -203,6 +209,11 @@ export class Game {
       secret.on === 'seabed' ? this.world.seabed(north, east) : this.world.heightAt(north, east, secret.altitude + 300);
     this.secretView = createSecretsView(this.discoveries.secrets);
     this.scene.add(this.secretView.group);
+    // what the world gives back for the finds: fireworks over the nearest town and the northern lights, by night
+    this.fireworks = createFireworks();
+    this.aurora = createAurora();
+    this.scene.add(this.fireworks.points, this.aurora.group);
+    this._party = { north: 0, east: 0, altitude: 0 };
     this._craft = {};
     this._senseTime = 0;
     this._waveAt = (north, east) => waveHeight(north, east, this.sim.t);
@@ -298,21 +309,114 @@ export class Game {
 
   // Another time of day: the sun, the sky and the haze change at once; the shadows of the land are
   // worked out again, one island after another, so that the game does not freeze.
-  setTimeOfDay(name) {
+  // seconds: 0 - at once; more - the light turns into the new one gradually (the day going round).
+  setTimeOfDay(name, seconds = 0) {
     if (!LIGHTS[name]) return;
+    const to = LIGHTS[name];
+    this._dayTime = 0;
+    if (!(seconds > 0)) {
+      this.light = name;
+      this._fade = null;
+      setLight(name);
+      this.rebakeLight();
+      return;
+    }
+    this._fade = {
+      from: { elevationDeg: sun.elevationDeg, azimuthDeg: sun.azimuthDeg, night: sun.night, haze: globals.uFogDensity.value },
+      to,
+      t: 0,
+      seconds,
+      baked: null,
+      applied: false,
+    };
     this.light = name;
-    setLight(name);
-    this.rebakeLight();
+    // the shadows of the new light are worked out meanwhile and laid in the middle of the change
+    this.rebakeLight({ elevationDeg: to.elevationDeg, azimuthDeg: to.azimuthDeg }, (results) => {
+      if (this._fade) this._fade.baked = results;
+      else for (const r of results) this.setIslandLight(r.id, r.data);
+    });
   }
 
-  // The shadows for the sun as it stands now (after the sliders of the sun were moved too).
-  rebakeLight() {
-    const now = { elevationDeg: sun.elevationDeg, azimuthDeg: sun.azimuthDeg };
+  // The day going round, and one time of day turning into the next.
+  _updateDay(dt) {
+    const fade = this._fade;
+    if (fade) {
+      fade.t = Math.min(fade.seconds, fade.t + dt);
+      let k = fade.t / fade.seconds;
+      k = k * k * (3 - 2 * k);
+      const { from, to } = fade;
+      const toNight = to.night ? 1 : 0;
+      globals.uFogDensity.value = from.haze + (to.haze - from.haze) * k;
+      if (from.night < 0.5 && !toNight) {
+        // from one hour of the day to another: the sun simply moves across the sky
+        let turn = to.azimuthDeg - from.azimuthDeg;
+        if (turn > 180) turn -= 360;
+        if (turn < -180) turn += 360;
+        setSun(from.elevationDeg + (to.elevationDeg - from.elevationDeg) * k, from.azimuthDeg + turn * k, 0, 1);
+      } else if (k < 0.5) {
+        // the old light goes down and out ...
+        const h = k * 2;
+        setSun(from.elevationDeg + (3 - from.elevationDeg) * h, from.azimuthDeg, from.night + (0.6 - from.night) * h, 1 - h);
+      } else {
+        // ... and the new one comes up
+        const h = (k - 0.5) * 2;
+        setSun(toNight ? to.elevationDeg : 3 + (to.elevationDeg - 3) * h, to.azimuthDeg, 0.6 + (toNight - 0.6) * h, h);
+      }
+      if (!fade.applied && fade.baked && k >= 0.5) {
+        fade.applied = true;
+        for (const r of fade.baked) this.setIslandLight(r.id, r.data);
+      }
+      if (fade.t >= fade.seconds) {
+        if (fade.baked && !fade.applied) for (const r of fade.baked) this.setIslandLight(r.id, r.data);
+        const late = !fade.baked;
+        this._fade = null;
+        setLight(this.light);
+        if (late) this.rebakeLight();
+      }
+      return;
+    }
+    const total = this.dayCycle.minutes * 60;
+    if (!(total > 0)) return;
+    this._dayTime += dt;
+    if (this._dayTime >= total * DAY_SHARE[this.light]) {
+      const next = DAY_ORDER[(DAY_ORDER.indexOf(this.light) + 1) % DAY_ORDER.length];
+      this.setTimeOfDay(next, Math.min(this.dayCycle.fadeSeconds, total * DAY_SHARE[next] * 0.5));
+    }
+  }
+
+  // The shadows for a light (the sun as it stands now if not given). They are worked out off the main
+  // thread; done(results) gets [{ id, data }] instead of them being laid at once.
+  rebakeLight(light = { elevationDeg: sun.elevationDeg, azimuthDeg: sun.azimuthDeg }, done = null) {
     const run = (this._bakeRun = (this._bakeRun || 0) + 1);
+    const islands = this.islands.slice();
+    const results = [];
+    const finish = (id, data) => {
+      if (run !== this._bakeRun) return; // a newer request took over
+      if (!done) this.setIslandLight(id, data);
+      results.push({ id, data });
+      if (done && results.length === islands.length) done(results);
+    };
+    if (!this._lightWorker && this._lightWorker !== false) {
+      try {
+        this._lightWorker = new Worker(new URL('./light-worker.js', import.meta.url), { type: 'module' });
+        this._lightWorker.onmessage = (event) => this._bakeDone?.(event.data);
+        this._lightWorker.onerror = () => (this._lightWorker = false);
+      } catch {
+        this._lightWorker = false; // no workers here: the main thread does it, an island at a time
+      }
+    }
+    if (this._lightWorker) {
+      this._bakeDone = (message) => message.run === run && finish(message.id, message.data);
+      for (const island of islands) {
+        const t = island.terrain;
+        const copy = { grid: t.grid, size: t.size, heights: t.heights.slice(), trees: t.trees.slice() };
+        this._lightWorker.postMessage({ id: island.def.id, run, terrain: copy, sun: light }, [copy.heights.buffer, copy.trees.buffer]);
+      }
+      return;
+    }
     const next = (i) => {
-      if (run !== this._bakeRun || i >= this.islands.length) return; // a newer request took over
-      const island = this.islands[i];
-      island.renderer.setLight(bakeLight(island.terrain, now));
+      if (run !== this._bakeRun || i >= islands.length) return;
+      finish(islands[i].def.id, bakeLight(islands[i].terrain, light));
       setTimeout(() => next(i + 1), 30);
     };
     next(0);
@@ -400,6 +504,9 @@ export class Game {
       const buildings = createAirfieldBuildings(airfield, this.world);
       this.land.add(buildings);
       this.towers.push({ position: buildings.userData.tower, north: airfield.runway.north, east: airfield.runway.east });
+      const lights = createRunwayLights(airfield, this.world);
+      this.land.add(lights);
+      this.runwayLights.push(lights);
       // the gate of a cube world stands on the side of the buildings, further along the runway
       for (const trial of this.trials.defs) {
         if (trial.airfield !== airfield.id) continue;
@@ -791,6 +898,7 @@ export class Game {
     save.crew = this.crew.serialize();
     save.discoveries = this.discoveries.serialize();
     save.trials = this.trials.serialize();
+    save.day = { light: this.light, time: this._dayTime };
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
@@ -832,6 +940,8 @@ export class Game {
     this.discoveries.restore(save.discoveries);
     if (this.trial) this.leaveTrial(true);
     this.trials.restore(save.trials);
+    if (save.day && LIGHTS[save.day.light] && (save.day.light !== this.light || this._fade)) this.setTimeOfDay(save.day.light);
+    if (save.day) this._dayTime = save.day.time || 0;
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
     this.hangar.select(save.aircraftId);
     this._useAircraft(this.hangar.aircraftJson(save.aircraftId));
@@ -1221,6 +1331,36 @@ export class Game {
     });
   }
 
+  // Has the world given this already (a rung of the ladder of finds)? In the development mode everything is given.
+  _given(id) {
+    return !!this.data.dev || this.discoveries.unlocked(id);
+  }
+
+  // The night sky: fireworks over the town nearest to the camera, the northern lights.
+  _showNightSky(realDt) {
+    const night = globals.uNight.value;
+    const cn = -this.camera.position.z;
+    const ce = this.camera.position.x;
+    let town = null;
+    let best = 7000;
+    if (night > 0.85 && this._given('fireworks'))
+      for (const t of this.map.towns) {
+        const d = Math.hypot(t.north - cn, t.east - ce);
+        if (d < best) {
+          best = d;
+          town = t;
+        }
+      }
+    if (town) {
+      this._party.north = town.north;
+      this._party.east = town.east;
+      this._party.altitude = this.world.heightAt(town.north, town.east);
+    }
+    const bursts = this.fireworks.update(this.paused ? 0 : realDt, !!town, this._party);
+    if (bursts && best < 2500) this.audio.thump(0.1);
+    this.aurora.update(this.sim.t, this._given('aurora') ? night : 0, cn, ce);
+  }
+
   // The hidden things: has the craft come upon one, is one near.
   _updateDiscoveries(s, dt) {
     const finds = this.discoveries;
@@ -1238,7 +1378,8 @@ export class Game {
           this.audio.chime(true);
           this.secretView.found(e.secret.id);
           this.ui.showFind?.({ title: e.secret.name, text: e.secret.text, reward: e.reward, count: e.count, of: e.of });
-        } else if (e.type === 'set') this.ui.toast(`Собрано всё из набора «${e.name}» (${e.size}). Премия +${e.reward} монет.`, 'good');
+        } else if (e.type === 'ladder') this.ui.toast(`Мир отвечает на твои находки: ${e.rung.name.toLowerCase()}. ${e.rung.text}`, 'good');
+        else if (e.type === 'set') this.ui.toast(`Собрано всё из набора «${e.name}» (${e.size}). Премия +${e.reward} монет.`, 'good');
         else if (e.type === 'all') this.ui.toast(`Ты нашёл всё, что спрятано в архипелаге. Премия +${e.reward} монет. Настоящий бродяга.`, 'good');
       }
       finds.events.length = 0;
@@ -2024,6 +2165,7 @@ export class Game {
       this._updateMissions(s, steps * DT);
       this._updateCombat(s, steps * DT);
       if (!this.driving) this._updateSea(s, steps * DT);
+      this._updateDay(steps * DT);
       this.economy.tick(steps * DT);
       this.residents.tick(steps * DT);
       this.crew.tick(steps * DT);
@@ -2076,6 +2218,9 @@ export class Game {
     this.seaView.update(this._line, this.sealife.sharks, sim.t);
     this.secretView.update(this.discoveries, sim.t, this.paused ? 0 : realDt, this.camera, this._waveAt);
     for (const gate of this.trialGates) gate.update(sim.t);
+    this._showNightSky(realDt);
+    const dusk = textures.uWindowGlow.value > 0.45;
+    for (const lights of this.runwayLights) lights.visible = dusk;
     // the living things move only on the islands near enough to be seen
     for (let i = 0; i < this.life.length; i++) {
       const life = this.life[i];
@@ -2122,7 +2267,7 @@ export class Game {
     }
     // the air thins out with height: the sky darkens, the haze goes, the stars come out
     globals.uAir.value = Math.exp(-Math.max(0, this.camera.position.y) / 7000);
-    this.stars.userData.update(this.camera, globals.uAir.value);
+    this.stars.userData.update(this.camera, globals.uAir.value, globals.uNight.value);
     for (let i = 0; i < this.farBodies.length; i++) this.farBodies[i].visible = this.farBodies[i].position.distanceTo(this.camera.position) > 9000;
     this.sky.position.copy(this.camera.position);
     this.ocean.userData.follow(this.camera);
