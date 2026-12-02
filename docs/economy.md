@@ -51,7 +51,7 @@ The "Business" tab («Дело») in the menu shows these ways, how much each ha
 
 **Quarry.** Price, island, kind of ore, a grid of piles, kilograms per pile. The truck digs: it stands on a pile, ore flows into the bed at a set rate until the bed is full. At the quarry depot the bed is unloaded. From the depot the ore is loaded into the hold at the market of the same island. A layer is mined out at one hundred percent: a bonus and an offer to buy the next layer, which is richer.
 
-**Pirates**, when they rob you, take the goods from the hold too.
+**Pirates** shoot the aircraft down since 2 Dec (see `packages/game-core/src/combat.js`). With the lever "pirates shoot down" off they rob instead, as before, and then they take the goods from the hold too.
 
 **Accounting.** How much each of the four ways brought in, for the "Business" tab.
 

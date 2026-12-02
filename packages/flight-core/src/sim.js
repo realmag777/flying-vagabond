@@ -267,6 +267,7 @@ export class FlightSim {
     this.gearContact.fill(0);
     this.crash = CRASH_NONE;
     this.crashPoint = -1;
+    this.powerLimit = 1; // share of the engine that is left after damage, 0..1 (set by the game)
     this._zeroOutputs();
     this._updateRotation();
   }
@@ -394,7 +395,8 @@ export class FlightSim {
     this.da = approach(this.da, daTarget, ac.daRate * dt);
     this.dr = approach(this.dr, drTarget, ac.drRate * dt);
     this.flapDeg = approach(this.flapDeg, ac.flapsDeg[this.cFlap], ac.flapRate * dt);
-    this.throttleAct = approach(this.throttleAct, this.cThrottle, ac.throttleRate * dt);
+    // a damaged engine gives only a part of what the lever asks for (0: it is dead)
+    this.throttleAct = approach(this.throttleAct, this.cThrottle * this.powerLimit, ac.throttleRate * dt);
   }
 
   // Simplified Dryden gusts (MIL-F-8785C low-altitude form), applied in body axes.
@@ -1186,6 +1188,7 @@ export class FlightSim {
   restore(data) {
     for (const key of SERIAL_FIELDS) this[key] = data[key];
     if (!(this.payload >= 0)) this.payload = 0; // states saved before cargo existed
+    if (!(this.powerLimit >= 0)) this.powerLimit = 1; // and before an engine could be shot dead
     if (!(this.gravity > 0)) {
       this.gravity = 1; // states saved before gravity could vary
       this.g = G0;
@@ -1202,6 +1205,7 @@ export class FlightSim {
 
 const SERIAL_FIELDS = [
   'payload',
+  'powerLimit',
   't',
   'steps',
   'pn',

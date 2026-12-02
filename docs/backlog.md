@@ -80,7 +80,7 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The sound of the helicopter, the rocket, the boat, water underwater.** Found, not done.
 - **Textures, shadows from objects, glow (bloom)** — what "Kill Gennady" wins with on the same three.js. Found, not done.
 - **Economy balance:** prices and rewards are set by eye, the path to the expensive machines was not played. Found, not done.
-- **Pirates: a shot-down player, pirates on water and on the Moon, dodging fire with a manoeuvre** (now hits depend only on distance and angle). Found, not done.
+- **Pirates on water and on the Moon.** Found, not done. (A shot-down player and dodging fire with a manoeuvre: done on 2 Dec, tag `dogfight-v1`.)
 - **Helicopter: autorotation, "vortex ring", rotor RPM drop.** Found, not done.
 - **Falcon: air compressibility, afterburner, brake parachute.** Found, not done.
 - **Rocket: fuel use, atmospheric entry.** Found, not done.
@@ -286,3 +286,14 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **One match only.** The order of the models in a shared world (Opus, Fable, Sonnet) comes from a single game of one hour. Not verified by repetition.
 - **Two players who act at the same moment of world time are served in the order their requests arrive**, so a match is not exactly repeatable the way a game alone is. Found, not done.
 - **The plain trader of a match looks only at listed prices** and sells whole loads; it is a weaker yardstick than the one of a game alone. Found, not done.
+
+## After the air combat (2 Dec, tag `dogfight-v1`)
+
+- **A forced landing with a dead engine and the repair on the ground were not played in the browser.** The rules are covered by a test (`combat.test.js`); in the browser only the crash was checked. Not verified.
+- **Nobody has dodged by hand.** The weave was flown by a script and by held keys on a timer. Whether a person finds it fair, and whether a pack of four leaves any chance to a slow unarmed aircraft, is not known. Not verified.
+- **The hits of a weaving aircraft jump from 0 to 27 of 70** between runs that differ only in speed or time step: it depends on whether a burst falls on the moment the aircraft reverses its turn. 29 hits are fatal, so a correct weave sometimes ends close to death. Found, not done.
+- **Bullets from behind cannot be seen from the usual camera behind the tail**: the pilot sees only those that miss and fly on ahead. What tells of the fire is the sound, the red flash on a hit and the armour bar. A warning "under fire" or a mirror would help. Found, not done.
+- **A helicopter with a dead engine** gets its collective pitch forced to the minimum; there is no autorotation in the flight model, so this is most likely a crash. The rocket and the boats under fire were not tried either. Not verified.
+- **A pirate is still a chase model, not an aircraft**: it turns 28 degrees a second at any speed (about 9 g at 250 m/s), attacks only from behind, and never collides with anything. Found, not done.
+- **In the "shoot down" mode nothing is robbed**: a player who lands with a dead engine keeps the cargo and the coins. A demand "drop the cargo and we leave" would give a choice. Found, not done.
+- **The player's own tracer** was not seen on any screenshot of the old scenario; it lives 0.09 s, so this may be chance. It is now drawn after the sea and the sky like the pirates' bullets. Not verified.

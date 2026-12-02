@@ -552,12 +552,20 @@ export function createDevPanel(game, root) {
         (v) => (cc.packChance = v),
       ),
       slider(
-        'Скорость пирата, м/с',
+        'Скорость пирата не меньше, м/с',
         40,
         300,
         5,
         () => cc.pirateSpeed,
         (v) => (cc.pirateSpeed = v),
+      ),
+      slider(
+        'Во сколько раз пират быстрее тебя (0 — не подстраивается)',
+        0,
+        2,
+        0.05,
+        () => cc.pirateEdge,
+        (v) => (cc.pirateEdge = v),
       ),
       slider(
         'Здоровье пирата',
@@ -567,13 +575,66 @@ export function createDevPanel(game, root) {
         () => cc.pirateHealth,
         (v) => (cc.pirateHealth = v),
       ),
+      checkbox(
+        'Пираты сбивают (выкл. — только грабят)',
+        () => cc.lethal,
+        (v) => (cc.lethal = v),
+      ),
       slider(
-        'Урон пиратов в секунду',
+        'Урон одного попадания (броня 100)',
         0,
-        40,
+        25,
+        0.5,
+        () => cc.shotDamage,
+        (v) => (cc.shotDamage = v),
+      ),
+      slider(
+        'Запаздывание прицела пирата, с (больше — легче увернуться)',
+        0,
+        2,
+        0.05,
+        () => cc.reaction,
+        (v) => (cc.reaction = v),
+      ),
+      slider(
+        'Скорость пули пирата, м/с',
+        100,
+        900,
+        10,
+        () => cc.shotSpeed,
+        (v) => (cc.shotSpeed = v),
+      ),
+      slider(
+        'Попадание засчитывается ближе, м',
         1,
-        () => cc.pirateDamage,
-        (v) => (cc.pirateDamage = v),
+        12,
+        0.5,
+        () => cc.hitRadius,
+        (v) => (cc.hitRadius = v),
+      ),
+      slider(
+        'Разброс пулемёта пирата, градусов',
+        0,
+        3,
+        0.05,
+        () => cc.shotSpread,
+        (v) => (cc.shotSpread = v),
+      ),
+      slider(
+        'Патронов у пирата',
+        5,
+        400,
+        5,
+        () => cc.pirateAmmo,
+        (v) => (cc.pirateAmmo = v),
+      ),
+      slider(
+        'Пират держится не ближе, м',
+        40,
+        350,
+        10,
+        () => cc.pirateKeep,
+        (v) => (cc.pirateKeep = v),
       ),
       slider(
         'Награда за сбитого, монет',
@@ -588,7 +649,15 @@ export function createDevPanel(game, root) {
     pirateBar.append(
       button('Вызвать пирата', () => game.combat.spawn(here(), 1)),
       button('Вызвать стаю из трёх', () => game.combat.spawn(here(), 3)),
-      button('Убрать пиратов', () => (game.combat.pirates.length = 0)),
+      button('Убрать пиратов', () => {
+        game.combat.pirates.length = 0;
+        game.combat.shots.length = 0;
+      }),
+      button('Подбить меня', () => {
+        game.combat.armour = 0;
+        game.combat.downed = true;
+      }),
+      button('Починить', () => game.combat.recover()),
       button('Выдать все пулемёты', () => {
         for (const w of game.hangar.guns) game.hangar.weapons[w.id] = true;
         game.mountWeapon(game.hangar.guns[game.hangar.guns.length - 1].id);

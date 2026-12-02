@@ -60,6 +60,7 @@ import { createVoxelView, createTrialGate } from './render/voxel.js';
 import { createWaterfall } from './render/waterfall.js';
 import { createPort } from './render/port.js';
 import { createWreckFire } from './render/wreck-fire.js';
+import { createSmokeTrail } from './render/smoke-trail.js';
 import { createIslandLife } from './render/life.js';
 import { generateHerds, generateFarms } from './world/life-gen.js';
 import { createSeaLifeView } from './render/sealife.js';
@@ -269,6 +270,10 @@ export class Game {
     this.wreckFire = createWreckFire();
     this.scene.add(this.wreckFire.group);
     this._wreck = { x: 0, y: 0, z: 0, strength: 1 };
+    // a craft hit by pirates smokes in the air
+    this.smokeTrail = createSmokeTrail();
+    this.scene.add(this.smokeTrail.group);
+    this._hitAt = -1e9; // wall clock of the last hit, ms
     this.dropEffect = createDropEffect();
     this.pirateView = createPirates(data.aircraftList.find((a) => a.id === 'swift'));
     this.scene.add(this.pirateView.group);
@@ -748,7 +753,7 @@ export class Game {
     if (sim.ac.hull) where = 'water'; // a boat starts afloat, wherever it was sent
     if (where === 'water' && !sim.ac.hasFloats && !sim.ac.hull) where = 'runway'; // only an amphibian can start afloat
     if (dropCargo) this.missions.abandon();
-    this.combat.pirates.length = 0;
+    this.combat.recover();
     sim.payload = this._payload();
     sim.reset();
     this.assists.reset();
@@ -1685,10 +1690,13 @@ export class Game {
   // What the instruments show about a fight: null when no pirate is near.
   _combatInfo() {
     const combat = this.combat;
-    if (!combat.pirates.length && combat.armour >= combat.config.armour) return null;
-    const info = this._combatBox || (this._combatBox = { pirates: 0, armour: 1, gun: '', list: null });
-    info.pirates = combat.active().length;
+    const glow = Math.max(0, 1 - (performance.now() - this._hitAt) / 450);
+    if (!combat.pirates.length && combat.armour >= combat.config.armour && !glow) return null;
+    const info = this._combatBox || (this._combatBox = { pirates: 0, armour: 1, gun: '', list: null, downed: false, hit: 0 });
+    info.pirates = combat.fighting().length;
     info.armour = combat.armour / combat.config.armour;
+    info.downed = combat.downed;
+    info.hit = glow;
     info.gun = this.hangar.weapon ? combat.weapon(this.hangar.weapon).name : '';
     info.list = combat.pirates;
     return info;
@@ -1867,17 +1875,35 @@ export class Game {
     view.heading = s.heading;
     view.pitch = s.pitch;
     view.speed = s.groundSpeed;
+    view.vn = s.velocityWorld[0];
+    view.ve = s.velocityWorld[1];
+    view.vd = s.velocityWorld[2];
     view.settled = (s.floatsInWater || 0) >= 6 || s.wheelsOnGround >= 3;
     view.crashed = s.crashed;
     view.loaded = this.sim.payload > 0;
     view.coins = ms.coins;
+    const firedBefore = combat.fired;
     const events = combat.update(view, dt);
+    if (combat.fired !== firedBefore) this.audio.gun();
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
       if (e.type === 'attack') {
         this.audio.alarm();
-        const gun = this.hangar.weapon ? 'Огонь — Q.' : 'Оружия нет: уходи на скорости или садись.';
-        this.ui.toast(e.count > 1 ? `Пираты! Стая из ${e.count}. ${gun}` : `Пират на хвосте! ${gun}`, 'warn');
+        const gun = this.hangar.weapon ? 'Огонь — Q.' : 'Оружия нет: садись или мотай их, пока не кончатся патроны.';
+        this.ui.toast(
+          `${e.count > 1 ? `Пираты! Стая из ${e.count}.` : 'Пират на хвосте!'} На скорости не уйти — виляй, меняй высоту. ${gun}`,
+          'warn',
+        );
+      } else if (e.type === 'hit') {
+        this.audio.thump(0.3);
+        this._hitAt = performance.now();
+      } else if (e.type === 'shotDown') {
+        this.audio.alarm();
+        this.audio.thump(0.9);
+        this.ui.toast('Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.', 'warn');
+      } else if (e.type === 'repaired') {
+        this.audio.chime(false);
+        this.ui.toast('Починился: двигатель снова работает.', 'good');
       } else if (e.type === 'robbed') {
         ms.coins = Math.max(0, ms.coins - e.coins);
         if (e.cargo) {
@@ -1888,9 +1914,11 @@ export class Game {
         this.audio.thump(0.8);
         this.ui.toast(`Ограбили: ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Пулемёт продаётся в ангаре — G.`, 'warn');
       } else if (e.type === 'gaveUp') {
-        this.ui.toast('Пираты отстали.', 'good');
+        this.ui.toast(e.reason === 'ammo' ? 'У пиратов кончились патроны — уходят.' : 'Пираты отстали.', 'good');
       }
     }
+    // a dead engine does not answer the lever until the craft is repaired
+    this.sim.powerLimit = combat.downed ? 0 : 1;
     // the player's gun: held key Q
     const shot = this.hangar.weapon && this.input.keys.has('KeyQ') && !s.crashed ? combat.fire(view, this.hangar.weapon) : null;
     if (shot) {
@@ -1915,21 +1943,11 @@ export class Game {
         else this.ui.toast(`Пират сбит. +${shot.bounty} монет.`, 'good');
       }
     }
-    // their fire, drawn as lines towards the player
-    const active = combat.active();
-    for (let i = 0; i < active.length; i++) {
-      const p = active[i];
-      if (!p.firing || Math.floor(this.sim.t * 9 + p.id) === Math.floor((this.sim.t - dt) * 9 + p.id)) continue;
-      const from = this._tracerFrom || (this._tracerFrom = new THREE.Vector3());
-      const to = this._tracerTo || (this._tracerTo = new THREE.Vector3());
-      const wobble = Math.sin(this.sim.t * 37 + p.id) * 6;
-      from.set(p.east, p.altitude, -p.north);
-      to.set(view.east + wobble, view.altitude + Math.cos(this.sim.t * 29 + p.id) * 4, -view.north - wobble);
-      this.pirateView.tracer(from, to, this.sim.t);
-    }
     // the pirates of a hunt mission are gone without being shot down: the hunt starts over
-    if (ms.phase === 'hunt' && !active.length && ms.huntLost()) this.ui.toast('Пираты ушли. Вернись в район, чтобы начать охоту заново.', 'info');
-    this.pirateView.update(combat.pirates, this.sim.t, dt);
+    if (ms.phase === 'hunt' && !combat.active().length && ms.huntLost())
+      this.ui.toast('Пираты ушли. Вернись в район, чтобы начать охоту заново.', 'info');
+    // their fire is drawn bullet by bullet, where each bullet really is
+    this.pirateView.update(combat.pirates, this.sim.t, dt, combat.shots);
   }
 
   // The hangar sells guns too.
@@ -2231,7 +2249,8 @@ export class Game {
     if (s.crashed && !this.crashShown) {
       this.crashShown = true;
       this.audio.thump(1);
-      this.ui.showCrash(CRASH_TEXT[s.crashReason] || s.crashReason, { note: this.crashNote || '', canLoad: !!this.latestSave() });
+      const note = this.crashNote || (this.combat.downed ? 'Тебя сбили пираты.' : '');
+      this.ui.showCrash(CRASH_TEXT[s.crashReason] || s.crashReason, { note, canLoad: !!this.latestSave() });
       this.crashNote = '';
     } else if (!s.crashed) {
       this.crashShown = false;
@@ -2293,6 +2312,9 @@ export class Game {
     }
     this.wreckFire.update(burning ? this._wreck : null, now / 1000, this.renderer.domElement.height);
     this.audio.setFire(burning ? 1 : 0, now / 1000);
+    // in the air a damaged craft trails smoke: thin when the armour is nearly gone, thick when it is shot down
+    const hurt = s.crashed ? 0 : this.combat.downed ? 1 : this.combat.armour < this.combat.config.armour * 0.4 ? 0.3 : 0;
+    this.smokeTrail.update(hurt > 0 ? this.position : null, sim.t, this.renderer.domElement.height, hurt);
     // below the surface the light changes, and the sea floor and its sights appear
     const under = this.camera.position.y < waveHeight(-this.camera.position.z, this.camera.position.x, sim.t) + 0.15;
     globals.uUnderwater.value = under ? 1 : 0;

@@ -66,15 +66,21 @@ export class Hud {
       c.font = `bold ${12 * scale}px system-ui, sans-serif`;
       c.textAlign = 'left';
       c.fillStyle = cb.pirates ? '#ff8a6a' : 'rgba(255,255,255,0.85)';
-      c.fillText(cb.pirates ? `ПИРАТЫ: ${cb.pirates}` : 'БРОНЯ', bx + 10 * scale, by + 17 * scale);
+      c.fillText(cb.downed ? 'ПОДБИТ — САДИСЬ' : cb.pirates ? `ПИРАТЫ: ${cb.pirates}` : 'БРОНЯ', bx + 10 * scale, by + 17 * scale);
       c.textAlign = 'right';
       c.font = `${12 * scale}px system-ui, sans-serif`;
       c.fillStyle = 'rgba(255,255,255,0.8)';
-      c.fillText(cb.gun ? cb.gun + ' · Q' : 'оружия нет', bx + bw - 10 * scale, by + 17 * scale);
+      if (!cb.downed) c.fillText(cb.gun ? cb.gun + ' · Q' : 'оружия нет', bx + bw - 10 * scale, by + 17 * scale);
       c.fillStyle = 'rgba(255,255,255,0.18)';
       c.fillRect(bx + 10 * scale, by + 27 * scale, bw - 20 * scale, 7 * scale);
       c.fillStyle = cb.armour > 0.5 ? '#6fd08c' : cb.armour > 0.25 ? '#e0b03c' : '#e0563c';
       c.fillRect(bx + 10 * scale, by + 27 * scale, (bw - 20 * scale) * Math.max(0, cb.armour), 7 * scale);
+      // a hit: the edge of the screen flashes red
+      if (cb.hit > 0) {
+        c.strokeStyle = `rgba(255, 60, 40, ${(0.55 * cb.hit).toFixed(3)})`;
+        c.lineWidth = 14 * scale;
+        c.strokeRect(0, 0, w, h);
+      }
     }
     // text read-outs under the tapes (with a soft shadow: they must stay readable over white clouds)
     this._shadow(c, true);

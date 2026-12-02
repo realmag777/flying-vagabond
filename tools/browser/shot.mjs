@@ -1607,6 +1607,69 @@ if (scenario === 'moon') {
     ),
   );
 }
+if (scenario === 'pirates-look') {
+  // what the fire and the smoke look like: a pirate behind with bullets in the air, then the aircraft shot down
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('cruise');
+    g.combat.config.enabled = false;
+    g.combat.config.shotDamage = 0.5; // so that the aircraft lives long enough to be looked at
+    g.input.setLevers({ throttle: 0.3 });
+    const s = g.sim.getState();
+    g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, 2, 450);
+    const rig = g.rig;
+    rig.setMode('orbit');
+    rig.orbitDistance = 34;
+    rig.orbitPitch = 0.12;
+  });
+  const result = {};
+  // from the side and far enough to see the pirates behind and the bullets on their way; then as the
+  // pilot sees it, from behind the tail: the bullets that miss fly past and ahead
+  for (const [name, yaw, distance] of [
+    ['pirate-fire', Math.PI, 300],
+    ['pirate-fire-near', Math.PI, 90],
+    ['pirate-fire-back', 0, 30],
+  ]) {
+    await page.evaluate(
+      ([y, d]) => {
+        const rig = window.__fv.game.rig;
+        rig.orbitYaw = y;
+        rig.orbitDistance = d;
+      },
+      [yaw, distance],
+    );
+    await page.waitForTimeout(1200);
+    await page.waitForFunction(() => window.__fv.game.combat.shots.length >= 5, null, { timeout: 60000 }).catch(() => {});
+    // the moment is frozen for the picture: a bullet is in the air for a second or two
+    result[name] = await page.evaluate(() => {
+      const g = window.__fv.game;
+      g.paused = true;
+      const w = g.renderer.domElement.clientWidth;
+      const h = g.renderer.domElement.clientHeight;
+      // how many of the bullets in the air are inside the picture
+      const seen = g.combat.shots.filter((b) => {
+        const v = g.camera.position.clone().set(b.east, b.altitude, -b.north).project(g.camera);
+        return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
+      }).length;
+      return { shots: g.combat.shots.length, seen, size: [w, h] };
+    });
+    await page.waitForTimeout(400);
+    await shot(name);
+    await page.evaluate(() => (window.__fv.game.paused = false));
+    await page.waitForTimeout(1500);
+  }
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.combat.armour = 0;
+    g.combat.downed = true;
+    g.rig.orbitYaw = 0.9;
+    g.rig.orbitDistance = 45;
+  });
+  await page.waitForTimeout(3500);
+  await shot('pirate-smoke');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'pirates') {
   // a pirate ahead is shot down with the keyboard; a pack from behind robs a slow aircraft
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
@@ -1663,23 +1726,95 @@ if (scenario === 'pirates') {
     clearInterval(g._hold);
     return { kills: g.combat.kills, coins: g.missions.coins, left: g.combat.active().length };
   });
-  // a pack of three behind a slow aircraft
-  result.robbery = await page.evaluate(async () => {
+  // one pirate behind an aircraft that weaves (the keyboard, left and right in turn): most bullets miss
+  const behind = (count, distance) =>
+    page.evaluate(
+      ([n, d]) => {
+        const g = window.__fv.game;
+        g.reset('cruise');
+        g.combat.config.enabled = false;
+        g.input.setLevers({ throttle: 0.7 }); // about 470 km/h on this aircraft: the pirates have to keep up
+        const s = g.sim.getState();
+        g.combat.hits = 0;
+        g.combat.fired = 0;
+        g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, n, d);
+      },
+      [count, distance],
+    );
+  const tally = () =>
+    page.evaluate(() => {
+      const g = window.__fv.game;
+      const s = g.sim.getState();
+      return {
+        kmh: Math.round(s.groundSpeed * 3.6),
+        fired: g.combat.fired,
+        hits: g.combat.hits,
+        armour: Math.round(g.combat.armour),
+        downed: g.combat.downed,
+        crashed: s.crashed,
+        left: g.combat.fighting().length,
+      };
+    });
+  await behind(1, 500);
+  for (let i = 0; i < 22; i++) {
+    const key = i % 2 ? 'ArrowLeft' : 'ArrowRight';
+    await page.keyboard.down(key);
+    await page.waitForTimeout(i ? 2600 : 1300);
+    await page.keyboard.up(key);
+    if (i === 6) await shot('pirate-dodge');
+  }
+  result.weaving = await tally();
+  // the same pirate behind an aircraft that flies straight
+  await behind(1, 500);
+  await page.waitForTimeout(70000);
+  result.straight = await tally();
+  // a pack of three behind an aircraft that flies straight: shot down, the engine is dead
+  await behind(3, 500);
+  result.shotDown = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 60000 && !g.combat.downed && !g.sim.getState().crashed) await new Promise((r) => setTimeout(r, 100));
+    const seconds = Math.round((performance.now() - t0) / 100) / 10;
+    const rig = g.rig;
+    rig.setMode('orbit');
+    rig.orbitDistance = 45;
+    rig.orbitPitch = 0.2;
+    rig.orbitYaw = 0.9;
+    await new Promise((r) => setTimeout(r, 4000));
+    const s = g.sim.getState();
+    return {
+      seconds,
+      downed: g.combat.downed,
+      hits: g.combat.hits,
+      fired: g.combat.fired,
+      lever: g.input.levers ? g.input.levers.throttle : undefined,
+      throttle: Math.round(s.controls.throttle * 100) / 100,
+      thrust: Math.round(s.thrust),
+      fighting: g.combat.fighting().length,
+    };
+  });
+  await shot('pirate-downed');
+  // the nose is pushed down into the sea: the crash card says who did it
+  await page.keyboard.down('ArrowUp');
+  result.crash = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 240000 && !g.sim.getState().crashed) await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 600));
+    const card = document.querySelector('.fv-crash .fv-card');
+    return {
+      crashed: g.sim.getState().crashed,
+      seconds: Math.round((performance.now() - t0) / 1000),
+      card: card ? card.innerText.replace(/\s+/g, ' ').slice(0, 160) : '',
+    };
+  });
+  await page.keyboard.up('ArrowUp');
+  await shot('pirate-crash');
+  await behind(1, 2000);
+  result.afterRestart = await page.evaluate(() => {
     const g = window.__fv.game;
     g.combat.pirates.length = 0;
-    g.input.setLevers({ throttle: 0.25 });
-    const s = g.sim.getState();
-    g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, 3, 700);
-    const coins = g.missions.coins;
-    const t0 = performance.now();
-    while (performance.now() - t0 < 60000 && g.combat.robbed === 0 && !g.sim.getState().crashed) await new Promise((r) => setTimeout(r, 200));
-    return {
-      robbed: g.combat.robbed,
-      lost: coins - g.missions.coins,
-      armour: Math.round(g.combat.armour),
-      seconds: Math.round((performance.now() - t0) / 1000),
-      crashed: g.sim.getState().crashed,
-    };
+    return { downed: g.combat.downed, armour: g.combat.armour, powerLimit: g.sim.powerLimit };
   });
   await page.evaluate(() => {
     const g = window.__fv.game;
