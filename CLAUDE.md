@@ -82,7 +82,7 @@ Done: the flight core, ten craft, the archipelago with mountains and waterfalls,
 
 Next, in this order (`docs/roadmap.md`, chain "Жизнь мира"):
 
-1. **Hired drivers in the quarries** — the second half of step B. The automatic driver exists (`game-core/src/truck.js`: `mineStep`, `driveTo`), but the economy has one truck for everybody (`economy.truck`); it has to belong to an account first.
+1. **Hired drivers in the quarries** — the second half of step B. A ready brief with the order of work is at the end of `docs/roadmap.md`. The automatic driver exists (`game-core/src/truck.js`: `mineStep`, `driveTo`), but the economy has one truck for everybody (`economy.truck`); it has to belong to an account first.
 2. **Step C: a way in for outside agents through MCP.** An agent is a trader whose decisions come from outside: the same `economy.account`, `buy`, `sell` and `residents.view()`.
 3. Balance of prices and rewards, then switching the development mode off and the first minutes of a new player.
 
