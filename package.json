@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "node tools/dev-server.mjs",
     "build": "node tools/build-client.mjs",
-    "test": "node --test packages/flight-core/test/ packages/game-core/test/ packages/client/test/ tools/testpilot/test/",
+    "test": "node tools/run-tests.mjs",
     "test:browser": "node tools/browser/flight-test.mjs",
     "validate": "node tools/testpilot/validation.mjs",
     "pattern": "node tools/testpilot/pattern.mjs",
