@@ -54,9 +54,27 @@ window.__fv = { game, timings: {} };
 // `?noglow` in the address switches the glow of bright things off (for measuring what it costs)
 if (new URLSearchParams(location.search).has('noglow')) game.glow.enabled = false;
 
+// The hints of the first flight: for somebody who has not been through them yet. The automatic
+// tools (`?autostart`) fly without them.
+const COACH_KEY = 'fv.coach';
+const coachSeen = () => {
+  try {
+    return localStorage.getItem(COACH_KEY) === 'done';
+  } catch {
+    return true;
+  }
+};
+game.on('coach', () => {
+  try {
+    localStorage.setItem(COACH_KEY, 'done');
+  } catch {
+    // a browser without storage simply shows the hints again next time
+  }
+});
 ui.onStart = () => {
   ui.hideStart();
   game.start();
+  if (!new URLSearchParams(location.search).has('autostart') && !coachSeen()) game.startCoach();
   window.__fv.timings.startClickMs = performance.now() - t0;
 };
 ui.onRestart = () => game.reset('runway', undefined, { dropCargo: true });

@@ -22,6 +22,7 @@ import {
   residentPlaces,
   Crew,
   Discoveries,
+  Coach,
   Trials,
   VoxelTrial,
   voxelBot,
@@ -110,7 +111,7 @@ export class Game {
     this.accumulator = 0;
     this.lastFrame = 0;
     this.frameId = 0;
-    this.listeners = { frame: [], step: [], reset: [], aircraft: [], save: [] };
+    this.listeners = { frame: [], step: [], reset: [], aircraft: [], save: [], coach: [] };
     this.realism = Number(localStorage.getItem('fv.realism') ?? 35);
     // the aircraft file currently flown, with the bought upgrades (the dev panel edits a copy of it);
     // which one it is, is decided by the hangar once the world is built
@@ -195,6 +196,9 @@ export class Game {
     // every quarry of the player has a truck; a hired driver or the player works with it
     this.crew = new Crew(this.economy, data.world.islands);
     this.truck = null; // the truck the player drives now (it belongs to the crew)
+    // the hints of the first flight (main.js decides whether this player still needs them)
+    this.coach = new Coach();
+    this._coachView = {};
     // the worlds made of cubes: games inside the game, entered through the gates beside some airfields
     this.trials = new Trials(data.trials || { trials: [] }, this.missions);
     this.voxelConfig = { ...DEFAULT_VOXEL_CONFIG }; // the levers of the walker, shared by every level
@@ -1331,6 +1335,31 @@ export class Game {
     });
   }
 
+  // The first flight: starts the chain of hints (for a craft that takes off from a runway).
+  startCoach() {
+    const ac = this.sim.ac;
+    if (ac.rotor || ac.hull) return;
+    this.coach.done = false;
+    this.coach.start((ac.json.speeds?.rotate || 28) * 3.6);
+  }
+
+  _updateCoach(s, dt) {
+    if (!this.coach.active) return;
+    const v = this._coachView;
+    v.parkingBrake = this.input.parkingBrake;
+    v.throttle = s.controls.throttle;
+    v.onGround = s.onGround;
+    v.agl = s.agl;
+    v.heading = s.heading;
+    v.crashed = s.crashed;
+    const hint = this.driving ? null : this.coach.update(v, dt);
+    this.ui.showCoach?.(hint);
+    if (this.coach.done) {
+      this.ui.showCoach?.(null);
+      this._emit('coach', 'done');
+    }
+  }
+
   // Has the world given this already (a rung of the ladder of finds)? In the development mode everything is given.
   _given(id) {
     return !!this.data.dev || this.discoveries.unlocked(id);
@@ -2105,6 +2134,14 @@ export class Game {
         case 'KeyH':
           this.ui.toggleHelp();
           break;
+        case 'Delete':
+          // the newcomer does not want the hints of the first flight
+          if (this.coach.active) {
+            this.coach.skip();
+            this.ui.showCoach?.(null);
+            this._emit('coach', 'done');
+          }
+          break;
         case 'F2':
           this.ui.toggleDevPanel?.();
           break;
@@ -2171,6 +2208,7 @@ export class Game {
       this.crew.tick(steps * DT);
       if (this.crew.events.length) this._crewNews();
       this._updateDiscoveries(s, steps * DT);
+      this._updateCoach(s, steps * DT);
       // parked beside the gate of a cube world: say so once
       this._gateTime -= steps * DT;
       if (this._gateTime <= 0) {

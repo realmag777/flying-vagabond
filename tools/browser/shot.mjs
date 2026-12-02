@@ -661,6 +661,71 @@ if (scenario === 'voxel') {
   await shot('voxel-back');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'coach') {
+  // the hints of the first flight, followed by the keys the way a newcomer would
+  const result = { steps: [] };
+  const step = () => page.evaluate(() => (window.__fv.game.coach.active ? window.__fv.game.coach.step + 1 : 0));
+  const note = async (what) => result.steps.push({ what, step: await step() });
+  try {
+    await page.evaluate(() => window.__fv.game.startCoach());
+    await page.waitForTimeout(500);
+    await note('start');
+    await shot('coach-1-brake');
+    await page.keyboard.press('KeyB');
+    await page.waitForTimeout(400);
+    await note('brake off');
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(2500);
+    await page.keyboard.up('KeyW');
+    await note('full throttle');
+    await shot('coach-3-run');
+    // pull at the lift-off speed, let go once in the air
+    await page.waitForFunction(() => window.__fv.game.sim.getState().ias > (window.__fv.game.sim.ac.json.speeds.rotate || 28), null, {
+      timeout: 60000,
+    });
+    await page.keyboard.down('ArrowDown');
+    await page.waitForFunction(() => window.__fv.game.sim.getState().agl > 8, null, { timeout: 60000 });
+    await page.keyboard.up('ArrowDown');
+    await page.waitForTimeout(600);
+    await note('airborne');
+    await shot('coach-4-climb');
+    await page.waitForFunction(() => window.__fv.game.coach.step >= 4, null, { timeout: 120000 });
+    await note('climbed');
+    // the arrow is simply held, the way a newcomer does it: the bank limiter makes a steady turn of it
+    const before = await page.evaluate(() => window.__fv.game.sim.getState().position.altitude);
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(() => window.__fv.game.coach.step >= 5 || window.__fv.game.sim.getState().crashed, null, { timeout: 90000 });
+    await page.keyboard.up('ArrowRight');
+    await page.waitForTimeout(1500);
+    result.turn = await page.evaluate((from) => {
+      const s = window.__fv.game.sim.getState();
+      return { lost: Math.round(from - s.position.altitude), bankDeg: Math.round((s.roll * 180) / Math.PI), crashed: s.crashed };
+    }, before);
+    await note('turned');
+    await shot('coach-6-throttle');
+    await page.keyboard.down('KeyS');
+    await page.waitForFunction(() => window.__fv.game.sim.getState().controls.throttle < 0.55, null, { timeout: 20000 });
+    await page.keyboard.up('KeyS');
+    await page.waitForFunction(() => window.__fv.game.coach.step >= 6 || window.__fv.game.sim.getState().crashed, null, { timeout: 20000 });
+    await note('half throttle');
+    await shot('coach-7-last');
+  } catch (error) {
+    result.error = error.message.slice(0, 80);
+    result.state = await page.evaluate(() => {
+      const s = window.__fv.game.sim.getState();
+      return { ias: s.ias, agl: s.agl, throttle: s.controls.throttle, crashed: s.crashed, heading: s.heading, step: window.__fv.game.coach.step };
+    });
+  }
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(300);
+  result.end = await page.evaluate(() => ({
+    active: window.__fv.game.coach.active,
+    done: window.__fv.game.coach.done,
+    remembered: localStorage.getItem('fv.coach'),
+    crashed: window.__fv.game.sim.getState().crashed,
+  }));
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'night') {
   // the night and the day going round: the runway with its lights, a town, a lighthouse, the
   // approach, then evening turning into night step by step

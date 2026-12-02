@@ -15,6 +15,7 @@ export const ASSIST_KEYS = [
   'pitchDamper',
   'rollDamper',
   'wingLeveler',
+  'bankLimiter',
   'alphaLimiter',
   'autoTrim',
   'landingAssist',
@@ -27,6 +28,7 @@ export const NO_ASSISTS = {
   pitchDamper: 0,
   rollDamper: 0,
   wingLeveler: 0,
+  bankLimiter: 0,
   alphaLimiter: 0,
   autoTrim: 0,
   landingAssist: 0,
@@ -64,6 +66,10 @@ export function settingsForRealism(presets, realism) {
 // Pitch hold: the steepest nose-down attitude kept after the stick is released. A dive is flown with
 // the stick held forward; letting go eases the nose back up to this.
 const HOLD_NOSE_DOWN = 0.2;
+// Bank limiter: the steepest bank a held stick gives at full strength, rad (50 degrees), how much
+// steeper it gets as the assist is weakened, and how much extra up-elevator a full bank earns.
+const BANK_LIMIT = 0.87;
+const BANK_LIMIT_SLACK = 0.6;
 // Landing assist: the sink rate allowed at the surface and how much more per metre of height, m/s.
 // The allowed sink grows with height, so the pull-out starts early from a dive and late from a glide.
 const SINK_AT_SURFACE = 0.7;
@@ -239,6 +245,18 @@ export class Assists {
       if (a.wingLeveler > 0) {
         const hands = clamp(1 - Math.abs(input.roll) / 0.12, 0, 1);
         roll -= a.wingLeveler * hands * 1.6 * bank * gain;
+      }
+      // Bank limiter: a stick held to one side gives a steady turn instead of a roll onto the back.
+      // Close to the limit the stick loses its power to roll further; beyond it the wings are brought back.
+      if (a.bankLimiter > 0) {
+        const limit = BANK_LIMIT + (1 - a.bankLimiter) * BANK_LIMIT_SLACK;
+        const steep = Math.abs(bank);
+        const near = clamp((steep - (limit - 0.3)) / 0.3, 0, 1);
+        if (roll * bank > 0) roll *= 1 - near * a.bankLimiter;
+        if (steep > limit) roll -= Math.sign(bank) * (steep - limit) * 3 * gain * a.bankLimiter;
+        // in a banked turn part of the lift pulls sideways: the held attitude alone lets the nose sink
+        // through the horizon. The assist adds the pull a pilot would add, growing with the bank.
+        if (this.holding) pitch += a.bankLimiter * 0.9 * (1 / Math.max(0.5, Math.cos(steep)) - 1) * gain;
       }
       // Angle-of-attack limiter: a ceiling on the whole elevator command (stick plus trim). The ceiling
       // comes down while the angle of attack is above the limit and relaxes again below it, so even a

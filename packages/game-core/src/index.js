@@ -8,5 +8,6 @@ export * from './truck.js';
 export * from './crew.js';
 export * from './discoveries.js';
 export * from './voxel.js';
+export * from './coach.js';
 export * from './sealife.js';
 export * from './residents.js';

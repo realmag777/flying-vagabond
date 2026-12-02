@@ -121,10 +121,17 @@ export function createOverlays(root) {
   const mmss = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}.${Math.floor((seconds * 10) % 10)}`;
   const MEDALS = { gold: 'Золотая медаль', silver: 'Серебряная медаль', bronze: 'Бронзовая медаль', '': 'Без медали' };
 
+  // the first flight: one hint at a time
+  const coach = el('div', 'fv-coach fv-hidden');
+  const coachHead = el('div', 'fv-coach-head', '');
+  const coachText = el('div', 'fv-coach-text', '');
+  coach.append(coachHead, coachText, el('div', 'fv-coach-skip', 'Delete — без подсказок'));
+  let coachShown = '';
+
   // short messages at the top of the screen
   const toasts = el('div', 'fv-toasts');
 
-  root.append(start, help, crash, mining, fishing, sense, find, trial, toasts);
+  root.append(start, help, crash, mining, fishing, sense, find, trial, coach, toasts);
 
   const api = {
     onStart: null,
@@ -247,6 +254,16 @@ export function createOverlays(root) {
     hideTrial() {
       trialShown = '';
       trial.classList.add('fv-hidden');
+    },
+    // info: { text, step, of } or null
+    showCoach(info) {
+      const key = info ? info.step + info.text : '';
+      if (key === coachShown) return;
+      coachShown = key;
+      coach.classList.toggle('fv-hidden', !info);
+      if (!info) return;
+      coachHead.textContent = `Первый полёт · шаг ${info.step} из ${info.of}`;
+      coachText.textContent = info.text;
     },
     hideMining() {
       miningShown = '';

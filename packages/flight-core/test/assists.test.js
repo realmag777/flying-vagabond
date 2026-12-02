@@ -111,6 +111,35 @@ test('wing leveller returns the aircraft to level flight hands-off', () => {
   assert.ok(Math.abs(end.roll) < 5 * DEG, `bank after 8 s: ${(end.roll / DEG).toFixed(1)} deg`);
 });
 
+test('bank limiter: a stick held to one side gives a steady turn on the easy presets, on every wheeled aircraft', () => {
+  const held = (craft, realism, limiter) => {
+    const aircraft = readJson(`data/aircraft/${craft}.json`);
+    const s = settingsForRealism(data.presets, realism);
+    const sim = createSim({ aircraft, config: { ...s.sim, turbulence: 0 } });
+    const assists = new Assists(sim, data.airfield.runway);
+    assists.setSettings(limiter ? s.assists : { ...s.assists, bankLimiter: 0 });
+    trimSim(sim, { altitude: 600, cas: (aircraft.speeds?.cruise || 50) * 0.8 });
+    let bank = 0;
+    const end = fly(sim, assists, 25, (state) => {
+      bank = Math.max(bank, Math.abs(state.roll));
+      return { roll: 1 };
+    });
+    return { bank: bank / DEG, altitude: end.position.altitude, crashed: end.crashed };
+  };
+  for (const craft of ['vagabond', 'trainer', 'mule', 'swift'])
+    for (const realism of [0, 35]) {
+      const turn = held(craft, realism, true);
+      assert.ok(!turn.crashed, `${craft} at realism ${realism}: no crash`);
+      assert.ok(turn.bank < 60, `${craft} at realism ${realism}: steepest bank ${turn.bank.toFixed(0)} deg`);
+      assert.ok(turn.altitude > 450, `${craft} at realism ${realism}: ${turn.altitude.toFixed(0)} m left of 600 after 25 s`);
+    }
+  // without it the same stick ends on the back and in the ground (so the assist is doing the work)
+  const raw = held('trainer', 0, false);
+  assert.ok(raw.crashed && raw.bank > 120, `without the limiter: bank ${raw.bank.toFixed(0)} deg, crashed ${raw.crashed}`);
+  // the realistic presets leave the pilot alone
+  for (const preset of data.presets) assert.equal(preset.assists.bankLimiter > 0, preset.realism <= 35, preset.id);
+});
+
 test('auto-coordination keeps the slip small in an aileron-only turn', () => {
   const maxSlip = (realism) => {
     const { sim, assists } = setup(realism, { propEffects: 1 });

@@ -1253,3 +1253,42 @@ body {
 .gm-ladder-done {
   color: #ffe9a0;
 }
+
+/* ---------- the first flight: one hint at a time ---------- */
+.fv-coach {
+  position: fixed;
+  left: 50%;
+  top: 104px;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(620px, 88vw);
+  padding: 10px 20px 12px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(23, 40, 58, 0.94) 0%, rgba(12, 22, 34, 0.94) 100%);
+  border: 2px solid #2f4d6a;
+  border-top: 6px solid #ffd23c;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.fv-coach-head {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #ffd23c;
+}
+.fv-coach-text {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+}
+.fv-coach-skip {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #8ea5bb;
+}
+.fv-coach:not(.fv-hidden) ~ .fv-toasts {
+  top: 236px;
+}

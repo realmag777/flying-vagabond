@@ -15,6 +15,7 @@ const ASSIST_LABELS = {
   pitchDamper: 'Демпфер тангажа',
   rollDamper: 'Демпфер крена',
   wingLeveler: 'Возврат крыльев в горизонт',
+  bankLimiter: 'Ограничитель крена (держишь стрелку — ровный разворот)',
   alphaLimiter: 'Ограничитель угла атаки (защита от сваливания и удара хвостом)',
   autoTrim: 'Удержание наклона носа',
   landingAssist: 'Помощь при посадке (выравнивание у земли и воды)',
@@ -772,6 +773,7 @@ export function createDevPanel(game, root) {
       ...game.trials.defs.map((t) => button('Войти: ' + t.name, () => game.enterTrial(t.id, true))),
       button('Выйти из мира', () => game.leaveTrial()),
       button('Забыть рекорды миров', () => game.trials.reset()),
+      button('Показать «Первый полёт» заново', () => game.startCoach()),
     );
     const sc = game.sealife.config;
     const seaLever = (label, min, max, step, key) =>

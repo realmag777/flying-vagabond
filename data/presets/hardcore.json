@@ -6,6 +6,7 @@
     "autoCoordination": 0,
     "pitchDamper": 0,
     "rollDamper": 0,
+    "bankLimiter": 0,
     "wingLeveler": 0,
     "alphaLimiter": 0,
     "verticalHold": 0,
