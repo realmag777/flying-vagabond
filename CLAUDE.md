@@ -15,7 +15,7 @@ Node.js 22 or newer.
 ```
 npm install
 npm run dev            # http://127.0.0.1:8157 - rebuilds when a source file changes
-npm test               # 172 tests, about 20 s on a healthy machine
+npm test               # 203 tests, about 25 s on a healthy machine
 npm run lint
 npm run format:check
 npm run test:browser   # a real flight in headless Chromium; needs the dev server running
@@ -31,15 +31,16 @@ Seeing the picture without opening a window:
 node tools/browser/shot.mjs --scenario=<name>     # PNG files in tools/browser/out (not in git)
 ```
 
-Scenarios: `views panel world missions menu trade quarry sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates dive`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README.
+Scenarios: `views panel world missions menu trade quarry crew sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates dive secrets voxel night coach`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/sheet.mjs <prefix> 3` puts many screenshots on one sheet. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README. `node tools/browser/compare.mjs <old address> <new address>` measures two running builds in turn: the speed of this machine changes from minute to minute, so a change of speed is only believable when both builds were measured side by side.
 
-Other tools: `node tools/economy/traders-sim.mjs [hours] [lever=value ...]` runs the economy with the traders without the screen; `tools/world/*.mjs` find places on the generated islands; `tools/testpilot/` is the autopilot that flies in the tests; `tools/audio/eleven.mjs` orders music from ElevenLabs and needs your own key in `ELEVENLABS_API_KEY` (never commit a key).
+Other tools: `node tools/economy/traders-sim.mjs [hours] [lever=value ...]` runs the economy with the traders without the screen; `tools/world/*.mjs` find places on the generated islands (`secret-spots.mjs`: summits, capes, open sea); `tools/testpilot/` is the autopilot that flies in the tests; `tools/audio/eleven.mjs` orders music from ElevenLabs and needs your own key in `ELEVENLABS_API_KEY` (never commit a key).
 
 ## Where things are
 
 ```
 packages/flight-core/src   FlightSim, wing / rotor / hull models, atmosphere, gear. DT = 1/240 s
-packages/game-core/src     missions, savegame, shop, combat, economy, residents (traders), truck, sealife
+packages/game-core/src     missions, savegame, shop, combat, economy, residents (traders), truck, crew (hired drivers),
+                           sealife, discoveries (hidden things), voxel (cube worlds), coach (first-flight hints)
 packages/client/src
   game.js                  the game loop; wires rules, world and views together (large)
   main.js                  entry point: loads the data, starts the terrain worker, builds the menu
@@ -47,7 +48,7 @@ packages/client/src
   render/                  three.js views: terrain, ocean, sky, aircraft, towns, traders, post effects
   ui/                      HUD overlays, the game menu, the developer panel (F2)
   audio/, input/           sound synthesis and the soundtrack; keyboard, mouse, gamepad
-data/                      aircraft/*.json, worlds/archipelago.json, missions, shop, economy, residents ...
+data/                      aircraft/*.json, worlds/archipelago.json, missions, shop, economy, residents, secrets, trials ...
 docs/                      research, decisions, reports, journal, backlog (Russian)
 ```
 
@@ -76,15 +77,15 @@ The shared shader pieces (`COMMON_GLSL`, `commonUniforms`, light, textures) and 
 - A test on the real generated world is worth more than a formula. `packages/client/test/world.test.js` generates the whole archipelago once and checks runways, towns, quarries, boat and plane routes against it. It has caught real errors more than once.
 - Prettier with a line width of 150. `docs/` is not formatted by Prettier.
 
-## Where the work stopped (2 December 2026, tag `traders-v1`)
+## Where the work stopped (2 December 2026, tag `coach-v1`)
 
-Done: the flight core, ten craft, the archipelago with mountains and waterfalls, missions, hangar, combat, economy with quarries, boats and ports, fishing and sharks, the look (forest, shore water, evening light, house textures), accounts in the economy and the resident traders.
+Done: the flight core, ten craft, the archipelago with mountains and waterfalls, missions, hangar, combat, economy with quarries, boats and ports, fishing and sharks, the look (forest, shore water, evening light, house textures), accounts in the economy, the resident traders, hired drivers in the quarries, 23 hidden things with a journal, three cube worlds (a game inside the game), night and the day going round, the hints of the first flight, a bank limiter on the easy presets.
 
-Next, in this order (`docs/roadmap.md`, chain "Жизнь мира"):
+Next, in this order (`docs/roadmap.md`):
 
-1. **Hired drivers in the quarries** — the second half of step B. A ready brief with the order of work is at the end of `docs/roadmap.md`. The automatic driver exists (`game-core/src/truck.js`: `mineStep`, `driveTo`), but the economy has one truck for everybody (`economy.truck`); it has to belong to an account first.
-2. **Step C: a way in for outside agents through MCP.** An agent is a trader whose decisions come from outside: the same `economy.account`, `buy`, `sell` and `residents.view()`.
-3. Balance of prices and rewards, then switching the development mode off and the first minutes of a new player.
+1. **Step C: a way in for outside agents through MCP.** An agent is a trader whose decisions come from outside: the same `economy.account`, `buy`, `sell` and `residents.view()`.
+2. Balance of prices and rewards (never played through by a person), then switching the development mode off.
+3. More of what `docs/research-ideas.md` lists: things that only show at night, a second kind of mini-game, more cube worlds.
 
 Known weak spots are listed honestly in `docs/backlog.md`. The ones that matter most: the balance has never been played through by a person; nothing was measured on phones; `game.js` has grown to about 2000 lines.
 
@@ -96,4 +97,8 @@ Known weak spots are listed honestly in `docs/backlog.md`. The ones that matter 
 - `window.__fv.game` is the live game in the browser: tests and screenshot scenarios drive it from there.
 - The default time of day is evening (`LIGHTS` in `render/common.js`); the light is baked into the terrain for that sun when an island is generated.
 - Platforms: the project was developed on Windows 10 with Node 26. A fresh clone was also checked on Linux with Node 22 in a container: `npm ci`, `npm test` (172 pass), lint, format check and build. The browser tools and the game in a browser were tried on Windows only; macOS was not tried at all.
+- A new event of the game (`game.on('name', ...)`) has to be declared in `this.listeners` in the constructor of `Game`, otherwise `on` fails at start-up.
+- Inside a cube world the frame loop is a different one (`Game._trialFrame`): the big world stands still and its own key handling does not run.
+- The baked light of the islands is worked out in `world/light-worker.js` when the time of day changes; `uNight` (0..1) is the shared uniform that darkens the sky, the sea and the clouds.
+- Do not paste code with backticks or `${...}` into a shell command (a here-document or `node -e`): the shell eats them. Write a file and run it.
 - `npm test` goes through `tools/run-tests.mjs`, which lists the test files itself: `node --test <folder>` does not work on Node 22.

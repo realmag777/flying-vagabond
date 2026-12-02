@@ -2,7 +2,7 @@
 // of docs/screenshots that the README shows.
 //   node tools/browser/docs-shots.mjs
 // The list below says which screenshot becomes which picture. Take the screenshots first:
-//   node tools/browser/shot.mjs --scenario=mountains   (and life, water, houses, traders, quarry, dive)
+//   node tools/browser/shot.mjs --scenario=mountains   (and life, water, houses, traders, quarry, dive, night, secrets, voxel --level=sky-ladder)
 import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +18,10 @@ const PICTURES = {
   'dive-reef': 'dive',
   'traders-map': 'map',
   'traders-market': 'market',
+  'night-fireworks': 'night',
+  'voxel-sky-ladder-above': 'cube-world',
+  'secret-lighthouse-home': 'lighthouse',
+  'secret-ghost-ship': 'ghost-ship',
 };
 const from = 'tools/browser/out';
 const to = 'docs/screenshots';
