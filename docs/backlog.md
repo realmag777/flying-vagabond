@@ -346,3 +346,21 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The bridge trusts whoever reaches 127.0.0.1:8160**: any program on this computer can make moves as a guest. It cannot touch the player's coins, only its own account. Found, not done.
 - **In the headless browser the world's time runs slower than real time** (16 steps of the rules a picture at most), so the test flight of 3.4 minutes took several real minutes. On a normal screen it should take 3.4; not measured.
 - **With more than six guests or two with the same name** the game refuses; the bridge keeps no list of who is in. Found, not done.
+
+## After cultures and reputation (3 Dec)
+
+- **The numbers are a first guess**: the thresholds, the gifts, the edge, the worth of every deed and the weights of the peoples have not been played by a human. Measured by the rules alone: every mission of the file done once already makes the player "one of us" on the home island (83.7 points), because most missions start there and the island of the loading gets half. Not verified.
+- **A deed that does not change the rank says nothing in flight**: the points are seen only in the menu (the bar, the line "last") and in the note of the market after a sale. Found, not done.
+- **A line on the screen is hidden behind the open menu** (the market shows the news in its own note instead), and of several lines that come right after a find only the first is seen above the card of the find. Found, not done.
+- **Ember values a fire put out, but no mission lights a fire there**: fires burn only on the home island and on Dunes. Lagoon has a weight for a cube world and no cube world. The weights wait for such missions. Found, not done.
+- **Shoal has no mission at all**: its name grows only by trade from the water, one hidden thing (the great pearl shell) and pirates shot down near it. Found, not done.
+- **The table "prices on every island", the best routes of the "Business" tab and the profit hints of the market show the common prices**, without the edge the player has on some islands. Found, not done.
+- **Cargo taken by pirates costs the name as much as cargo dropped by the player** (6 points on both islands). Whether that feels fair was not tried. Not verified.
+- **A repeated mission keeps adding to the name** (less each time only because its reward is halved once): 23 flights with the mail make "one of us" on Dunes. Whether that is too cheap was not tried. Not verified.
+- **Only the player has a name**: the resident traders and the guest agents have none, and an outside agent (`agent-world.js`, `agent-room.js`) does not see the cultures. Found, not done.
+- **The peoples exist only as text**: no flags, clothes, music or buildings of their own; a rank changes numbers, not what the island looks like. Found, not done.
+- **"A crash on their runway" is a rectangle**: the runway plus 60 m at the ends and 25 m at the sides, within 40 m of its height. A wreck on the apron or beside the tower does not count. Found, not done.
+- **The price-edge lever goes to 20%, the economy stops it at 5.09%** (with the spread of 0.12) so that buying and selling at one place never pays; the panel does not show the stopped value. Found, not done.
+- **The menu tabs were narrowed to fit a ninth one.** At 1600 x 900 the scenario measured that the tabs, the coins and the cross fit. Narrower windows were not tried; whether the coins and the cross were cut off with eight tabs of the old width was not checked on the old build. Not verified.
+- **The scenario `trade` of `shot.mjs` stops with `?nodev`** (its default address): a newcomer has no coins, nothing is bought, and the click on a disabled button times out. It passes without `nodev`. Seen on this branch; the build before it was not run. Found, not done.
+- **Not run after this work**: the screenshot scenarios other than `reputation` and `trade`, and Linux with Node 22 (Docker was not started). The browser flight test was run and passed. Not verified.

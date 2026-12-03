@@ -97,3 +97,47 @@ The driver stops and waits with a full bed in two cases: the player cannot pay f
 **Numbers** (a headless run of the rules, test `crew.test.js`, pace 1): the first layer of Iron Quarry takes 344 s, 9 trips, 1680 coins of pay; Sulfur 490 s and 2592; Copper 381 s and 2592; Crystal Mine 318 s and 4050; Moon Diggings 361 s and 6912. At pace 0.6 the time is 1.67 times longer. The time step of the hired truck is 1/20 s instead of 1/60: the layer time differs by less than 10%, the number of trips is the same (checked by a test).
 
 **Not done:** another truck has no sound; the driver is not visible (the cab is empty); neighbour traders do not buy ore from the depot; the balance of the pay has not been played by a human.
+
+## 8. Cultures of the islands and reputation (3 Dec, branch `reputation`, first version)
+
+The idea of the project: every island is its own people, and a name made among them matters more than coins. This is the first working version of it.
+
+**Cultures** (`data/cultures.json`). Eleven peoples, one for every island with a market or an airfield, and one for Stacks (a lighthouse keeper and a hermit, no market). An entry has the name of the people, a few sentences about how they live, a greeting for each rank, weights for six kinds of deeds, and the goods they wait for most. The weights make the islands different: Dunes (a bazaar) counts trade 1.6 times, the home island counts a fire put out twice, Lagoon and Stacks count a pirate shot down twice, Aerie, Stacks and the Moon count a delivery twice, Shoal counts trade twice and a delivery by half, Stacks does not count trade at all. A test checks that no two peoples have the same weights.
+
+**The name** (`packages/game-core/src/reputation.js`, class `Reputation`). For every people the player has 0 to 100 points and a rank that follows from them: stranger («чужак») from 0, guest («гость») from 15, friend («друг») from 45, one of us («свой») from 80. The game only reports facts, each through one method; what a fact is worth to which island is decided by the rules. A place belongs to the island it is on or within 2500 m of its shore; above 15 km a place belongs to the Moon and to nothing else; the open sea is nobody's.
+
+What adds to a name (the usual worth; it is multiplied by the weight of the people and by the lever "gain"):
+
+| Deed | Method | Points |
+|---|---|---|
+| A mission completed | `missionDelivered(mission, reward)` | 3 plus 1 for every 100 coins of the reward (12 at most) to the island of the delivery; half of that to the island of the loading. A mission inside one island counts once. |
+| Goods the island needs, sold at its market | `goodsSold(market, good, coins, profit)` | By the profit of the sale, 10 at most for one "filling" of the island (below). |
+| A hidden thing found on the island or near it | `thingFound(id, north, east, altitude)` | 5, once for each thing |
+| The cube world of the island finished | `worldFinished(id, airfield)` | 10, once for each world |
+| A pirate shot down near the island | `pirateShot(north, east, altitude)` | 3 |
+| A fire put out on the island | `fireOut(point)` | 6, on top of the mission itself |
+
+What takes from it (multiplied by the lever "loss", not by the weights): the cargo of a mission lost in a crash, taken by pirates or dropped by the player — 6 from both islands of the mission (`cargoLost`); a crash on a runway — 4 from the island of the runway (`crashedAt`). Water scooped for a fire is nobody's cargo. A name does not go below zero.
+
+**Trade cannot be farmed.** A sale counts only for a good the island needs: a market level of 1.3 or more (the mark "dear here" on the market screen) or a good from the list of the people. It counts by the profit of the sale — what the goods brought above what they cost; ore of the player's own quarry and fish he caught cost nothing and count in full. Goods bought at a market and sold back there always lose coins, so they bring nothing. On top of that every island has an appetite: 600 coins of profit fill it most of the way, one whole filling gives 10 points at most, and it comes most of the way back in 20 minutes. A sale in one go or in pieces gives the same.
+
+**What a rank gives.** A guest has 0.3 of the full benefit, a friend 0.6, one of us all of it.
+
+- A price edge at the market of the island: one of us buys 5% cheaper and sells 5% dearer (a guest 1.5%, a friend 3%). The economy asks for it through a hook (`economy.priceEdge`) and only for the player: the resident traders, the agents and the common prices everybody sees (`price`, `buyPrice`, `quote`, `revenue`, `cost`) are what they were. The economy never lets the edge grow so large that buying and selling at one place would pay: with the market spread of 0.12 the limit is 5.09%, whatever the lever says.
+- A bonus to the reward of a mission that starts on the island: 20% for one of us (6% and 12% below). The mission system asks for it through a hook (`missions.bonus`); without the hook every reward is the one of the file.
+- A gift of coins the first time a rank is reached: 150, 500, 1500. A rank lost and reached again does not pay twice.
+
+**In the game.** A change of rank is a line on the screen with the greeting of the people and the gift. The menu has a tab "Islands" («Острова»): every people with the rank, a bar to the next one, what they value, what the rank gives now, and the last deed. The market tab says the rank the player has there and shows his own prices; after a sale the note says how much it added to the name. Lost cargo and a wreck on a runway are named on the screen. The names are in the saved game; a save made before this loads with every name at zero. In the development mode nothing is given: the names start at zero.
+
+**Levers** (F2 → "Economy" → "Peoples of the islands"): gain, loss, the price edge and the mission bonus of the top rank, the three thresholds, the three gifts, the three numbers of trade; buttons "+20 everywhere", "−20 everywhere", "reset". All numbers are in `DEFAULT_REPUTATION_CONFIG`; `data/cultures.json` may override them in `config`.
+
+**Numbers** (the rules alone, with the defaults):
+
+- The first delivery of the mail to Dunes (100 coins) gives 4 points on Dunes and 2 on the home island. Repeating only that mission (50 coins each time), the player is a guest on Dunes after 5 deliveries, a friend after 13, one of us after 23.
+- Every mission of the file completed once, with the fires put out: the home island 83.7 (one of us, because most missions start there), Stacks 46.2 (friend), Dunes 36.9, Frost 32.2, Moon 30, Crown 28.6, Lagoon 26.7, Skyhaven 26.6, Ember 21.9, Aerie 16 (guests), Shoal 0.
+- Every hidden thing found and every cube world finished: from 6 points (Aerie) to 32.5 (the home island). Six things of the open sea belong to nobody.
+- One load of 300 kg bought where the good is made and sold where it is needed: fruit from Dunes to Frost — 193 coins of profit, 4.1 points; spice from Dunes to Frost — 769 coins, 7.2 points; ice from Frost to Dunes — 146 coins, 6.9 points; tools from Skyhaven to Ember — 265 coins, 8.6 points; ice from Frost to Shoal — 103 coins, 6.3 points.
+- Thirty rounds of buying 300 kg of fruit on Frost and selling it back there, ten minutes apart: 0 points, 3120 coins lost.
+- One of us on Dunes is paid 312 coins instead of 260 for the mission "Tools to Ember".
+
+**Not done:** see `docs/backlog.md`, "After cultures and reputation". The numbers have not been played by a human.
