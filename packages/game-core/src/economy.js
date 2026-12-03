@@ -88,7 +88,10 @@ export class Economy {
     this.hold = {}; // good -> { kg, paid, own }: paid - coins spent on it, own - kg that came from the player's quarries
     this.ledger = { missions: 0, trade: 0, mining: 0, hunting: 0, fishing: 0 }; // coins each way of earning has brought
     this.accounts.clear();
-    this.owned = {}; // quarry id -> { layer, heaps: [kg left], total, store, truckKg }: every quarry has its own truck
+    // quarry id -> { layer, heaps: [kg left], total, store, truckKg }: every quarry has its own truck.
+    // A quarry bought by another account also carries `owner`, the id of that account; without it
+    // the quarry is the player's (so the game of one player and its saved games are what they were).
+    this.owned = {};
     this.events.length = 0;
   }
 
@@ -280,8 +283,9 @@ export class Economy {
   }
 
   // Coins that came from somewhere else (missions, pirates shot down): only the books.
-  earned(way, coins) {
-    this.ledger[way] = (this.ledger[way] || 0) + coins;
+  // who: the account whose books they are (the player if not given).
+  earned(way, coins, who = this.player) {
+    who.ledger[way] = (who.ledger[way] || 0) + coins;
   }
 
   // What the market screen shows: every good the market trades, with prices and a hint where to take it.
@@ -363,7 +367,9 @@ export class Economy {
     const ore = this._heapOre(q, layer);
     const heaps = new Array(q.rows * q.cols).fill(ore);
     const before = this.owned[q.id];
-    return { layer, heaps, total: ore * heaps.length, store: before?.store || 0, truckKg: before?.truckKg || 0, paidBonus: false };
+    const state = { layer, heaps, total: ore * heaps.length, store: before?.store || 0, truckKg: before?.truckKg || 0, paidBonus: false };
+    if (before?.owner) state.owner = before.owner; // a deeper layer stays with the same owner
+    return state;
   }
 
   // Ore in a whole heap of the open layer of a quarry (of the first layer if it is not owned), kg.
@@ -373,6 +379,13 @@ export class Economy {
 
   quarryState(id) {
     return this.owned[id] || null;
+  }
+
+  // The account a quarry belongs to: the player, another account, or null if nobody has bought it.
+  quarryOwner(id) {
+    const state = this.owned[id];
+    if (!state) return null;
+    return state.owner ? this.accounts.get(state.owner) || null : this.player;
   }
 
   // Ore in the truck of a quarry, kg.
@@ -428,25 +441,27 @@ export class Economy {
     });
   }
 
-  buyQuarry(id) {
+  // who: the account that buys (the player if not given). A quarry has one owner.
+  buyQuarry(id, who = this.player) {
     const q = this.quarryById.get(id);
     if (!q) return 'такого карьера нет';
-    if (this.owned[id]) return 'карьер уже твой';
-    if (this.wallet.coins < q.price) return `не хватает ${q.price - this.wallet.coins} монет`;
-    this.wallet.coins -= q.price;
+    if (this.owned[id]) return this.quarryOwner(id) === who ? 'карьер уже твой' : 'карьер уже куплен другим';
+    if (who.wallet.coins < q.price) return `не хватает ${q.price - who.wallet.coins} монет`;
+    who.wallet.coins -= q.price;
     this.owned[id] = this._openLayer(q, 1);
+    if (who !== this.player) this.owned[id].owner = who.id;
     return '';
   }
 
-  buyLayer(id) {
+  buyLayer(id, who = this.player) {
     const q = this.quarryById.get(id);
     const state = this.owned[id];
-    if (!q || !state) return 'карьер не куплен';
+    if (!q || !state || this.quarryOwner(id) !== who) return 'карьер не куплен';
     if (this.quarryLeft(id) > 0) return 'сначала выработай этот пласт';
     const price = this.layerPrice(id);
     if (price === null) return 'глубже копать некуда: карьер выработан полностью';
-    if (this.wallet.coins < price) return `не хватает ${price - this.wallet.coins} монет`;
-    this.wallet.coins -= price;
+    if (who.wallet.coins < price) return `не хватает ${price - who.wallet.coins} монет`;
+    who.wallet.coins -= price;
     this.owned[id] = this._openLayer(q, state.layer + 1);
     return '';
   }
@@ -469,8 +484,9 @@ export class Economy {
     if (!state.paidBonus && this.quarryLeft(id) <= 0) {
       state.paidBonus = true;
       const bonus = this.config.layerBonus * state.layer;
-      this.wallet.coins += bonus;
-      this.ledger.mining += bonus;
+      const owner = this.quarryOwner(id) || this.player;
+      owner.wallet.coins += bonus;
+      this.earned('mining', bonus, owner);
       this.events.push({ type: 'layer', quarry: id, layer: state.layer, bonus, last: state.layer >= MAX_LAYERS });
     }
     return kg;
@@ -487,16 +503,17 @@ export class Economy {
   }
 
   // Ore from the store of a quarry goes into the hold (at the market of its island). Free of charge.
-  loadFromStore(id, kg, capacity) {
+  // who: the account that loads (the player if not given); only the owner of the quarry may.
+  loadFromStore(id, kg, capacity, who = this.player) {
     const q = this.quarryById.get(id);
     const state = this.owned[id];
-    if (!q || !state) return 'карьер не куплен';
+    if (!q || !state || this.quarryOwner(id) !== who) return 'карьер не куплен';
     if (state.store < 0.5) return 'склад карьера пуст';
-    const room = capacity - this.holdMass();
+    const room = capacity - this.holdMass(who);
     if (room < 1) return 'трюм полон';
     kg = Math.min(kg, state.store, room);
     state.store -= kg;
-    this._put(q.good, kg, 0, kg);
+    this._put(q.good, kg, 0, kg, who);
     return '';
   }
 
@@ -525,6 +542,7 @@ export class Economy {
     // goods and quarries that are no longer in the game are dropped
     for (const who of [this.player, ...this.accounts.values()])
       for (const good of Object.keys(who.hold)) if (!this.goodById.has(good)) delete who.hold[good];
-    for (const id of Object.keys(this.owned)) if (!this.quarryById.has(id)) delete this.owned[id];
+    // ... and so is a quarry whose owner is an account the save does not have
+    for (const id of Object.keys(this.owned)) if (!this.quarryById.has(id) || !this.quarryOwner(id)) delete this.owned[id];
   }
 }
