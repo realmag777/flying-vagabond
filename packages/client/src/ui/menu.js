@@ -561,7 +561,7 @@ export function createMenu(root, source, actions) {
           edge > 0
             ? ` Тебе продают на ${percent(edge)} дешевле и платят на ${percent(edge)} больше — цены ниже уже твои.`
             : p.next
-              ? ` Цены для тебя обычные. Станешь здесь «${p.next.rankName}» — будут лучше (вкладка «Острова»).`
+              ? ` Цены для тебя обычные. Со ступени «${p.next.rankName}» будут лучше (вкладка «Острова»).`
               : ' Цены для тебя обычные.',
         ),
       );
@@ -874,7 +874,7 @@ export function createMenu(root, source, actions) {
       card.append(el('div', 'gm-text gm-people-gives', 'Сейчас: ' + gives.join(', ') + '.'));
       const bottom = el('div', 'gm-card-bottom');
       bottom.append(
-        el('span', 'gm-people-next', p.next ? `Станешь здесь «${p.next.rankName}» — подарят ${p.next.gift} монет.` : 'Выше имени не бывает.'),
+        el('span', 'gm-people-next', p.next ? `За ступень «${p.next.rankName}» подарят ${p.next.gift} монет.` : 'Выше имени не бывает.'),
         el(
           'span',
           'gm-people-last',

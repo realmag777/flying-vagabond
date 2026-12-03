@@ -164,7 +164,8 @@ export class Reputation {
     let best = null;
     let bestGap = Infinity;
     for (const culture of this.cultures) {
-      if (culture.altitude > c.spaceAltitude !== high) continue;
+      const inSpace = culture.altitude > c.spaceAltitude;
+      if (inSpace !== high) continue;
       const gap = Math.hypot(north - culture.north, east - culture.east) - culture.reach;
       if (gap <= c.near && gap < bestGap) {
         best = culture.island;
