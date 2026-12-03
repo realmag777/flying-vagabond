@@ -6,6 +6,9 @@
 // For every load brought to the store the driver is paid a share of what the ore is worth at its
 // normal price; the coins come from the player and go into the books as a cost of mining. The ore
 // still has to be flown out and sold by the player, so a hired driver saves the digging, not the trade.
+//
+// In a world shared by several outside agents (agent-room.js) a quarry may belong to another account
+// of the economy: then that account pays the driver (Economy.quarryOwner).
 
 import { Truck, quarryLayout, mineStep, driveTo } from './truck.js';
 
@@ -159,7 +162,7 @@ export class Crew {
     if (load >= eco.config.truckCapacity - 0.5 || (left <= 0 && load > 0)) {
       // to the store - if there is room in it and the player can pay for the load
       if (this.config.storeLimit > 0 && state.store + load > this.config.storeLimit + 0.5) goal = 'full';
-      else if (this.wage(id, load) > eco.wallet.coins) goal = 'unpaid';
+      else if (this.wage(id, load) > eco.quarryOwner(id).wallet.coins) goal = 'unpaid';
       else {
         goal = 'hauling';
         canUnload = true;
@@ -192,9 +195,11 @@ export class Crew {
 
     const out = mineStep(t, eco, id, layout, dt, control.drive, control.steer, this._mine, canUnload);
     if (out.unloaded > 0) {
+      // the owner of the quarry pays: the player, or the account that bought it
+      const owner = eco.quarryOwner(id);
       const wage = this.wage(id, out.unloaded);
-      eco.wallet.coins -= wage;
-      eco.earned('mining', -wage);
+      owner.wallet.coins -= wage;
+      eco.earned('mining', -wage, owner);
       e.brought += out.unloaded;
       e.paid += wage;
       e.loads++;

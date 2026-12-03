@@ -7,10 +7,15 @@
 // seat that is still playing is busy, and then only as far as the earliest of those moments. So a
 // slow thinker does not lose anything to a fast one: nobody moves while somebody is still deciding.
 //
-// This first version has trade only: quarries belong to one wallet in the economy and are left out.
+// Quarries have owners here: the seat that buys a quarry first owns it, and only the owner can hire
+// a driver for it or load ore from its store. The driver is paid from the coins of the owner. The
+// rules and the numbers are those of a game played alone (agent-world.js): the same prices, the same
+// wage, and the same score - coins plus a share of the cargo in the hold; ore still in a store and
+// the quarry itself count for nothing.
 
 import { Economy } from './economy.js';
 import { Residents, residentPlaces } from './residents.js';
+import { Crew } from './crew.js';
 
 export const DEFAULT_ROOM_CONFIG = {
   hours: 2, // length of the game, hours of world time
@@ -33,6 +38,7 @@ export class AgentRoom {
     this.economy = new Economy(data.economy, { coins: 0 });
     this.places = residentPlaces(data.world, data.economy).places;
     this.residents = new Residents(data.residents || { traders: [] }, this.economy, residentPlaces(data.world, data.economy));
+    this.crew = new Crew(this.economy, data.world.islands);
     this.markets = this.economy.markets.filter((m) => !m.far && (this.places[m.id]?.plane || this.places[m.id]?.boat));
     this.seats = new Map(); // name -> seat
     this.t = 0;
@@ -85,6 +91,24 @@ export class AgentRoom {
     seat.log.push({ t: Math.round(this.t), action, ...more, coinsNow: seat.account.wallet.coins });
   }
 
+  // The quarries a seaplane can reach (the one on the Moon is not among them), as the economy lists them.
+  _quarryList() {
+    return this.economy.quarryList().filter((q) => this.markets.find((m) => m.id === q.market));
+  }
+
+  // The seat a quarry belongs to, or null if nobody has bought it.
+  owner(id) {
+    const account = this.economy.quarryOwner(id);
+    if (!account) return null;
+    for (const seat of this.seats.values()) if (seat.account === account) return seat;
+    return null;
+  }
+
+  // Ids of the quarries of a seat.
+  quarriesOf(seat) {
+    return Object.keys(this.economy.owned).filter((id) => this.economy.quarryOwner(id) === seat.account);
+  }
+
   // ----- the moves of a seat: each returns { ok, ... } or { ok: false, error }; fly and wait return
   // { ok: true, pending: true } and their real answer comes from step() when the time has passed -----
 
@@ -95,6 +119,7 @@ export class AgentRoom {
     if (tool === 'overview') return this.overview(seat);
     if (tool === 'prices') return this.prices(seat, args.market);
     if (tool === 'neighbours') return this.neighbours(seat);
+    if (tool === 'quarries') return this.quarries(seat);
     if (this.over || seat.finished) return { ok: false, error: 'the game is over: only looking still answers' };
     if (seat.busyUntil !== null)
       return { ok: false, error: `you are busy (${seat.doing}) until the world reaches minute ${round(seat.busyUntil / 60, 1)}` };
@@ -102,7 +127,13 @@ export class AgentRoom {
     if (tool === 'sell') return this.sell(seat, args.good, args.kg);
     if (tool === 'fly') return this.fly(seat, args.market);
     if (tool === 'wait') return this.wait(seat, args.minutes);
+    if (tool === 'buy_quarry') return this.buyQuarry(seat, args.quarry);
+    if (tool === 'hire_driver') return this.hireDriver(seat, args.quarry);
+    if (tool === 'dismiss_driver') return this.dismissDriver(seat, args.quarry);
+    if (tool === 'load_ore') return this.loadOre(seat, args.quarry, args.kg);
     if (tool === 'finish') {
+      // a seat that has left pays nobody: its drivers are paid off, so the score it is told now stays
+      for (const id of this.quarriesOf(seat)) if (this.crew.info(id).hired) this.crew.dismiss(id);
       seat.finished = true;
       this._note(seat, 'finish', {});
       return { ok: true, finished: true, score: this.score(seat) };
@@ -122,6 +153,19 @@ export class AgentRoom {
       capacityKg: this.config.capacity,
       score: this.score(seat),
       finished: this.over || seat.finished,
+      quarries: this._quarryList()
+        .filter((q) => this.economy.quarryOwner(q.id) === seat.account)
+        .map((q) => {
+          const driver = this.crew.info(q.id);
+          return {
+            id: q.id,
+            market: q.market,
+            good: q.good,
+            storeKg: Math.round(q.store),
+            inGroundKg: Math.round(q.left),
+            driver: driver.hired ? driver.status : 'none',
+          };
+        }),
       standings: this.standings(),
     };
   }
@@ -131,11 +175,11 @@ export class AgentRoom {
   }
 
   overview(seat) {
-    const goods = this.economy.goods.filter((g) => !g.ore).map((g) => g.id);
+    const goods = this.economy.goods.map((g) => g.id);
     return {
       ok: true,
       at: seat.at,
-      note: 'sell price per kg now; buying costs 12% more than the sell price of the same market; "-" = not traded there',
+      note: 'sell price per kg now; buying costs 12% more than the sell price of the same market; "-" = not traded there; ore (iron, sulfur, copper, crystal) cannot be bought, only dug',
       markets: this.markets.map((m) => ({
         market: m.id,
         flightMinutes: round(this.flightSeconds(seat.at, m.id) / 60, 1),
@@ -152,17 +196,18 @@ export class AgentRoom {
       market: market.id,
       here: market.id === seat.at,
       flightMinutes: round(this.flightSeconds(seat.at, market.id) / 60, 1),
-      goods: this.economy
-        .quote(market.id)
-        .filter((g) => !g.ore)
-        .map((g) => ({ good: g.good, sell: round(g.sell), buy: round(g.buy) })),
+      goods: this.economy.quote(market.id).map((g) => ({ good: g.good, sell: round(g.sell), buy: g.ore ? null : round(g.buy), ore: g.ore })),
     };
   }
 
-  // The resident traders and the other players: where each is, what it carries, where to.
+  // The resident traders and the other players: where each is, what it carries, where to; and who
+  // owns which quarry.
   neighbours(seat) {
     return {
       ok: true,
+      quarries: this._quarryList()
+        .filter((q) => q.owned)
+        .map((q) => ({ id: q.id, market: q.market, good: q.good, owner: this.owner(q.id)?.name ?? null })),
       players: [...this.seats.values()]
         .filter((s) => s !== seat)
         .map((s) => ({
@@ -190,7 +235,8 @@ export class AgentRoom {
   }
 
   buy(seat, good, kg) {
-    if (!this.economy.goodById.has(good) || this.economy.goodById.get(good).ore) return { ok: false, error: `"${good}" cannot be bought` };
+    if (!this.economy.goodById.has(good)) return { ok: false, error: `no good "${good}"` };
+    if (this.economy.goodById.get(good).ore) return { ok: false, error: 'ore is not sold at markets: it is dug in a quarry' };
     if (!(kg > 0)) return { ok: false, error: 'kg must be a positive number' };
     const before = seat.account.wallet.coins;
     const problem = this.economy.buy(seat.at, good, kg, this.config.capacity, seat.account);
@@ -243,6 +289,97 @@ export class AgentRoom {
     return { ok: true, pending: true };
   }
 
+  // ----- quarries: one owner each -----
+
+  // Every quarry, for any seat: who owns it, what is in the ground and in the store, the driver.
+  quarries(seat) {
+    return {
+      ok: true,
+      note: `a quarry is bought once and has one owner: whoever buys it first; only the owner can hire a driver for it and load its ore; a hired driver digs the ore and brings it to the store of the quarry, taking ${Math.round(this.crew.config.wageShare * 100)}% of its normal price from the coins of the owner for every truckload (${this.economy.config.truckCapacity} kg); without a driver nothing is dug; ore is loaded from the store for free when the owner stands at the market of the quarry`,
+      quarries: this._quarryList().map((q) => {
+        const owner = this.owner(q.id);
+        const driver = this.crew.info(q.id);
+        return {
+          id: q.id,
+          market: q.market,
+          good: q.good,
+          price: q.price,
+          owner: owner ? owner.name : null,
+          yours: owner === seat,
+          oreInLayerKg: Math.round(q.total),
+          inGroundKg: q.owned ? Math.round(q.left) : Math.round(q.total),
+          storeKg: Math.round(q.store),
+          driver: driver.hired ? driver.status : 'none',
+          wagePerTruckload: this.crew.wage(q.id, this.economy.config.truckCapacity),
+        };
+      }),
+    };
+  }
+
+  // '' if the quarry is the seat's own, or the words of the refusal.
+  _notMine(seat, id) {
+    const q = this.economy.quarryById.get(id);
+    if (!q || !this.markets.find((m) => m.id === q.market)) return `no quarry "${id}"`;
+    const owner = this.owner(id);
+    if (owner === seat) return '';
+    return owner ? `you do not own this quarry: it belongs to ${owner.name}` : 'you do not own this quarry';
+  }
+
+  buyQuarry(seat, id) {
+    const q = this.economy.quarryById.get(id);
+    if (!q || !this.markets.find((m) => m.id === q.market)) return { ok: false, error: `no quarry "${id}"` };
+    const owner = this.owner(id);
+    if (owner === seat) return { ok: false, error: 'this quarry is already yours' };
+    if (owner || this.economy.quarryState(id)) return { ok: false, error: `this quarry already belongs to ${owner ? owner.name : 'somebody else'}` };
+    const coins = seat.account.wallet.coins;
+    if (coins < q.price) return { ok: false, error: `not enough coins: the quarry costs ${q.price}, you have ${coins}` };
+    this.economy.buyQuarry(id, seat.account);
+    this._note(seat, 'buyQuarry', { id, coins: -q.price });
+    return { ok: true, quarry: id, paid: q.price, coins: seat.account.wallet.coins };
+  }
+
+  hireDriver(seat, id) {
+    const problem = this._notMine(seat, id);
+    if (problem) return { ok: false, error: problem };
+    if (this.crew.info(id).hired) return { ok: false, error: 'a driver already works there' };
+    this.crew.hire(id);
+    this._note(seat, 'hireDriver', { id });
+    return { ok: true, quarry: id, wagePerTruckload: this.crew.wage(id, this.economy.config.truckCapacity) };
+  }
+
+  dismissDriver(seat, id) {
+    const problem = this._notMine(seat, id);
+    if (problem) return { ok: false, error: problem };
+    if (!this.crew.info(id).hired) return { ok: false, error: 'there is no driver at this quarry' };
+    this.crew.dismiss(id);
+    this._note(seat, 'dismissDriver', { id });
+    return { ok: true, quarry: id };
+  }
+
+  loadOre(seat, id, kg) {
+    const problem = this._notMine(seat, id);
+    if (problem) return { ok: false, error: problem };
+    const q = this.economy.quarryById.get(id);
+    if (q.market !== seat.at) return { ok: false, error: `the store of this quarry is at ${q.market}, you are at ${seat.at}` };
+    if (!(kg > 0)) return { ok: false, error: 'kg must be a positive number' };
+    const before = this.economy.holdMass(seat.account);
+    const refused = this.economy.loadFromStore(id, kg, this.config.capacity, seat.account);
+    if (refused)
+      return {
+        ok: false,
+        error: `nothing loaded: the store has ${Math.round(this.economy.quarryState(id).store)} kg, the hold has ${round(this.config.capacity - before, 1)} kg of room`,
+      };
+    const loaded = round(this.economy.holdMass(seat.account) - before, 1);
+    this._note(seat, 'loadOre', { id, kg: loaded });
+    return {
+      ok: true,
+      loaded,
+      good: q.good,
+      storeKg: Math.round(this.economy.quarryState(id).store),
+      freeKg: round(this.config.capacity - this.economy.holdMass(seat.account), 1),
+    };
+  }
+
   // Can the world go on: is every seat that still plays busy?
   ready() {
     if (this.over || !this.seats.size) return false;
@@ -260,8 +397,10 @@ export class AgentRoom {
       const dt = Math.min(this.config.tick, next - this.t);
       this.economy.tick(dt);
       this.residents.tick(dt);
+      this.crew.tick(dt);
       this.t += dt;
     }
+    this.crew.events.length = 0;
     this.economy.events.length = 0;
     if (this.t >= this.limit - 1e-9) this.over = true;
     const answers = [];
@@ -306,8 +445,8 @@ export class AgentRoom {
       actions: seat.actions,
       flights: seat.flights,
       minutesPlayed: round(this.t / 60, 1),
-      quarries: [],
-      ledger: { trade: Math.round(seat.account.ledger.trade || 0), mining: 0 },
+      quarries: this.quarriesOf(seat),
+      ledger: { trade: Math.round(seat.account.ledger.trade || 0), mining: Math.round(seat.account.ledger.mining || 0) },
       story: seat.log,
       finished: true,
     };

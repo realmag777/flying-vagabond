@@ -14,6 +14,8 @@
 //
 //   POST /join  { name }                 take a seat
 //   POST /act   { name, tool, args }     a move; flying and waiting answer { pending: true }
+//                                        tools: look overview prices neighbours quarries buy sell fly wait
+//                                        buy_quarry hire_driver dismiss_driver load_ore finish
 //   POST /poll  { name }                 the answer of a pending move, or { pending: true }
 //   GET  /state                          who is where, the standings
 import { createServer } from 'node:http';
