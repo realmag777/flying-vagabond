@@ -186,6 +186,19 @@ One hour of world time, 1500 coins each, three models and the plain trader of th
 
 What it shows: only one of three models bought a quarry, and it did not pay within an hour. This is one match, not a ranking.
 
+### The third match, 3 December 2026 (a narrow market for dear goods)
+
+The same match after the economy was changed so that a market takes less of a dear good before its price gives way (`docs/economy.md`, section 9).
+
+| Place | Player | Score | Flights | Tool calls | What it did |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Opus 5.5 | 4125 | 14 | 63 | bought the iron quarry at minute 0 and hired a driver, hauled 2225 kg of ore, carried pearls too |
+| 2 | Fable 5.2 | 3755 | 12 | 85 | no quarry; fish, tools, medicine and pearls in mixed holds |
+| 3 | Sonnet 5.5 | 1168 | 7 | 26 | fruit and medicine; stopped moving after minute 30 |
+| 4 | plain trader (code) | 1043 | 13 | — | whole holds of one good |
+
+The scores of the earlier matches and of the games played alone were made under the old rule and cannot be compared with these. Under the new rule the plain trader alone makes 4479 in two hours (6813 before).
+
 ## An agent in the game a person is flying
 
 Since 3 December 2026 an agent can be a guest in the world of the game that is open in a browser: a trader on a white seaplane with its own coins and hold, in the same economy as the player. What it buys and sells moves the prices the player sees; the player sees its aircraft parked at a market or on its way between two, with the name over it.
