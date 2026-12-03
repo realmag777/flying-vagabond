@@ -1,6 +1,8 @@
 // DOM overlays: loading / start screen, key help, crash screen, short messages.
 
+import { t } from '../i18n.js';
 import { KEY_HELP } from '../input/input.js';
+import { createLanguageSwitch } from './language.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -12,11 +14,11 @@ function el(tag, className, text) {
 export function createOverlays(root) {
   const start = el('div', 'fv-overlay fv-start');
   const startCard = el('div', 'fv-card');
-  startCard.append(el('h1', '', 'Flying Vagabond'), el('p', 'fv-sub', 'Шаг 1 · лётное ядро'));
-  const status = el('p', 'fv-status', 'Строю остров…');
-  const startButton = el('button', 'fv-button', 'Лететь');
+  startCard.append(createLanguageSwitch('fv-lang-box fv-lang-start'), el('h1', '', 'Flying Vagabond'), el('p', 'fv-sub', t('Шаг 1 · лётное ядро')));
+  const status = el('p', 'fv-status', t('Строю остров…'));
+  const startButton = el('button', 'fv-button', t('Лететь'));
   startButton.disabled = true;
-  const continueButton = el('button', 'fv-button fv-button-second fv-hidden', 'Продолжить');
+  const continueButton = el('button', 'fv-button fv-button-second fv-hidden', t('Продолжить'));
   const continueNote = el('span', 'fv-pick-note', '');
   const startBar = el('div', 'fv-start-bar');
   startBar.append(startButton, continueButton, continueNote);
@@ -33,17 +35,17 @@ export function createOverlays(root) {
 
   const help = el('div', 'fv-overlay fv-help fv-hidden');
   const helpCard = el('div', 'fv-card');
-  helpCard.append(el('h2', '', 'Управление'));
+  helpCard.append(el('h2', '', t('Управление')));
   for (const [key, text] of KEY_HELP) {
     const row = el('div', 'fv-key-row');
     row.append(el('span', 'fv-key', key), el('span', '', text));
     helpCard.append(row);
   }
   helpCard.append(
-    el('p', 'fv-tip', 'Геймпад: левый стик — ручка, правый стик — педали, курки — газ, A — тормоза, крестовина вверх и вниз — закрылки.'),
-    el('p', 'fv-tip', 'Посадка: закрылки 30° (F три раза), 120 км/ч на прямой, над полосой убери газ и плавно тяни ручку на себя.'),
-    el('p', 'fv-tip', 'Рейсы: остановись в светящемся круге, дождись погрузки, отвези груз в зелёный круг и остановись в нём.'),
-    el('p', 'fv-tip', 'H — закрыть'),
+    el('p', 'fv-tip', t('Геймпад: левый стик — ручка, правый стик — педали, курки — газ, A — тормоза, крестовина вверх и вниз — закрылки.')),
+    el('p', 'fv-tip', t('Посадка: закрылки 30° (F три раза), 120 км/ч на прямой, над полосой убери газ и плавно тяни ручку на себя.')),
+    el('p', 'fv-tip', t('Рейсы: остановись в светящемся круге, дождись погрузки, отвези груз в зелёный круг и остановись в нём.')),
+    el('p', 'fv-tip', t('H — закрыть')),
   );
   help.append(helpCard);
 
@@ -51,11 +53,11 @@ export function createOverlays(root) {
   const crashCard = el('div', 'fv-card');
   const crashReason = el('p', 'fv-reason', '');
   const crashNote = el('p', 'fv-tip', '');
-  const crashButton = el('button', 'fv-button', 'Заново (R)');
-  const crashLoad = el('button', 'fv-button fv-button-second', 'Загрузить сохранение (L)');
+  const crashButton = el('button', 'fv-button', t('Заново (R)'));
+  const crashLoad = el('button', 'fv-button fv-button-second', t('Загрузить сохранение (L)'));
   const crashBar = el('div', 'fv-start-bar');
   crashBar.append(crashLoad, crashButton);
-  crashCard.append(el('h2', '', 'Авария'), crashReason, crashNote, crashBar);
+  crashCard.append(el('h2', '', t('Авария')), crashReason, crashNote, crashBar);
   crash.append(crashCard);
 
   // the panel of the quarry truck: how much is dug, how full the truck is, what to do next
@@ -70,15 +72,15 @@ export function createOverlays(root) {
     row.append(el('span', 'fv-mining-label', label), track, value);
     return { row, fill, value };
   };
-  const miningDug = miningBar('Выработано');
-  const miningLoad = miningBar('Кузов');
+  const miningDug = miningBar(t('Выработано'));
+  const miningLoad = miningBar(t('Кузов'));
   const miningHint = el('div', 'fv-mining-hint', '');
   mining.append(
     miningTitle,
     miningDug.row,
     miningLoad.row,
     miningHint,
-    el('div', 'fv-mining-keys', 'W S или ↑ ↓ — ход · A D или ← → — руль · пробел — тормоз · E — вернуться в самолёт'),
+    el('div', 'fv-mining-keys', t('W S или ↑ ↓ — ход · A D или ← → — руль · пробел — тормоз · E — вернуться в самолёт')),
   );
   let miningShown = '';
 
@@ -90,7 +92,7 @@ export function createOverlays(root) {
   const sense = el('div', 'fv-sense fv-hidden', '');
   let senseShown = '';
   const find = el('div', 'fv-find fv-hidden');
-  const findHead = el('div', 'fv-find-head', 'Находка');
+  const findHead = el('div', 'fv-find-head', t('Находка'));
   const findTitle = el('div', 'fv-find-title', '');
   const findText = el('div', 'fv-find-text', '');
   const findReward = el('div', 'fv-find-reward', '');
@@ -107,25 +109,25 @@ export function createOverlays(root) {
   const trialKeys = el(
     'div',
     'fv-trial-keys',
-    'W A S D или стрелки — идти и поворачивать · пробел — прыжок · Shift — бег · мышь — оглядеться · R — заново · E — выйти',
+    t('W A S D или стрелки — идти и поворачивать · пробел — прыжок · Shift — бег · мышь — оглядеться · R — заново · E — выйти'),
   );
   const trialCross = el('div', 'fv-trial-cross', '+');
   const trialResult = el('div', 'fv-find fv-trial-result fv-hidden');
-  const resultHead = el('div', 'fv-find-head', 'Мир пройден');
+  const resultHead = el('div', 'fv-find-head', t('Мир пройден'));
   const resultTitle = el('div', 'fv-find-title', '');
   const resultText = el('div', 'fv-find-text', '');
-  const resultKeys = el('div', 'fv-find-reward', 'Enter или E — к самолёту · R — пройти ещё раз');
+  const resultKeys = el('div', 'fv-find-reward', t('Enter или E — к самолёту · R — пройти ещё раз'));
   trialResult.append(resultHead, resultTitle, resultText, resultKeys);
   trial.append(trialTop, trialCross, trialKeys, trialResult);
   let trialShown = '';
   const mmss = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}.${Math.floor((seconds * 10) % 10)}`;
-  const MEDALS = { gold: 'Золотая медаль', silver: 'Серебряная медаль', bronze: 'Бронзовая медаль', '': 'Без медали' };
+  const MEDALS = { gold: t('Золотая медаль'), silver: t('Серебряная медаль'), bronze: t('Бронзовая медаль'), '': t('Без медали') };
 
   // the first flight: one hint at a time
   const coach = el('div', 'fv-coach fv-hidden');
   const coachHead = el('div', 'fv-coach-head', '');
   const coachText = el('div', 'fv-coach-text', '');
-  coach.append(coachHead, coachText, el('div', 'fv-coach-skip', 'Delete — без подсказок'));
+  coach.append(coachHead, coachText, el('div', 'fv-coach-skip', t('Delete — без подсказок')));
   let coachShown = '';
 
   // short messages at the top of the screen
@@ -154,24 +156,34 @@ export function createOverlays(root) {
           choice.append(b);
         }
         const a = list.find((x) => x.id === id) || list[0];
-        const about = a.id === 'vagabond' ? 'лёгкий и быстрый' : a.id === 'trainer' ? 'как настоящая Cessna 172' : '';
+        const about = a.id === 'vagabond' ? t('лёгкий и быстрый') : a.id === 'trainer' ? t('как настоящая Cessna 172') : '';
         choice.append(el('span', 'fv-pick-note', about));
         if (a.hull && !a.hull.steerPitch) {
-          tip.textContent =
-            'Катер: W — ход, S — сбавить, стрелки ← → — руль. Не летает и не ныряет. Торгует у причалов: остановись у пирса и открой рынок (O).';
+          tip.textContent = t(
+            'Катер: W — ход, S — сбавить, стрелки ← → — руль. Не летает и не ныряет. Торгует у причалов: остановись у пирса и открой рынок (O).',
+          );
           return;
         }
         if (a.hull) {
-          tip.textContent = 'Лодка: W — ход, стрелки ← → — руль, ↑ — нырять (нос вниз), ↓ — всплывать. Отпустил — держит глубину. У дна сбавляй ход.';
+          tip.textContent = t(
+            'Лодка: W — ход, стрелки ← → — руль, ↑ — нырять (нос вниз), ↓ — всплывать. Отпустил — держит глубину. У дна сбавляй ход.',
+          );
           return;
         }
         if (a.rotor) {
           tip.textContent = a.rotor.vacuum
-            ? 'Ракета: W — вверх, S — вниз и торможение, X — висеть. Стрелки — наклон. Луна в 30 км над морем: облетай её сбоку и садись сверху, под ней сплошной камень.'
-            : 'Вертолёт: W — вверх, S — вниз, отпустил посередине — висит. Стрелки — наклон: куда наклонил, туда и летит; отпустил — остановится.';
+            ? t(
+                'Ракета: W — вверх, S — вниз и торможение, X — висеть. Стрелки — наклон. Луна в 30 км над морем: облетай её сбоку и садись сверху, под ней сплошной камень.',
+              )
+            : t('Вертолёт: W — вверх, S — вниз, отпустил посередине — висит. Стрелки — наклон: куда наклонил, туда и летит; отпустил — остановится.');
           return;
         }
-        tip.textContent = `Взлёт: сними стояночный тормоз (B), дай полный газ (W), на ${kmh(a.speeds.rotate)} км/ч потяни ручку на себя (↓). Набирай на ${kmh(a.speeds.climb)} км/ч, заходи на посадку на ${kmh(a.speeds.approach)} км/ч.`;
+        tip.textContent = t(
+          'Взлёт: сними стояночный тормоз (B), дай полный газ (W), на {0} км/ч потяни ручку на себя (↓). Набирай на {1} км/ч, заходи на посадку на {2} км/ч.',
+          kmh(a.speeds.rotate),
+          kmh(a.speeds.climb),
+          kmh(a.speeds.approach),
+        );
       };
       render(selectedId);
     },
@@ -179,7 +191,7 @@ export function createOverlays(root) {
       status.textContent = text;
     },
     ready() {
-      status.textContent = 'Готово.';
+      status.textContent = t('Готово.');
       startButton.disabled = false;
       startButton.focus();
     },
@@ -197,10 +209,10 @@ export function createOverlays(root) {
       mining.classList.remove('fv-hidden');
       miningTitle.textContent = info.title;
       miningDug.fill.style.width = `${Math.round(info.progress * 100)}%`;
-      miningDug.value.textContent = `${Math.round(info.progress * 100)}% · осталось ${Math.round(info.left)} кг`;
+      miningDug.value.textContent = t('{0}% · осталось {1} кг', Math.round(info.progress * 100), Math.round(info.left));
       miningLoad.fill.style.width = `${Math.round(Math.min(1, info.load / info.capacity) * 100)}%`;
       miningLoad.fill.classList.toggle('fv-mining-full', info.load >= info.capacity - 0.5);
-      miningLoad.value.textContent = `${Math.round(info.load)} / ${info.capacity} кг`;
+      miningLoad.value.textContent = t('{0} / {1} кг', Math.round(info.load), info.capacity);
       miningHint.textContent = info.hint;
     },
     // text: '' hides the line; urgent: a bite or a shark
@@ -221,10 +233,10 @@ export function createOverlays(root) {
     },
     // info: { title, text, reward, count, of }: the card stays for a while and goes by itself
     showFind(info) {
-      findHead.textContent = `Находка ${info.count} из ${info.of}`;
+      findHead.textContent = t('Находка {0} из {1}', info.count, info.of);
       findTitle.textContent = info.title;
       findText.textContent = info.text;
-      findReward.textContent = `+${info.reward} монет · все находки — в меню, вкладка «Находки»`;
+      findReward.textContent = t('+{0} монет · все находки — в меню, вкладка «Находки»', info.reward);
       find.classList.remove('fv-hidden', 'fv-find-out');
       clearTimeout(findTimer);
       findTimer = setTimeout(() => {
@@ -238,17 +250,20 @@ export function createOverlays(root) {
       if (key === trialShown) return;
       trialShown = key;
       trial.classList.remove('fv-hidden');
-      trialTitle.textContent = info.title + (info.bot ? ' · идёт бот' : '');
+      trialTitle.textContent = info.bot ? t('{0} · идёт бот', info.title) : info.title;
       trialClock.textContent = mmss(info.time);
-      trialStats.textContent = `площадка ${info.checkpoint + 1} из ${info.of} · кристаллы ${info.crystals} из 3 · падений ${info.deaths}`;
+      trialStats.textContent = t('площадка {0} из {1} · кристаллы {2} из 3 · падений {3}', info.checkpoint + 1, info.of, info.crystals, info.deaths);
       trialResult.classList.toggle('fv-hidden', !info.result);
       if (info.result) {
         const r = info.result;
         resultTitle.textContent = `${mmss(r.time)} — ${MEDALS[r.medal]}`;
-        resultText.textContent =
-          (r.first ? `Первое прохождение: +${r.reward} монет. ` : r.best ? 'Новый личный рекорд. ' : '') +
-          `Падений: ${r.deaths}. Кристаллы: ${r.crystals} из 3. ` +
-          `Золото — до ${mmss(info.times.gold)}, серебро — до ${mmss(info.times.silver)}, бронза — до ${mmss(info.times.bronze)}.`;
+        // whole sentences, one after another
+        const lines = [];
+        if (r.first) lines.push(t('Первое прохождение: +{0} монет.', r.reward));
+        else if (r.best) lines.push(t('Новый личный рекорд.'));
+        lines.push(t('Падений: {0}. Кристаллы: {1} из 3.', r.deaths, r.crystals));
+        lines.push(t('Золото — до {0}, серебро — до {1}, бронза — до {2}.', mmss(info.times.gold), mmss(info.times.silver), mmss(info.times.bronze)));
+        resultText.textContent = lines.join(' ');
       }
     },
     hideTrial() {
@@ -262,14 +277,14 @@ export function createOverlays(root) {
       coachShown = key;
       coach.classList.toggle('fv-hidden', !info);
       if (!info) return;
-      coachHead.textContent = `Первый полёт · шаг ${info.step} из ${info.of}`;
+      coachHead.textContent = t('Первый полёт · шаг {0} из {1}', info.step, info.of);
       coachText.textContent = info.text;
     },
     hideMining() {
       miningShown = '';
       mining.classList.add('fv-hidden');
     },
-    // The game menu (map, missions, hangar, weapons) is made in main.js and hooked in here.
+    // The game menu (map, missions, hangar, weapons) is made in app.js and hooked in here.
     menu: null,
     toggleJournal() {
       api.menu?.toggle('map');
