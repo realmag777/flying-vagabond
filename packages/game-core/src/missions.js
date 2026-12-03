@@ -151,6 +151,9 @@ export class MissionSystem {
     this.byId = new Map(this.missions.map((m) => [m.id, m]));
     for (const m of this.missions) for (const r of m.requires) if (!this.byId.has(r)) throw new Error(`mission "${m.id}" requires unknown "${r}"`);
     this.events = [];
+    // (mission) -> a share added to its reward: the name the player has where the mission starts
+    // (reputation.js). Without it every reward is the one of the file.
+    this.bonus = null;
     this.reset();
   }
 
@@ -219,7 +222,13 @@ export class MissionSystem {
 
   // What the mission pays now (less for a repeated one).
   reward(m) {
-    return Math.round(m.reward * this.config.rewardFactor * (this.done[m.id] ? this.config.repeatRewardFactor : 1));
+    return Math.round(m.reward * this.config.rewardFactor * (this.done[m.id] ? this.config.repeatRewardFactor : 1) * this._bonus(m));
+  }
+
+  // The multiplier the place of the mission adds to its reward (1 when nobody set `bonus`).
+  _bonus(m) {
+    const share = this.bonus ? this.bonus(m) : 0;
+    return share > 0 ? 1 + share : 1;
   }
 
   // The point the player should go to now, or null.
@@ -493,7 +502,9 @@ export class MissionSystem {
     const improved = !best || time < best.time;
     if (improved) this.records[m.id] = { time, medal };
     const repeat = !!this.done[m.id];
-    const reward = Math.round(m.reward * this.config.rewardFactor * MEDAL_FACTOR[medal] * (repeat ? this.config.repeatRewardFactor : 1));
+    const reward = Math.round(
+      m.reward * this.config.rewardFactor * MEDAL_FACTOR[medal] * (repeat ? this.config.repeatRewardFactor : 1) * this._bonus(m),
+    );
     events.push(this._complete(m, reward, { time, medal, improved }));
     return events;
   }

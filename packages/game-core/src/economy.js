@@ -49,6 +49,9 @@ export class Economy {
     this.player = { id: 'player', wallet, hold: {}, ledger: {} };
     this.accounts = new Map(); // id -> { id, wallet: { coins }, hold, ledger }: everybody but the player
     this.events = []; // { type: 'heap' | 'layer' | 'truckFull', quarry, ... } for the screen and the sound
+    // (marketId) -> the share the player buys cheaper and sells dearer at that market: his name among
+    // the people of the island (reputation.js). Asked for the player only; nobody else has an edge.
+    this.priceEdge = null;
     this.reset();
   }
 
@@ -133,6 +136,15 @@ export class Economy {
     return p === null ? null : p * (1 + this.config.spread);
   }
 
+  // The edge an account has at a market: it buys this share cheaper and sells this share dearer.
+  // Only the player can have one, and it is never so large that buying and selling at one place pays.
+  edge(marketId, who = this.player) {
+    if (who !== this.player || !this.priceEdge) return 0;
+    const edge = this.priceEdge(marketId);
+    const limit = (0.9 * this.config.spread) / (2 + this.config.spread);
+    return edge > 0 ? Math.min(edge, limit) : 0;
+  }
+
   // Coins for selling `kg` at once (not rounded).
   _revenue(market, goodId, kg) {
     const g = this.glut[`${market.id}:${goodId}`] || 0;
@@ -204,7 +216,7 @@ export class Economy {
     if (!market || this._nominal(market, goodId) === null) return 'здесь этим не торгуют';
     if (!(kg > 0)) return 'нечего покупать';
     if (this.holdMass(who) + kg > capacity + 1e-6) return `в трюм влезет ещё ${Math.max(0, Math.floor(capacity - this.holdMass(who)))} кг`;
-    const cost = Math.ceil(this._cost(market, goodId, kg));
+    const cost = Math.ceil(this._cost(market, goodId, kg) * (1 - this.edge(marketId, who)));
     if (cost > who.wallet.coins) return `не хватает ${cost - who.wallet.coins} монет`;
     who.wallet.coins -= cost;
     this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) - kg;
@@ -218,9 +230,10 @@ export class Economy {
     if (!market || this._nominal(market, goodId) === null) return 0;
     let lo = 0;
     let hi = Math.max(0, Math.floor(capacity - this.holdMass(who)));
+    const share = 1 - this.edge(marketId, who);
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (Math.ceil(this._cost(market, goodId, mid)) <= who.wallet.coins) lo = mid;
+      if (Math.ceil(this._cost(market, goodId, mid) * share) <= who.wallet.coins) lo = mid;
       else hi = mid - 1;
     }
     return lo;
@@ -232,7 +245,7 @@ export class Economy {
     const item = who.hold[goodId];
     if (!item || !(kg > 0)) return 'нечего продавать';
     kg = Math.min(kg, item.kg);
-    const revenue = Math.floor(this._revenue(market, goodId, kg));
+    const revenue = Math.floor(this._revenue(market, goodId, kg) * (1 + this.edge(marketId, who)));
     const share = kg / item.kg;
     const paid = item.paid * share;
     const own = item.own * share;

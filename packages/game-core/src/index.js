@@ -13,3 +13,4 @@ export * from './agent-world.js';
 export * from './agent-room.js';
 export * from './sealife.js';
 export * from './residents.js';
+export * from './reputation.js';
