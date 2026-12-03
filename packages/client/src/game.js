@@ -1410,6 +1410,7 @@ export class Game {
   _updateDiscoveries(s, dt) {
     const finds = this.discoveries;
     const c = this._craft;
+    this.discoveries.night = globals.uNight.value > 0.5; // some things are there only at night
     c.north = s.position.north;
     c.east = s.position.east;
     c.altitude = s.position.altitude;

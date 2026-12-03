@@ -485,10 +485,18 @@ if (scenario === 'crew') {
 if (scenario === 'secrets') {
   // every hidden thing seen from near by (the camera of the screenshot goes to it, the craft stays),
   // then one of them found for real: the card on the screen and the journal in the menu.
-  //   --only=id,id   just these
+  //   --only=id,id   just these      --night=1   at night (some things are there only then)
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   await page.waitForTimeout(800);
   const only = arg('only', '');
+  if (arg('night', '')) {
+    await page.evaluate(() => {
+      const g = window.__fv.game;
+      g.dayCycle.minutes = 0;
+      g.setTimeOfDay('night');
+    });
+    await page.waitForTimeout(6000);
+  }
   const list = await page.evaluate(() => window.__fv.game.discoveries.secrets.map((s) => ({ id: s.id, kind: s.kind })));
   await page.evaluate(() => {
     const g = window.__fv.game;
@@ -523,6 +531,10 @@ if (scenario === 'secrets') {
     ufo: { back: 40, up: 10, aim: 1 },
     flag: { back: 22, up: 6, aim: 5 },
     sign: { back: 14, up: 3, aim: 2.5 },
+    glowrings: { back: 150, up: 60, aim: 0 },
+    fallenstar: { back: 34, up: 12, aim: 3 },
+    ghost: { back: 30, up: 8, aim: 4 },
+    whiteshark: { back: 34, up: 9, aim: 0 },
   };
   for (const s of list) {
     if (only && !only.split(',').includes(s.id)) continue;

@@ -331,3 +331,9 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The game in the browser does not know about owners.** `Economy.quarryList()` says `owned` for a quarry of any account, and the menu and the trucks on the screen would show such a quarry as the player's own. Nothing in the browser game buys a quarry for another account today, so nothing is wrong yet; it matters the day an agent enters the world a person flies in. Found, not done.
 - **The tools were tried on Windows only** (Node 26), and the fresh copy on Linux with Node 22 was not checked after this change: Docker was not to be started. Not verified.
 - **`CLAUDE.md` still says 220 tests and "two agents in one world: not done"**; it was left alone because the main copy was being worked on at the same time. Found, not done.
+
+## After the things of the night (3 Dec, tag `night-finds-v1`)
+
+- **The white shark only swims**: it does not attack a craft that sits down beside it, though its text warns of that. The sharks of the fishing (`sealife.js`) are a separate thing. Found, not done.
+- **With the day cycle of 24 minutes a night lasts a few minutes**: whether that is enough to fly to a thing of the night once its beam is seen was not tried. Not verified.
+- **The ghost is found by flying over the lighthouse**, a moment after the lighthouse itself; nothing asks the player to land. Found, not done.

@@ -812,7 +812,10 @@ export function createMenu(root, source, actions) {
       const card = el('div', 'gm-card' + (f.found ? ' gm-active' : ' gm-find-hidden'));
       card.style.setProperty('--accent', f.found ? '#ffe680' : '#4a6480');
       const top = el('div', 'gm-card-top');
-      top.append(el('span', 'gm-kind', f.found ? 'найдено' : 'не найдено'), el('span', 'gm-reward', `${f.found ? '+' : ''}${f.reward} монет`));
+      top.append(
+        el('span', 'gm-kind', (f.found ? 'найдено' : 'не найдено') + (f.when === 'night' ? ' · только ночью' : '')),
+        el('span', 'gm-reward', `${f.found ? '+' : ''}${f.reward} монет`),
+      );
       card.append(top, el('div', 'gm-card-title', f.name), el('div', 'gm-text', f.text));
       grid.append(card);
     }

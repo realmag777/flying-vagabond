@@ -75,6 +75,7 @@ test('a moving thing is found where it is now, and it comes back to the same pla
 test('a finished group and the whole collection pay a bonus once', () => {
   const wallet = { coins: 0 };
   const finds = new Discoveries(def, wallet);
+  finds.night = true; // the things of the night are among them
   const events = [];
   let t = 0;
   let rewards = 0;
@@ -152,4 +153,42 @@ test('the journal hides what is not found, and a saved game keeps the finds', ()
   copy.restore({ ...saved, found: { ...saved.found, 'no-such-thing': 3 } });
   assert.deepEqual(copy.serialize(), saved);
   assert.equal(copy.update(over(copy, 'bottle-east', 2, { afloat: true }), 2), null, 'found things stay found');
+});
+
+test('things of the night are there only at night: not found, not sensed and not counted against the player by day', () => {
+  const night = def.secrets.filter((s) => s.when === 'night');
+  assert.ok(night.length >= 3, 'there are things of the night');
+  assert.ok(new Set(night.map((s) => s.set)).size === 1 && def.sets[night[0].set], 'they are one group');
+  const wallet = { coins: 0 };
+  const finds = new Discoveries(def, wallet);
+  const star = night[0];
+  const at = over(finds, star.id);
+  // by day: nothing there, and nothing is sensed from a kilometre away
+  assert.equal(finds.update(at, 10), null);
+  const near = { ...at, north: at.north + star.radius + 200 };
+  const dayDistance = finds.sense(near, 10);
+  finds.night = true;
+  assert.ok(finds.sense(near, 10) <= star.radius + 201, 'at night the instruments feel it');
+  assert.ok(dayDistance > star.radius + 201, 'by day they did not (something else, further away, at most)');
+  assert.equal(finds.update(at, 11).id, star.id);
+  assert.equal(wallet.coins, star.reward);
+  // found things stay found when the day comes, and the journal says which things are of the night
+  finds.night = false;
+  assert.equal(finds.update(at, 12), null);
+  assert.equal(finds.count, 1);
+  const entry = finds.list().find((f) => f.id === star.id);
+  assert.ok(entry.found && entry.when === 'night');
+  // the whole group pays its bonus
+  finds.night = true;
+  const events = [];
+  for (const s of night.slice(1)) {
+    // (the ghost walks beside a lighthouse: the lighthouse is found first, the ghost a moment later)
+    for (let k = 0; k < 3 && finds.found[s.id] === undefined; k++) {
+      finds.update(over(finds, s.id), 20 + k);
+      events.push(...finds.events.map((e) => e.type));
+      finds.events.length = 0;
+    }
+    assert.ok(finds.found[s.id] !== undefined, s.id + ' is found at night');
+  }
+  assert.ok(events.includes('set'));
 });

@@ -6,7 +6,8 @@
 //     radius (m, how near is "found"), above / below (m: how far over and under it the craft may be),
 //     needs: 'any' | 'afloat' | 'slow' | 'dive', reward (coins), text (what the journal says),
 //     hint (what the journal says before it is found), leads (id of the secret its text points to),
-//     orbit: { radius, period, phase } - the thing moves round its point, set: name of a group }
+//     orbit: { radius, period, phase } - the thing moves round its point, set: name of a group,
+//     when: 'night' - it is there only at night (the game says when it is night: `night`) }
 // Coordinates are world metres. For 'ground' and 'seabed' the altitude of the file is only a rough
 // one: the screen and the game give the real height of the place through `ground(north, east, hint)`.
 
@@ -38,6 +39,7 @@ export class Discoveries {
     this.ladder = (def.ladder || []).slice().sort((a, b) => a.at - b.at);
     this.events = []; // { type: 'found' | 'set' | 'all', secret, reward, ... } for the screen; the game empties it
     this._at = { north: 0, east: 0, altitude: 0 };
+    this.night = false; // set by the game: is it night now? (things with `when: 'night'` exist only then)
     this.reset();
   }
 
@@ -81,6 +83,7 @@ export class Discoveries {
     let hit = null;
     for (const s of this.secrets) {
       if (this.found[s.id] !== undefined) continue;
+      if (s.when === 'night' && !this.night) continue;
       if (s.needs === 'afloat' && !(craft.afloat && craft.speed < c.slowSpeed)) continue;
       if (s.needs === 'slow' && !(craft.speed < c.slowSpeed)) continue;
       if (s.needs === 'dive' && !craft.submerged) continue;
@@ -127,6 +130,7 @@ export class Discoveries {
     if (!(limit > 0)) return best;
     for (const s of this.secrets) {
       if (this.found[s.id] !== undefined) continue;
+      if (s.when === 'night' && !this.night) continue;
       const p = this.place(s, t, this._at);
       const d = Math.hypot(craft.north - p.north, craft.east - p.east, (craft.altitude - p.altitude) * 0.5);
       if (d < best) best = d;
@@ -142,6 +146,7 @@ export class Discoveries {
         id: s.id,
         kind: s.kind,
         set: s.set || '',
+        when: s.when || '',
         found,
         name: found ? s.name : '???',
         text: found ? s.text : s.hint || 'Где-то в мире. Смотри по сторонам.',

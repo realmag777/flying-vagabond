@@ -761,6 +761,152 @@ const MODELS = {
   },
 };
 
+// Rings of light that spread over the water from one point, one after another.
+MODELS.glowrings = function glowrings() {
+  const group = new THREE.Group();
+  const rings = [];
+  for (let i = 0; i < 5; i++) {
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), glow(0x58e8ff, 0.8));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.renderOrder = 4;
+    group.add(mesh);
+    rings.push(mesh);
+  }
+  const heart = new THREE.Mesh(new THREE.CircleGeometry(5, 24), glow(0x9cf6ff, 0.5));
+  heart.rotation.x = -Math.PI / 2;
+  heart.renderOrder = 4;
+  group.add(heart);
+  return {
+    group,
+    range: 5000,
+    update(t) {
+      for (let i = 0; i < rings.length; i++) {
+        const life = (t / 7 + i / rings.length) % 1;
+        rings[i].scale.setScalar(6 + life * 70);
+        rings[i].position.y = 0.35;
+        rings[i].material.opacity = 1 - life;
+      }
+      heart.position.y = 0.3;
+      heart.material.opacity = 0.35 + 0.2 * Math.sin(t * 1.3);
+    },
+  };
+};
+
+// A stone from the sky in a small pit: black by itself, glowing from inside, with a thin beam upwards.
+MODELS.fallenstar = function fallenstar() {
+  const group = new THREE.Group();
+  const b = new MeshBuilder();
+  const rnd = random(31);
+  // the rim of thrown-up sand
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const r = 5.2 + rnd() * 0.8;
+    blob(b, Math.cos(a) * r, 0.1, Math.sin(a) * r, 1.5 + rnd() * 0.6, 0.6 + rnd() * 0.4, 1.3, () => [0.62, 0.52, 0.36], 6, 3);
+  }
+  blob(b, 0, 0.5, 0, 1.7, 1.3, 1.5, (s, k) => (k % 2 ? [0.1, 0.1, 0.13] : [0.16, 0.15, 0.18]), 7, 4);
+  group.add(new THREE.Mesh(b.build(), lit()));
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 1), glow(0x8fd8ff, 0.75));
+  core.position.y = 0.7;
+  group.add(core);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.9, 420, 8, 1, true), glow(0x9fdcff, 0.22));
+  beam.position.y = 210;
+  beam.renderOrder = 4;
+  group.add(beam);
+  const star = sparkle(2.2, 0xcfeeff);
+  star.position.y = 5;
+  group.add(star);
+  return {
+    group,
+    range: 9000,
+    update(t) {
+      const k = 0.5 + 0.5 * Math.sin(t * 2.1);
+      core.scale.setScalar(0.9 + 0.25 * k);
+      core.material.opacity = 0.55 + 0.3 * k;
+      beam.material.opacity = 0.14 + 0.1 * k;
+      star.scale.setScalar(0.5 + k);
+      star.rotation.y = t * 1.6;
+    },
+  };
+};
+
+// A pale figure with a lantern that walks round a small circle, a little above the ground.
+MODELS.ghost = function ghost() {
+  const group = new THREE.Group();
+  const walker = new THREE.Group();
+  group.add(walker);
+  const b = new MeshBuilder();
+  const PALE = [0.86, 0.94, 1];
+  // a long coat that ends in tatters, shoulders, a head
+  b.loft([ring(1.25, 0, 9), ring(0.95, 1.2, 9, 0.2), ring(0.62, 2.6, 9), ring(0.72, 3.05, 9), ring(0.3, 3.3, 9)], () => PALE);
+  blob(b, 0, 3.75, 0, 0.46, 0.52, 0.46, () => PALE, 8, 4);
+  // the arm that holds the lantern out
+  b.box(0.85, 2.75, -0.35, 0.9, 0.2, 0.22, PALE);
+  const body = new THREE.Mesh(b.build(), glow(0xdff2ff, 0.5));
+  body.scale.setScalar(1.5);
+  walker.add(body);
+  const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), glow(0xffd880, 0.95));
+  walker.add(lamp);
+  const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1), glow(0xffc860, 0.18));
+  walker.add(halo);
+  return {
+    group,
+    range: 3500,
+    update(t) {
+      // round the lighthouse it once kept: a circle of nine metres, a slow walk
+      const a = t * 0.22;
+      walker.position.set(Math.cos(a) * 9, 0.6 + Math.sin(t * 1.7) * 0.25, Math.sin(a) * 9);
+      walker.rotation.y = -a;
+      lamp.position.set(1.9, 3.75 + Math.sin(t * 2.3) * 0.08, -0.5);
+      halo.position.copy(lamp.position);
+      halo.scale.setScalar(1 + 0.15 * Math.sin(t * 3.1));
+      body.material.opacity = 0.38 + 0.14 * Math.sin(t * 0.9);
+    },
+  };
+};
+
+// A very big white shark at the surface: the back and a tall fin above the water.
+MODELS.whiteshark = function whiteshark() {
+  const group = new THREE.Group();
+  const b = new MeshBuilder();
+  const BACK = [0.9, 0.91, 0.93];
+  const BELLY = [0.98, 0.98, 0.99];
+  const profile = [
+    [0.15, -9],
+    [1.1, -7],
+    [1.75, -3.5],
+    [1.8, 0],
+    [1.35, 4],
+    [0.6, 7.5],
+    [0.2, 9.5],
+  ];
+  b.loft(
+    profile.map(([r, z]) => ring(r, 0, 8, Math.PI / 8).map(([x, , y]) => [x, y * 0.9, z])),
+    (s, i) => (i < 4 ? BACK : BELLY),
+  );
+  // the fin on the back, the tail, the side fins
+  b.quad([0, 1.5, -1.6], [0.12, 1.5, 1.4], [0, 4.6, 1.9], [-0.12, 1.5, 1.4], BACK);
+  b.quad([0, 1.5, -1.6], [-0.12, 1.5, 1.4], [0, 4.6, 1.9], [0.12, 1.5, 1.4], BACK);
+  b.quad([0, 0, 9], [0.1, 3.4, 11.6], [0, 0.3, 10.2], [-0.1, -2, 11.2], BACK);
+  b.quad([0, 0, 9], [-0.1, -2, 11.2], [0, 0.3, 10.2], [0.1, 3.4, 11.6], BACK);
+  for (const side of [-1, 1]) b.quad([side * 1.5, -0.6, -3], [side * 4.2, -1.5, -1.2], [side * 3.6, -1.5, 0], [side * 1.6, -0.6, -0.6], BACK);
+  b.box(-1.25, 0.5, -6.2, 0.14, 0.2, 0.2, [0.03, 0.03, 0.04]);
+  b.box(1.25, 0.5, -6.2, 0.14, 0.2, 0.2, [0.03, 0.03, 0.04]);
+  const body = new THREE.Mesh(b.build(), lit({ side: THREE.DoubleSide, specular: 0.7 }));
+  body.scale.setScalar(1.3);
+  group.add(body);
+  return {
+    group,
+    range: 4500,
+    update(t) {
+      // it rolls a little and comes higher every half a minute
+      const up = Math.max(0, Math.sin(t * 0.2));
+      body.position.y = -1.9 + up * 0.8;
+      body.rotation.y = Math.sin(t * 0.9) * 0.08;
+      body.rotation.z = Math.sin(t * 0.6) * 0.05;
+    },
+  };
+};
+
 MODELS.sign = function sign() {
   const group = new THREE.Group();
   const b = new MeshBuilder();
@@ -839,6 +985,11 @@ export function createSecretsView(secrets) {
     // sea(north, east): height of the waves there now
     update(discoveries, t, dt, camera, sea) {
       for (const item of items) {
+        // a thing of the night is simply not there by day
+        if (item.secret.when === 'night' && !discoveries.night) {
+          item.model.group.visible = false;
+          continue;
+        }
         const p = discoveries.place(item.secret, t, at);
         const y = item.secret.on === 'sea' ? sea(p.north, p.east) : p.altitude;
         far.set(p.east, y, -p.north);
