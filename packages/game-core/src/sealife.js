@@ -9,6 +9,8 @@
 // and circles for a while (time to leave: move off or take off), then rushes in, damages the craft
 // and takes some of the fish. It gives up when the craft is fast or far.
 
+import { t } from './text.js';
+
 export const DEFAULT_SEALIFE_CONFIG = {
   waitMin: 4, // seconds until a bite, at least
   waitMax: 14, // ... and at most
@@ -67,10 +69,10 @@ export class SeaLife {
 
   // view: { north, east, speed, afloat, depth, spot, safe }
   cast(view) {
-    if (this.phase !== PHASE_IDLE) return 'удочка уже заброшена';
-    if (!view.afloat) return 'рыбачат с воды: сядь на воду или подойди на лодке';
-    if (view.speed > this.config.castSpeed) return 'сначала остановись';
-    if (view.depth < 0.6) return 'здесь слишком мелко';
+    if (this.phase !== PHASE_IDLE) return t('удочка уже заброшена');
+    if (!view.afloat) return t('рыбачат с воды: сядь на воду или подойди на лодке');
+    if (view.speed > this.config.castSpeed) return t('сначала остановись');
+    if (view.depth < 0.6) return t('здесь слишком мелко');
     this.phase = PHASE_WAITING;
     this.spot = view.spot || 'coast';
     this.timer = this.config.waitMin + this._rnd() * (this.config.waitMax - this.config.waitMin);

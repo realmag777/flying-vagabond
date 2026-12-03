@@ -11,6 +11,8 @@
 // Coordinates are world metres. For 'ground' and 'seabed' the altitude of the file is only a rough
 // one: the screen and the game give the real height of the place through `ground(north, east, hint)`.
 
+import { t } from './text.js';
+
 export const DEFAULT_DISCOVERY_CONFIG = {
   rewardFactor: 1, // multiplier of every reward
   radiusFactor: 1, // multiplier of every "found" distance
@@ -149,7 +151,7 @@ export class Discoveries {
         when: s.when || '',
         found,
         name: found ? s.name : '???',
-        text: found ? s.text : s.hint || 'Где-то в мире. Смотри по сторонам.',
+        text: found ? s.text : s.hint || t('Где-то в мире. Смотри по сторонам.'),
         reward: Math.round(s.reward * this.config.rewardFactor),
         north: found ? s.north : null,
         east: found ? s.east : null,

@@ -5,6 +5,8 @@
 // new start on the ground takes the chain back to the beginning. After the last step the coach is
 // done for good (the game remembers it).
 
+import { t } from './text.js';
+
 export const DEFAULT_COACH_CONFIG = {
   climbTo: 200, // m above the ground the newcomer is asked to climb to
   turnBy: 80, // degrees of the first turn
@@ -32,20 +34,25 @@ export class Coach {
     this._hold = 0;
     // view: { parkingBrake, throttle, onGround, agl, heading, crashed }
     this.steps = [
-      { text: () => 'Сними стояночный тормоз — клавиша B.', done: (v) => v.parkingBrake < 0.5 },
-      { text: () => 'Дай полный газ — держи W, пока полоска «ГАЗ» не дойдёт до конца.', done: (v) => v.throttle > 0.9 || !v.onGround },
+      { text: () => t('Сними стояночный тормоз — клавиша B.'), done: (v) => v.parkingBrake < 0.5 },
+      { text: () => t('Дай полный газ — держи W, пока полоска «ГАЗ» не дойдёт до конца.'), done: (v) => v.throttle > 0.9 || !v.onGround },
       {
-        text: () => `Самолёт разгоняется сам. На ${this.rotateKmh} км/ч плавно потяни на себя — стрелка ↓ — и держи, пока не оторвёшься.`,
+        text: () => t('Самолёт разгоняется сам. На {0} км/ч плавно потяни на себя — стрелка ↓ — и держи, пока не оторвёшься.', this.rotateKmh),
         done: (v) => !v.onGround && v.agl > 5,
       },
-      { text: () => `Летишь! Отпусти стрелку и набери ${this.config.climbTo} метров — высота справа.`, done: (v) => v.agl > this.config.climbTo },
+      {
+        text: () => t('Летишь! Отпусти стрелку и набери {0} метров — высота справа.', this.config.climbTo),
+        done: (v) => v.agl > this.config.climbTo,
+      },
       {
         text: () =>
-          'Теперь поверни: держи ← или →. Самолёт накренится и пойдёт ровным кругом. Сделай четверть круга и отпусти стрелку — он выровняется сам.',
+          t(
+            'Теперь поверни: держи ← или →. Самолёт накренится и пойдёт ровным кругом. Сделай четверть круга и отпусти стрелку — он выровняется сам.',
+          ),
         done: (v) => turned(v.heading, this._heading) > this.config.turnBy,
       },
       {
-        text: () => 'Убавь газ примерно до половины — клавиша S. На полном газу летают только на взлёте.',
+        text: () => t('Убавь газ примерно до половины — клавиша S. На полном газу летают только на взлёте.'),
         done: (v, dt) => {
           this._hold = v.throttle > this.config.cruiseLow && v.throttle < this.config.cruiseHigh ? this._hold + dt : 0;
           return this._hold >= this.config.cruiseHold;
@@ -53,7 +60,9 @@ export class Coach {
       },
       {
         text: () =>
-          'Дальше — куда хочешь. Жёлтый столб света — задание (J — карта и список). Строка «✦ рядом что-то необычное» ведёт к спрятанным находкам. У полосы стоят ворота в кубический мир. Посадка: закрылки F, газ убрать, над полосой плавно на себя. H — все клавиши.',
+          t(
+            'Дальше — куда хочешь. Жёлтый столб света — задание (J — карта и список). Строка «✦ рядом что-то необычное» ведёт к спрятанным находкам. У полосы стоят ворота в кубический мир. Посадка: закрылки F, газ убрать, над полосой плавно на себя. H — все клавиши.',
+          ),
         done: () => this._t > this.config.lastSeconds,
       },
     ];

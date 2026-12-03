@@ -10,6 +10,7 @@
 // In a world shared by several outside agents (agent-room.js) a quarry may belong to another account
 // of the economy: then that account pays the driver (Economy.quarryOwner).
 
+import { t } from './text.js';
 import { Truck, quarryLayout, mineStep, driveTo } from './truck.js';
 
 export const DEFAULT_CREW_CONFIG = {
@@ -79,8 +80,8 @@ export class Crew {
   // '' or the reason of the refusal.
   hire(id) {
     const e = this.entry(id);
-    if (!e) return 'карьер не куплен';
-    if (e.hired) return 'водитель уже работает';
+    if (!e) return t('карьер не куплен');
+    if (e.hired) return t('водитель уже работает');
     e.hired = true;
     e.status = 'idle';
     e.idle = 0;
@@ -89,7 +90,7 @@ export class Crew {
 
   dismiss(id) {
     const e = this.entries.get(id);
-    if (!e || !e.hired) return 'водителя здесь нет';
+    if (!e || !e.hired) return t('водителя здесь нет');
     e.hired = false;
     e.status = 'idle';
     e.truck.speed = 0;
