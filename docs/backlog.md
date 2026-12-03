@@ -281,7 +281,7 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 
 ## After the shared room (2 Dec)
 
-- **Quarries are not in the shared world.** The economy keeps the quarries of one wallet; they need an owner before several agents can have them. Found, not done.
+- **Quarries are not in the shared world.** The economy keeps the quarries of one wallet; they need an owner before several agents can have them. Found, not done. (Done on 3 Dec: see "After quarries in the shared world".)
 - **The room is not the game in the browser.** It is a headless world on a local port; the page a person flies in does not talk to it yet. Found, not done.
 - **One match only.** The order of the models in a shared world (Opus, Fable, Sonnet) comes from a single game of one hour. Not verified by repetition.
 - **Two players who act at the same moment of world time are served in the order their requests arrive**, so a match is not exactly repeatable the way a game alone is. Found, not done.
@@ -312,3 +312,16 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The raiders stand upright** like the lander they are drawn from, also when they fly sideways. Found, not done.
 - **Pirate boats have no wake and no gun flash**, and nothing shows the boarding itself: the message says it. Found, not done.
 - **"Far from the ports" means 1.5 km from a runway**; the piers and the town on the water are not counted separately. Found, not done.
+
+## After quarries in the shared world (3 Dec)
+
+- **No model has played a room with quarries.** The rules were checked by tests and by one run through the HTTP server with scripted seats; `match.mjs` now allows the quarry tools and tells the models the rule, but no match was run. Not verified.
+- **The race for a quarry is decided in real time.** Two seats that want the same quarry at the same moment of world time are served in the order their requests arrive, so here a slow thinker can lose to a fast one, and a match with quarries is not repeatable the way a game alone is. An auction, or a rule that a quarry is bought only at its market, would take the clock out of it. Found, not done.
+- **With the 1500 coins of the start the iron quarry leaves 300 coins**, which pays one truckload (192); after that the driver waits unpaid until the owner has sold ore. In the scripted run the owner ended with 141 coins against the 1500 of a seat that did nothing. Whether a quarry can pay in a crowded world of one hour is not known. Not verified.
+- **A quarry is one layer for an agent.** The first layer of the iron quarry (3500 kg) is in the store 10 minutes after the driver is hired, when the owner can pay; `Economy.buyLayer` takes an account now, but neither the room nor the game alone offers a tool for a deeper layer. Found, not done.
+- **Ore in a store and the quarry itself add nothing to the score**, alone and in a room alike (the rule of `AgentWorld` was kept). A quarry bought near the end is a plain loss, and nothing can be sold back. Found, not done.
+- **A seat that finishes pays its drivers off** (so that the score it is told stays). A seat that is simply made to wait by the server for thinking too long keeps its drivers and goes on paying them. Found, not done.
+- **The room cannot be saved.** The economy and the crew inside it can (the owner of a quarry is in the save of the economy), but `AgentRoom` has no `serialize` / `restore` of its own for the seats and the time. Found, not done.
+- **The game in the browser does not know about owners.** `Economy.quarryList()` says `owned` for a quarry of any account, and the menu and the trucks on the screen would show such a quarry as the player's own. Nothing in the browser game buys a quarry for another account today, so nothing is wrong yet; it matters the day an agent enters the world a person flies in. Found, not done.
+- **The tools were tried on Windows only** (Node 26), and the fresh copy on Linux with Node 22 was not checked after this change: Docker was not to be started. Not verified.
+- **`CLAUDE.md` still says 220 tests and "two agents in one world: not done"**; it was left alone because the main copy was being worked on at the same time. Found, not done.

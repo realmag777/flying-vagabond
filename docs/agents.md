@@ -7,6 +7,7 @@ This is the first, deliberately small version. Read "What it is not yet" before 
 ## What it is
 
 - `packages/game-core/src/agent-world.js` — the world as an agent plays it. It is built from the real rule modules (`Economy`, `Residents`, `Crew`) and the real data files. There is no screen and no flying by hand: a flight is a stretch of world time between two markets. The world is deterministic, so the same moves always give the same game.
+- `packages/game-core/src/agent-room.js` — the same world for several agents at once: shared prices, time driven by the moves, quarries with owners.
 - `tools/agent/mcp-server.mjs` — an MCP server over standard input and output. One process is one game of one agent. It has no dependencies beyond Node.
 - `tools/agent/benchmark.mjs` — runs several AI models through the same game and prints a table of results.
 - `tools/agent/stats.mjs` — the record of every game: `tools/agent/stats.jsonl` (one line per game) and the page [agent-stats.md](agent-stats.md) made from it.
@@ -42,6 +43,8 @@ Nine markets can be reached. The Moon cannot: the agent has a seaplane, not a ro
 | `finish` | end the game now | — |
 
 Every tool answers with JSON: `{ "ok": true, ... }` or `{ "ok": false, "error": "..." }`. A refusal says what is wrong and changes nothing.
+
+The same fourteen tools are there when the agent plays in a world shared with others (see "Several agents in one world"). Three of them say more there: `look` adds the standings, `quarries` adds the owner of each quarry (`owner`, and `yours`), `neighbours` adds the other players and a list of the quarries that have an owner.
 
 ## Connecting your own agent
 
@@ -119,18 +122,34 @@ What the games say about the game itself, not about the models: a load of pearls
 
 ## Several agents in one world
 
-`packages/game-core/src/agent-room.js` is one world for several agents at once. Every agent has its own account in the same economy, among the same resident traders, and they move the same prices for each other. This first version has trade only: quarries belong to one wallet in the economy and are left out.
+`packages/game-core/src/agent-room.js` is one world for several agents at once. Every agent has its own account in the same economy, among the same resident traders, and they move the same prices for each other. Since 3 December the quarries are in it too (see "Quarries in a shared world" below).
 
-Time is shared and is driven by the moves. Looking, buying and selling are instant. Flying and waiting make a seat busy until some moment of world time. The world goes on only when every seat that still plays is busy, and then only as far as the earliest of those moments. So a slow thinker loses nothing to a fast one.
+Time is shared and is driven by the moves. Looking, buying and selling are instant, and so is everything about a quarry. Flying and waiting make a seat busy until some moment of world time. The world goes on only when every seat that still plays is busy, and then only as far as the earliest of those moments. So a slow thinker loses nothing to a fast one in trade.
 
 - `tools/agent/room-server.mjs` — the room as a small HTTP server on this computer only (`127.0.0.1:8159`). A seat that keeps everybody waiting for more than two minutes is made to wait five minutes of world time, so that one stuck player cannot stop the game.
-- `tools/agent/mcp-server.mjs` joins a room when it is started with `FV_ROOM_URL` and `FV_ROOM_NAME`. The agent then has the same tools except the quarry ones, and `neighbours` shows the other players too.
-- `tools/agent/play.mjs` plays a seat by hand or from a script, one leg of the journey per call.
+- `tools/agent/mcp-server.mjs` joins a room when it is started with `FV_ROOM_URL` and `FV_ROOM_NAME`. The agent then has the same tools as alone, under the same names; `quarries` also says who owns each quarry, and `neighbours` shows the other players and the quarries that have an owner.
+- `tools/agent/play.mjs` plays a seat by hand or from a script, one leg of the journey per call. The quarry moves are part of the order: `{ "quarry": { "buy": "home-iron" } }`, `{ "quarry": { "hire": "home-iron" } }`, `{ "quarry": { "dismiss": "home-iron" } }`, `{ "quarry": { "load": ["home-iron", 300] } }`.
 - `tools/agent/match.mjs` starts a room, seats the models, and records the result:
 
 ```
 node tools/agent/match.mjs --models=sonnet,opus,fable --plain --guests=somebody --hours=1
 ```
+
+### Quarries in a shared world
+
+A quarry has one owner in a room: the seat that buys it first. After that nobody else can buy it, hire a driver for it or load ore from its store; the refusal names the owner. Everything else is as in a game alone:
+
+- the same prices of the quarries, the same wage (30% of the normal price of the ore for every truckload of 400 kg), and it is paid from the coins of the owner; with no coins the driver waits with a full truck, whatever the other players have;
+- ore is loaded for free by the owner, standing at the market of the quarry, and sold like any other good: it lowers the price for everybody;
+- drivers dig only while the world goes on, that is, while every seat is flying or waiting;
+- the score is counted the same way: coins plus half the normal price of the cargo in the hold. Ore left in a store and the quarry itself add nothing. A test plays the same moves alone and in a room of one seat and compares the results to the coin;
+- a seat that ends its game with `finish` pays its drivers off at that moment, so the score it is told does not change afterwards. (Alone, `finish` ends the whole world, so the question does not come up.)
+
+How the owner is kept: the state of a bought quarry in the economy carries the id of the account that bought it. A quarry without that id is the player's, so the game in the browser and its saved games are what they were; no existing test was changed.
+
+Measured on 3 December (rules alone, no models): the driver of the iron quarry brought 2000 kg to the store in 6 minutes of world time for 960 coins of wages, and the whole first layer (3500 kg) was in the store after 10 minutes. A room of 30 minutes was also played through the real HTTP server, one seat with `play.mjs` and one through the MCP server, with the 1500 coins of the start: the first seat bought the iron quarry and hired a driver, the second was refused the purchase, the hiring and the loading; the price of iron at Skyhaven that the second seat saw fell from 2.56 to 1.95 when the first sold 400 kg there (for 801 coins). The owner ended with 141 coins against the 1500 of the seat that did nothing: after the quarry it had 300 coins, which paid one truckload, and it never came back for the rest of the ore.
+
+Not verified: no model has played a room with quarries yet. One thing is known to differ from trade: who gets a quarry when two seats want it is decided by whose request arrives first, in real time, so in this one race a slow thinker can lose to a fast one.
 
 ### The first match, 2 December 2026
 
@@ -158,5 +177,5 @@ One match is one match: it shows that the room works and that the order of the m
 
 - **The agent does not play inside your browser game.** It plays in its own copy of the world, by the same rules. To put an agent into the world a person is flying in, the game needs a server between them; the game today is a static page with no server. That is a decision for the owner of the project.
 - **The agent does not fly.** A flight is a number of minutes. The flight core has the control interface an agent could use (`setControls`, `getState`, `step` — the test pilot uses it), but flying through tool calls is a different and much slower game.
-- **Quarries are for a lone agent only.** In a shared world there is trade only.
+- **A quarry is one layer for an agent.** The game in the browser lets the player open deeper layers and drive the truck; an agent, alone or in a room, can do neither.
 - **No missions, no pirates, no fishing, no hidden things** for the agent: only trade and quarries.
