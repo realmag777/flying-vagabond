@@ -2091,6 +2091,187 @@ if (scenario === 'pirates') {
   await page.keyboard.press('Escape');
   console.log(JSON.stringify(result));
 }
+if (scenario === 'reputation') {
+  // the peoples of the islands: the tab at zero; then real deeds - a delivery, a sale of goods the
+  // island needs, a find, a crash on a runway; more deeds reported straight to the rules (a cube world
+  // and a dogfight take minutes); the tab after them, the market with a price edge, the levers, a save
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
+  const result = {};
+  const names = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        window.__fv.game.reputation
+          .list()
+          .filter((p) => p.points > 0)
+          .map((p) => [p.island, `${Math.round(p.points * 10) / 10} ${p.rankName}`]),
+      ),
+    );
+  const toasts = () => page.evaluate(() => [...document.querySelectorAll('.fv-toast')].map((n) => n.textContent));
+  const tab = async (name) => {
+    await page.evaluate(() => window.__fv.game.ui.menu.open('peoples'));
+    await page.waitForTimeout(300);
+    await shot(name);
+    await page.evaluate(() => document.querySelector('.gm-body').scrollTo(0, 99999));
+    await page.waitForTimeout(150);
+    await shot(name + '-2');
+    await page.keyboard.press('Escape');
+  };
+  // 1. nothing done yet: a stranger everywhere
+  await page.evaluate(() => window.__fv.game.ui.menu.open('peoples'));
+  await page.waitForTimeout(300);
+  result.tabs = await page.evaluate(() => [...document.querySelectorAll('.gm-tab')].map((b) => b.textContent).join(' | '));
+  result.cards = await page.evaluate(() => document.querySelectorAll('.gm-people').length);
+  result.tabsFit = await page.evaluate(() => {
+    const head = document.querySelector('.gm-head').getBoundingClientRect();
+    const last = document.querySelector('.gm-close').getBoundingClientRect();
+    return last.right <= head.right + 1 && document.querySelector('.gm-tabs').scrollWidth <= document.querySelector('.gm-tabs').clientWidth + 1;
+  });
+  await page.keyboard.press('Escape');
+  await tab('reputation-zero');
+  result.start = await names();
+  // 2. a real delivery: the mail to Dunes, with some fish from the home market in the hold
+  result.fishBought = await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.missions.coins += 300; // a newcomer has no coins for goods
+    g.selectMission('mail-dunes');
+    g.placeAt(g.missions.target());
+    return g.buyGoods('fish', 40) || 'ok';
+  });
+  await page.waitForFunction(() => window.__fv.game.missions.phase === 'carrying', null, { timeout: 90000 });
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('runway', 'dunes');
+    g.placeAt(g.missions.target());
+  });
+  await page.waitForFunction(() => window.__fv.game.missions.done['mail-dunes'], null, { timeout: 90000 });
+  await page.waitForTimeout(400);
+  result.afterDelivery = await names();
+  // 3. the market of Dunes: fish is needed there, the note says what the sale did to the name
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  result.marketLine = await page.evaluate(() => document.querySelector('.gm-edge')?.textContent);
+  for (const row of await page.$$('.gm-goods-row')) {
+    const name = await row.$eval('span', (n) => n.textContent).catch(() => '');
+    if (!name.startsWith('Рыба')) continue;
+    const buttons = await row.$$('.gm-btn');
+    await buttons[buttons.length - 1].click();
+    break;
+  }
+  await page.waitForTimeout(200);
+  result.saleNote = await page.evaluate(() => document.querySelector('.gm-note')?.textContent);
+  result.afterSale = await names();
+  await shot('reputation-market-stranger');
+  await page.keyboard.press('Escape');
+  // 4. a real find: the pyramid in the sands of Dunes
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const p = g.discoveries.place(g.discoveries.byId.get('pyramid-dunes'), g.sim.t, {});
+    g.flyAt(p.north - 80, p.east, p.altitude + 70, 0);
+  });
+  await page.waitForFunction(() => window.__fv.game.discoveries.found['pyramid-dunes'] !== undefined, null, { timeout: 60000 });
+  result.afterFind = await names();
+  await page.waitForTimeout(12500); // the card of the find goes away
+  // 5. more deeds, reported to the rules the way the game reports them
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const r = g.reputation;
+    const m = (id) => g.missions.byId.get(id);
+    r.worldFinished('dune-ruins', 'dunes');
+    r.missionDelivered(m('fire-dunes'), 420);
+    r.fireOut(m('fire-dunes').to);
+    for (let i = 0; i < 3; i++) r.pirateShot(-5500, -15000, 400);
+    r.missionDelivered(m('mail-skyhaven'), 300);
+    for (let i = 0; i < 6; i++) r.missionDelivered(m('medicine-frost'), i ? 90 : 180);
+    for (let i = 0; i < 6; i++) r.missionDelivered(m('eggs-aerie'), i ? 250 : 500);
+    g.reset('runway', 'dunes');
+    g._reputeNews();
+  });
+  await page.waitForTimeout(500);
+  result.toasts = await toasts();
+  await shot('reputation-toasts');
+  result.afterDeeds = await names();
+  await tab('reputation-after');
+  // 6. the market of Dunes again: the rank gives a price edge, and a purchase really costs less
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('KeyO');
+  await page.waitForTimeout(300);
+  result.marketLineNow = await page.evaluate(() => document.querySelector('.gm-edge')?.textContent);
+  result.purchase = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const common = Math.ceil(g.economy.cost('dunes', 'spice', 60));
+    const before = g.missions.coins;
+    const problem = g.buyGoods('spice', 60);
+    return { edge: g.economy.edge('dunes'), common, paid: before - g.missions.coins, problem };
+  });
+  await page.evaluate(() => window.__fv.game.ui.menu.refresh());
+  await page.waitForTimeout(150);
+  await shot('reputation-market-edge');
+  await page.keyboard.press('Escape');
+  // 7. a crash on the runway of Dunes: the name falls
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    const a = g.world.airfield('dunes');
+    g.sim.setState({
+      north: a.runway.north,
+      east: a.runway.east,
+      altitude: a.elevation + 30, // dropped from here without speed: the gear does not survive it
+      heading: (a.runway.headingDeg * Math.PI) / 180,
+      pitch: 0,
+      roll: 0,
+      u: 0,
+      v: 0,
+      w: 0,
+    });
+  });
+  await page.waitForFunction(() => window.__fv.game.sim.getState().crashed, null, { timeout: 60000 });
+  await page.waitForTimeout(600);
+  result.afterCrash = await names();
+  result.crashNote = await page.evaluate(
+    () => [...document.querySelectorAll('.fv-tip')].map((n) => n.textContent).find((x) => x.includes('Обломки')) || '',
+  );
+  await shot('reputation-crash');
+  await page.evaluate(() => window.__fv.game.reset('runway', 'dunes'));
+  // 8. the levers of the developer panel and its buttons
+  await page.keyboard.press('F2');
+  await page.click('#fv-tab-economy');
+  await page.evaluate(() => [...document.querySelectorAll('.fv-dev h4')].find((h) => h.textContent.startsWith('Народы')).scrollIntoView());
+  await page.waitForTimeout(400);
+  await shot('reputation-panel');
+  await page.evaluate(() => [...document.querySelectorAll('.fv-dev button')].find((b) => b.textContent === '+20 везде').click());
+  await page.waitForTimeout(300);
+  result.afterPlus20 = await names();
+  await page.keyboard.press('F2');
+  // 9. the saved game keeps the names; a save made before the islands had cultures still loads
+  result.saved = await page.evaluate(() => {
+    const g = window.__fv.game;
+    // (the order of the keys is not a part of the state)
+    const sorted = (x) =>
+      x && typeof x === 'object'
+        ? Object.fromEntries(
+            Object.keys(x)
+              .sort()
+              .map((k) => [k, sorted(x[k])]),
+          )
+        : x;
+    const state = () => JSON.stringify(sorted(g.reputation.serialize()));
+    const before = state();
+    const problem = g.saveGame('quick');
+    g.reputation.reset();
+    const load = g.loadGame('quick');
+    const same = state() === before;
+    const raw = localStorage.getItem('fv.save.quick');
+    const old = JSON.parse(raw);
+    delete old.reputation;
+    localStorage.setItem('fv.save.quick', JSON.stringify(old));
+    const loadOld = g.loadGame('quick');
+    const zero = g.reputation.list().every((p) => p.points === 0 && p.rank === 'stranger');
+    localStorage.setItem('fv.save.quick', raw);
+    const back = g.loadGame('quick');
+    return { problem, load, same, loadOld, zero, back, again: state() === before };
+  });
+  console.log(JSON.stringify(result, null, 1));
+}
 if (scenario === 'dive') {
   // the diving boat: on the surface, at the wreck and at the reef
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
