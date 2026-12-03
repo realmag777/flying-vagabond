@@ -1,136 +1,146 @@
 [
+  { "text": "Баржа", "where": ["data/aircraft/barge.json: name"] },
+  { "text": "Комета", "where": ["data/aircraft/comet.json: name"] },
+  { "text": "Стрекоза", "where": ["data/aircraft/dragonfly.json: name"] },
+  { "text": "Сокол", "where": ["data/aircraft/falcon.json: name"] },
+  { "text": "Чайка", "where": ["data/aircraft/gull.json: name"] },
+  { "text": "Мул", "where": ["data/aircraft/mule.json: name"] },
+  { "text": "Наутилус", "where": ["data/aircraft/nautilus.json: name"] },
+  { "text": "Стриж", "where": ["data/aircraft/swift.json: name"] },
+  { "text": "чужак", "where": ["data/cultures.json: ranks.stranger"] },
+  { "text": "гость", "where": ["data/cultures.json: ranks.guest"] },
+  { "text": "друг", "where": ["data/cultures.json: ranks.friend"] },
+  { "text": "свой", "where": ["data/cultures.json: ranks.own"] },
+  { "text": "задания и доставки", "where": ["data/cultures.json: deeds.mission"] },
+  { "text": "нужный товар на рынок", "where": ["data/cultures.json: deeds.trade"] },
+  { "text": "находки рядом с островом", "where": ["data/cultures.json: deeds.find"] },
+  { "text": "пройденный кубический мир", "where": ["data/cultures.json: deeds.trial"] },
+  { "text": "сбитые пираты", "where": ["data/cultures.json: deeds.pirate"] },
+  { "text": "потушенные пожары", "where": ["data/cultures.json: deeds.fire"] },
+  { "text": "Гаванцы", "where": ["data/cultures.json: cultures[0].people"] },
   {
-    "text": "Баржа",
-    "where": ["data/aircraft/barge.json: name"]
+    "text": "Рыбаки, лесорубы и механики Тихой Гавани. Отсюда уходит почти каждый рейс архипелага, и любого пилота здесь помнят с первой посадки. Больше всего гаванцы боятся огня в своём лесу и любят слушать, что нового нашли в море.",
+    "where": ["data/cultures.json: cultures[0].text"]
   },
+  { "text": "Полоса свободна, пилот. Посмотрим, каков ты в деле.", "where": ["data/cultures.json: cultures[0].greetings.stranger"] },
+  { "text": "А, это ты возишь нашу почту. Заходи, чайник на плите.", "where": ["data/cultures.json: cultures[0].greetings.guest"] },
+  { "text": "Для тебя придержали место у ангара и цену на рынке.", "where": ["data/cultures.json: cultures[0].greetings.friend"] },
+  { "text": "Ты наш. В Тихой Гавани твой самолёт узнают по звуку.", "where": ["data/cultures.json: cultures[0].greetings.own"] },
+  { "text": "Кантарцы", "where": ["data/cultures.json: cultures[1].people"] },
   {
-    "text": "Комета",
-    "where": ["data/aircraft/comet.json: name"]
+    "text": "Торговцы оазиса Аль-Кантара. Здесь всё решает базар: кто привёз нужный товар, того зовут к чаю, остальных вежливо не замечают. Лёд и рыба в пустыне дороже пряностей, а пожар на складах — общая беда.",
+    "where": ["data/cultures.json: cultures[1].text"]
   },
+  { "text": "Мир тебе, путник. Что привёз?", "where": ["data/cultures.json: cultures[1].greetings.stranger"] },
+  { "text": "Садись в тень. Тебя уже знают на базаре.", "where": ["data/cultures.json: cultures[1].greetings.guest"] },
+  { "text": "Для друга весы всегда чуть щедрее. Чаю?", "where": ["data/cultures.json: cultures[1].greetings.friend"] },
+  { "text": "Ты свой в Аль-Кантаре. Твоё слово здесь — как расписка.", "where": ["data/cultures.json: cultures[1].greetings.own"] },
+  { "text": "Шлаковцы", "where": ["data/cultures.json: cultures[2].people"] },
   {
-    "text": "Стрекоза",
-    "where": ["data/aircraft/dragonfly.json: name"]
+    "text": "Горняки посёлка Шлак у подножия вулкана. Копают серу и железо, живут от смены до смены и слов тратят мало. Уважают тех, кто сажает тяжёлый груз на их короткую полосу, и тех, кто не боится огня.",
+    "where": ["data/cultures.json: cultures[2].text"]
   },
+  { "text": "Полоса короткая. Не сядешь — уберём сами.", "where": ["data/cultures.json: cultures[2].greetings.stranger"] },
+  { "text": "Сел и не поломал. Уже неплохо.", "where": ["data/cultures.json: cultures[2].greetings.guest"] },
+  { "text": "Смена спрашивала, когда ты снова прилетишь.", "where": ["data/cultures.json: cultures[2].greetings.friend"] },
+  { "text": "Свой. Каску тебе повесили рядом с нашими.", "where": ["data/cultures.json: cultures[2].greetings.own"] },
+  { "text": "Нордвикцы", "where": ["data/cultures.json: cultures[3].people"] },
   {
-    "text": "Сокол",
-    "where": ["data/aircraft/falcon.json: name"]
+    "text": "Жители Нордвика на снежном острове. Зимой сюда долетает не каждый, поэтому помнят всех, кто привёз лекарства или снял людей с горы. Фрукты здесь праздник, а топливо — жизнь.",
+    "where": ["data/cultures.json: cultures[3].text"]
   },
+  { "text": "Дверь закрывай плотнее. Откуда прилетел?", "where": ["data/cultures.json: cultures[3].greetings.stranger"] },
+  { "text": "Проходи к печи. Ты уже бывал у нас.", "where": ["data/cultures.json: cultures[3].greetings.guest"] },
+  { "text": "Тебе оставили место у огня и горячий отвар.", "where": ["data/cultures.json: cultures[3].greetings.friend"] },
+  { "text": "Ты нордвикец, хоть и родился не здесь.", "where": ["data/cultures.json: cultures[3].greetings.own"] },
+  { "text": "Ныряльщики", "where": ["data/cultures.json: cultures[4].people"] },
   {
-    "text": "Чайка",
-    "where": ["data/aircraft/gull.json: name"]
+    "text": "Ныряльщики за жемчугом из деревни Мотыльки: дома на сваях внутри атолла. Море их кормит и хранит их тайны. Пиратов над лагуной они не прощают — и не забывают того, кто их прогнал.",
+    "where": ["data/cultures.json: cultures[4].text"]
   },
+  { "text": "Вода тихая. Привязывай лодку и говори, зачем пришёл.", "where": ["data/cultures.json: cultures[4].greetings.stranger"] },
+  { "text": "Тебя видели над лагуной. Садись, рыба готова.", "where": ["data/cultures.json: cultures[4].greetings.guest"] },
+  { "text": "Тебе покажут, где жемчуг крупнее.", "where": ["data/cultures.json: cultures[4].greetings.friend"] },
+  { "text": "Ты из Мотыльков. Лагуна тебя знает.", "where": ["data/cultures.json: cultures[4].greetings.own"] },
+  { "text": "Смотрители Зубьев", "where": ["data/cultures.json: cultures[5].people"] },
   {
-    "text": "Мул",
-    "where": ["data/aircraft/mule.json: name"]
+    "text": "На скалах живут двое: смотритель маяка и отшельник. Полосы нет, лавки нет — всё, что у них есть, кто-то привёз на лодке или сбросил с парашютом. Каждую посылку здесь помнят годами.",
+    "where": ["data/cultures.json: cultures[5].text"]
   },
+  { "text": "Маяк горит для всех. Больше нам дать нечего.", "where": ["data/cultures.json: cultures[5].greetings.stranger"] },
+  { "text": "Твою посылку поймали. Спасибо, пилот.", "where": ["data/cultures.json: cultures[5].greetings.guest"] },
+  { "text": "Увидишь наш огонь — знай, что тебе машут.", "where": ["data/cultures.json: cultures[5].greetings.friend"] },
+  { "text": "Ты третий житель Зубьев, просто летаешь.", "where": ["data/cultures.json: cultures[5].greetings.own"] },
+  { "text": "Верхние", "where": ["data/cultures.json: cultures[6].people"] },
   {
-    "text": "Наутилус",
-    "where": ["data/aircraft/nautilus.json: name"]
+    "text": "Мастера Верхнего города на летающем острове. Делают инструменты и лекарства, а руду и новости ждут снизу. Ценят точность: письмо вовремя, чистый проход трассы, ровную посадку на траву у обрыва.",
+    "where": ["data/cultures.json: cultures[6].text"]
   },
+  { "text": "Снизу? Письма есть?", "where": ["data/cultures.json: cultures[6].greetings.stranger"] },
+  { "text": "Садишься ровно. Верхний город это заметил.", "where": ["data/cultures.json: cultures[6].greetings.guest"] },
+  { "text": "Мастерские сделают тебе скидку. И не спорь.", "where": ["data/cultures.json: cultures[6].greetings.friend"] },
+  { "text": "Ты наш, верхний. Внизу ты теперь в гостях.", "where": ["data/cultures.json: cultures[6].greetings.own"] },
+  { "text": "Артель Короны", "where": ["data/cultures.json: cultures[7].people"] },
   {
-    "text": "Стриж",
-    "where": ["data/aircraft/swift.json: name"]
+    "text": "Артель Копей Короны добывает кристаллы в километре над морем. Всё, кроме кристаллов, им везут снизу: еду, инструмент, балки для новой шахты. После смены играют в свой зелёный лабиринт и уважают тех, кто из него вышел.",
+    "where": ["data/cultures.json: cultures[7].text"]
   },
+  { "text": "Высоко забрался. По делу?", "where": ["data/cultures.json: cultures[7].greetings.stranger"] },
+  { "text": "Тебя ждали с грузом. Разгружайся.", "where": ["data/cultures.json: cultures[7].greetings.guest"] },
+  { "text": "Артель записала тебя на общий ужин.", "where": ["data/cultures.json: cultures[7].greetings.friend"] },
+  { "text": "Ты в артели. Доля уважения — полная.", "where": ["data/cultures.json: cultures[7].greetings.own"] },
+  { "text": "Дозорные Гнезда", "where": ["data/cultures.json: cultures[8].people"] },
   {
-    "text": "Рыба",
-    "where": ["data/economy.json: goods[fish].name"]
+    "text": "Пять домов выше облаков и самая короткая полоса архипелага. Дозорные следят за небом и неделями не видят гостей. Кто сел у них хоть раз, тому уже рады; кто привёз припасы — тот почти свой.",
+    "where": ["data/cultures.json: cultures[8].text"]
   },
+  { "text": "Сел на наши триста метров? Уже интересно.", "where": ["data/cultures.json: cultures[8].greetings.stranger"] },
+  { "text": "Мы видели тебя ещё на подходе. Заходи.", "where": ["data/cultures.json: cultures[8].greetings.guest"] },
+  { "text": "Твой борт мы узнаём в бинокль. Чай горячий.", "where": ["data/cultures.json: cultures[8].greetings.friend"] },
+  { "text": "Ты из Гнезда. Небо над нами — и твоё тоже.", "where": ["data/cultures.json: cultures[8].greetings.own"] },
+  { "text": "Плавниковцы", "where": ["data/cultures.json: cultures[9].people"] },
   {
-    "text": "Фрукты",
-    "where": ["data/economy.json: goods[fruit].name"]
+    "text": "Рыбаки Плавника — города на сваях посреди отмели. Полосы у них нет: торгуют только с воды, у плавучего рынка. Лёд, чтобы сохранить улов, и доски для свай здесь всегда в цене; чужих судят по тому, что те привезли.",
+    "where": ["data/cultures.json: cultures[9].text"]
   },
+  { "text": "Чаль к мосткам. Что в трюме?", "where": ["data/cultures.json: cultures[9].greetings.stranger"] },
+  { "text": "Твою лодку тут уже знают. Швартуйся ближе.", "where": ["data/cultures.json: cultures[9].greetings.guest"] },
+  { "text": "Тебе отложили лучший улов и место у причала.", "where": ["data/cultures.json: cultures[9].greetings.friend"] },
+  { "text": "Ты плавниковец. Сваи под твой дом уже вбиты.", "where": ["data/cultures.json: cultures[9].greetings.own"] },
+  { "text": "Лунная смена", "where": ["data/cultures.json: cultures[10].people"] },
   {
-    "text": "Доски",
-    "where": ["data/economy.json: goods[timber].name"]
+    "text": "Шесть модулей и прииск лунного камня в тридцати километрах над морем. Смена ждёт каждую ракету: топливо, еда и лекарства здесь дороже всего на свете. Гостей мало, и каждого запоминают по имени.",
+    "where": ["data/cultures.json: cultures[10].text"]
   },
-  {
-    "text": "Лёд",
-    "where": ["data/economy.json: goods[ice].name"]
-  },
-  {
-    "text": "Топливо",
-    "where": ["data/economy.json: goods[fuel].name"]
-  },
-  {
-    "text": "Инструменты",
-    "where": ["data/economy.json: goods[tools].name"]
-  },
-  {
-    "text": "Пряности",
-    "where": ["data/economy.json: goods[spice].name"]
-  },
-  {
-    "text": "Лекарства",
-    "where": ["data/economy.json: goods[medicine].name"]
-  },
-  {
-    "text": "Жемчуг",
-    "where": ["data/economy.json: goods[pearls].name"]
-  },
-  {
-    "text": "Железная руда",
-    "where": ["data/economy.json: goods[iron].name"]
-  },
-  {
-    "text": "Сера",
-    "where": ["data/economy.json: goods[sulfur].name"]
-  },
-  {
-    "text": "Медная руда",
-    "where": ["data/economy.json: goods[copper].name"]
-  },
-  {
-    "text": "Кристаллы",
-    "where": ["data/economy.json: goods[crystal].name"]
-  },
-  {
-    "text": "Лунный камень",
-    "where": ["data/economy.json: goods[moonstone].name"]
-  },
-  {
-    "text": "Рынок Тихой Гавани",
-    "where": ["data/economy.json: markets[home].name"]
-  },
-  {
-    "text": "Базар Аль-Кантары",
-    "where": ["data/economy.json: markets[dunes].name"]
-  },
-  {
-    "text": "Лавка в Шлаке",
-    "where": ["data/economy.json: markets[ember].name"]
-  },
-  {
-    "text": "Торг Нордвика",
-    "where": ["data/economy.json: markets[frost].name"]
-  },
-  {
-    "text": "Причал Мотыльков",
-    "where": ["data/economy.json: markets[lagoon].name"]
-  },
-  {
-    "text": "Плавник",
-    "where": ["data/economy.json: markets[shoal].place", "data/worlds/archipelago.json: islands[shoal].settlements[fin].name"]
-  },
-  {
-    "text": "Плавучий рынок Плавника",
-    "where": ["data/economy.json: markets[shoal].name"]
-  },
-  {
-    "text": "Верхний рынок",
-    "where": ["data/economy.json: markets[skyhaven].name"]
-  },
-  {
-    "text": "Контора Копей Короны",
-    "where": ["data/economy.json: markets[crown].name"]
-  },
-  {
-    "text": "Склад Поста Гнездо",
-    "where": ["data/economy.json: markets[aerie].name"]
-  },
-  {
-    "text": "Обмен Лунной базы",
-    "where": ["data/economy.json: markets[moon].name"]
-  },
+  { "text": "База на связи. Назови себя и груз.", "where": ["data/cultures.json: cultures[10].greetings.stranger"] },
+  { "text": "Шлюз открыт. Мы помним твой прошлый рейс.", "where": ["data/cultures.json: cultures[10].greetings.guest"] },
+  { "text": "Смена держит для тебя место за столом.", "where": ["data/cultures.json: cultures[10].greetings.friend"] },
+  { "text": "Ты в смене. Земля для тебя теперь — командировка.", "where": ["data/cultures.json: cultures[10].greetings.own"] },
+  { "text": "Рыба", "where": ["data/economy.json: goods[fish].name"] },
+  { "text": "Фрукты", "where": ["data/economy.json: goods[fruit].name"] },
+  { "text": "Доски", "where": ["data/economy.json: goods[timber].name"] },
+  { "text": "Лёд", "where": ["data/economy.json: goods[ice].name"] },
+  { "text": "Топливо", "where": ["data/economy.json: goods[fuel].name"] },
+  { "text": "Инструменты", "where": ["data/economy.json: goods[tools].name"] },
+  { "text": "Пряности", "where": ["data/economy.json: goods[spice].name"] },
+  { "text": "Лекарства", "where": ["data/economy.json: goods[medicine].name"] },
+  { "text": "Жемчуг", "where": ["data/economy.json: goods[pearls].name"] },
+  { "text": "Железная руда", "where": ["data/economy.json: goods[iron].name"] },
+  { "text": "Сера", "where": ["data/economy.json: goods[sulfur].name"] },
+  { "text": "Медная руда", "where": ["data/economy.json: goods[copper].name"] },
+  { "text": "Кристаллы", "where": ["data/economy.json: goods[crystal].name"] },
+  { "text": "Лунный камень", "where": ["data/economy.json: goods[moonstone].name"] },
+  { "text": "Рынок Тихой Гавани", "where": ["data/economy.json: markets[home].name"] },
+  { "text": "Базар Аль-Кантары", "where": ["data/economy.json: markets[dunes].name"] },
+  { "text": "Лавка в Шлаке", "where": ["data/economy.json: markets[ember].name"] },
+  { "text": "Торг Нордвика", "where": ["data/economy.json: markets[frost].name"] },
+  { "text": "Причал Мотыльков", "where": ["data/economy.json: markets[lagoon].name"] },
+  { "text": "Плавник", "where": ["data/economy.json: markets[shoal].place", "data/worlds/archipelago.json: islands[shoal].settlements[fin].name"] },
+  { "text": "Плавучий рынок Плавника", "where": ["data/economy.json: markets[shoal].name"] },
+  { "text": "Верхний рынок", "where": ["data/economy.json: markets[skyhaven].name"] },
+  { "text": "Контора Копей Короны", "where": ["data/economy.json: markets[crown].name"] },
+  { "text": "Склад Поста Гнездо", "where": ["data/economy.json: markets[aerie].name"] },
+  { "text": "Обмен Лунной базы", "where": ["data/economy.json: markets[moon].name"] },
   {
     "text": "Железный карьер",
     "where": ["data/economy.json: quarries[home-iron].name", "data/worlds/archipelago.json: islands[home].flats[0].name"]
@@ -147,30 +157,15 @@
     "text": "Кристальная копь",
     "where": ["data/economy.json: quarries[crown-crystal].name", "data/worlds/archipelago.json: islands[crown].flats[0].name"]
   },
-  {
-    "text": "Лунный прииск",
-    "where": ["data/economy.json: quarries[moon-stone].name", "data/worlds/archipelago.json: islands[moon].flats[0].name"]
-  },
-  {
-    "text": "Рейсы и задания архипелага",
-    "where": ["data/missions/cargo.json: name"]
-  },
-  {
-    "text": "Почта на Дюны",
-    "where": ["data/missions/cargo.json: missions[mail-dunes].title"]
-  },
+  { "text": "Лунный прииск", "where": ["data/economy.json: quarries[moon-stone].name", "data/worlds/archipelago.json: islands[moon].flats[0].name"] },
+  { "text": "Рейсы и задания архипелага", "where": ["data/missions/cargo.json: name"] },
+  { "text": "Почта на Дюны", "where": ["data/missions/cargo.json: missions[mail-dunes].title"] },
   {
     "text": "Мешки с почтой ждут на полосе. Длинная полоса Дюн простит любую посадку.",
     "where": ["data/missions/cargo.json: missions[mail-dunes].text"]
   },
-  {
-    "text": "мешки с почтой",
-    "where": ["data/missions/cargo.json: missions[mail-dunes].cargo"]
-  },
-  {
-    "text": "Кольца над Домашним",
-    "where": ["data/missions/cargo.json: missions[rings-home].title"]
-  },
+  { "text": "мешки с почтой", "where": ["data/missions/cargo.json: missions[mail-dunes].cargo"] },
+  { "text": "Кольца над Домашним", "where": ["data/missions/cargo.json: missions[rings-home].title"] },
   {
     "text": "Десять колец вокруг острова: вдоль морских скал Восточного хребта, через седловину и вокруг Северной стены. Часы пойдут с первого кольца.",
     "where": ["data/missions/cargo.json: missions[rings-home].text"]
@@ -180,53 +175,30 @@
     "where": [
       "data/missions/cargo.json: missions[rings-home].cargo",
       "data/missions/cargo.json: missions[rings-lagoon].cargo",
-      "data/missions/cargo.json: missions[rings-sky].cargo"
+      "data/missions/cargo.json: missions[rings-sky].cargo",
+      "packages/client/src/ui/menu.js"
     ]
   },
-  {
-    "text": "Срочная депеша на Иней",
-    "where": ["data/missions/cargo.json: missions[express-frost].title"]
-  },
+  { "text": "Срочная депеша на Иней", "where": ["data/missions/cargo.json: missions[express-frost].title"] },
   {
     "text": "Лёгкий пакет, который ждут как можно скорее. Подойдёт любой аппарат, даже самый маленький.",
     "where": ["data/missions/cargo.json: missions[express-frost].text"]
   },
-  {
-    "text": "пакет с депешей",
-    "where": ["data/missions/cargo.json: missions[express-frost].cargo"]
-  },
-  {
-    "text": "Утренний улов",
-    "where": ["data/missions/cargo.json: missions[fish-home].title"]
-  },
+  { "text": "пакет с депешей", "where": ["data/missions/cargo.json: missions[express-frost].cargo"] },
+  { "text": "Утренний улов", "where": ["data/missions/cargo.json: missions[fish-home].title"] },
   {
     "text": "Рыбаки ждут в море к югу от Домашнего. Сядь на воду рядом с лодкой и отвези улов на аэродром.",
     "where": ["data/missions/cargo.json: missions[fish-home].text"]
   },
-  {
-    "text": "ящики с рыбой",
-    "where": ["data/missions/cargo.json: missions[fish-home].cargo"]
-  },
-  {
-    "text": "рыбаки у Домашнего",
-    "where": ["data/missions/cargo.json: missions[fish-home].from.name"]
-  },
-  {
-    "text": "Пожар в лесу",
-    "where": ["data/missions/cargo.json: missions[fire-home].title"]
-  },
+  { "text": "ящики с рыбой", "where": ["data/missions/cargo.json: missions[fish-home].cargo"] },
+  { "text": "рыбаки у Домашнего", "where": ["data/missions/cargo.json: missions[fish-home].from.name"] },
+  { "text": "Пожар в лесу", "where": ["data/missions/cargo.json: missions[fire-home].title"] },
   {
     "text": "На холме Домашнего горит лес. Пройди по морю на скорости, чтобы набрать воду, и сбрось её на огонь (клавиша E) с небольшой высоты. Нужно два захода.",
     "where": ["data/missions/cargo.json: missions[fire-home].text"]
   },
-  {
-    "text": "вода",
-    "where": ["data/missions/cargo.json: missions[fire-home].cargo", "data/missions/cargo.json: missions[fire-dunes].cargo"]
-  },
-  {
-    "text": "пожар на холме",
-    "where": ["data/missions/cargo.json: missions[fire-home].to.name"]
-  },
+  { "text": "вода", "where": ["data/missions/cargo.json: missions[fire-home].cargo", "data/missions/cargo.json: missions[fire-dunes].cargo"] },
+  { "text": "пожар на холме", "where": ["data/missions/cargo.json: missions[fire-home].to.name"] },
   {
     "text": "Затонувший сухогруз",
     "where": ["data/missions/cargo.json: missions[dive-wreck].title", "data/worlds/archipelago.json: diveSites[wreck-home].name"]
@@ -247,462 +219,192 @@
     "text": "Риф к юго-западу от Домашнего: кораллы, морские веера и стаи рыб. Восемь колец над самым рифом.",
     "where": ["data/missions/cargo.json: missions[dive-reef].text"]
   },
-  {
-    "text": "Бреющий над лагуной",
-    "where": ["data/missions/cargo.json: missions[rings-lagoon].title"]
-  },
+  { "text": "Бреющий над лагуной", "where": ["data/missions/cargo.json: missions[rings-lagoon].title"] },
   {
     "text": "Два круга над самой водой внутри атолла. Кольца низко: 60 метров, нижний край в двадцати метрах от воды.",
     "where": ["data/missions/cargo.json: missions[rings-lagoon].text"]
   },
-  {
-    "text": "Лекарства на Иней",
-    "where": ["data/missions/cargo.json: missions[medicine-frost].title"]
-  },
+  { "text": "Лекарства на Иней", "where": ["data/missions/cargo.json: missions[medicine-frost].title"] },
   {
     "text": "На снежном острове кончились лекарства. Полоса там из укатанного снега: тормозит плохо.",
     "where": ["data/missions/cargo.json: missions[medicine-frost].text"]
   },
-  {
-    "text": "ящик с лекарствами",
-    "where": ["data/missions/cargo.json: missions[medicine-frost].cargo"]
-  },
-  {
-    "text": "Посылка на скалу",
-    "where": ["data/missions/cargo.json: missions[airdrop-stacks].title"]
-  },
+  { "text": "ящик с лекарствами", "where": ["data/missions/cargo.json: missions[medicine-frost].cargo"] },
+  { "text": "Посылка на скалу", "where": ["data/missions/cargo.json: missions[airdrop-stacks].title"] },
   {
     "text": "На скалах Зубья сесть негде. Возьми посылку на Домашнем и сбрось её смотрителю (клавиша E), пролетев над скалой пониже.",
     "where": ["data/missions/cargo.json: missions[airdrop-stacks].text"]
   },
-  {
-    "text": "посылка с парашютом",
-    "where": ["data/missions/cargo.json: missions[airdrop-stacks].cargo"]
-  },
-  {
-    "text": "скала Зубьев",
-    "where": ["data/missions/cargo.json: missions[airdrop-stacks].to.name"]
-  },
-  {
-    "text": "Запчасти для маяка",
-    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].title"]
-  },
+  { "text": "посылка с парашютом", "where": ["data/missions/cargo.json: missions[airdrop-stacks].cargo"] },
+  { "text": "скала Зубьев", "where": ["data/missions/cargo.json: missions[airdrop-stacks].to.name"] },
+  { "text": "Запчасти для маяка", "where": ["data/missions/cargo.json: missions[lighthouse-stacks].title"] },
   {
     "text": "У скал Зубья нет полосы. Смотритель маяка встретит на лодке к югу от скал.",
     "where": ["data/missions/cargo.json: missions[lighthouse-stacks].text"]
   },
-  {
-    "text": "запчасти для маяка",
-    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].cargo"]
-  },
-  {
-    "text": "лодка у Зубьев",
-    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].to.name"]
-  },
-  {
-    "text": "Смена смотрителя",
-    "where": ["data/missions/cargo.json: missions[heli-lighthouse].title"]
-  },
+  { "text": "запчасти для маяка", "where": ["data/missions/cargo.json: missions[lighthouse-stacks].cargo"] },
+  { "text": "лодка у Зубьев", "where": ["data/missions/cargo.json: missions[lighthouse-stacks].to.name"] },
+  { "text": "Смена смотрителя", "where": ["data/missions/cargo.json: missions[heli-lighthouse].title"] },
   {
     "text": "Новый смотритель маяка с вещами. На скале есть площадка, но только для вертолёта.",
     "where": ["data/missions/cargo.json: missions[heli-lighthouse].text"]
   },
-  {
-    "text": "смотритель с багажом",
-    "where": ["data/missions/cargo.json: missions[heli-lighthouse].cargo"]
-  },
-  {
-    "text": "площадка на Зубьях",
-    "where": ["data/missions/cargo.json: missions[heli-lighthouse].to.name"]
-  },
-  {
-    "text": "Припасы леснику",
-    "where": ["data/missions/cargo.json: missions[heli-forester].title"]
-  },
-  {
-    "text": "Домик лесника стоит на холме Домашнего, дороги туда нет.",
-    "where": ["data/missions/cargo.json: missions[heli-forester].text"]
-  },
-  {
-    "text": "ящики с припасами",
-    "where": ["data/missions/cargo.json: missions[heli-forester].cargo"]
-  },
-  {
-    "text": "домик лесника",
-    "where": ["data/missions/cargo.json: missions[heli-forester].to.name"]
-  },
-  {
-    "text": "Засада у Зубьев",
-    "where": ["data/missions/cargo.json: missions[hunt-stacks].title"]
-  },
+  { "text": "смотритель с багажом", "where": ["data/missions/cargo.json: missions[heli-lighthouse].cargo"] },
+  { "text": "площадка на Зубьях", "where": ["data/missions/cargo.json: missions[heli-lighthouse].to.name"] },
+  { "text": "Припасы леснику", "where": ["data/missions/cargo.json: missions[heli-forester].title"] },
+  { "text": "Домик лесника стоит на холме Домашнего, дороги туда нет.", "where": ["data/missions/cargo.json: missions[heli-forester].text"] },
+  { "text": "ящики с припасами", "where": ["data/missions/cargo.json: missions[heli-forester].cargo"] },
+  { "text": "домик лесника", "where": ["data/missions/cargo.json: missions[heli-forester].to.name"] },
+  { "text": "Засада у Зубьев", "where": ["data/missions/cargo.json: missions[hunt-stacks].title"] },
   {
     "text": "У скал Зубья засел пират и грабит почтовые рейсы. Нужен пулемёт: купи его в ангаре. Влети в район скал — пират появится сам.",
     "where": ["data/missions/cargo.json: missions[hunt-stacks].text"]
   },
-  {
-    "text": "охота на пирата",
-    "where": ["data/missions/cargo.json: missions[hunt-stacks].cargo"]
-  },
-  {
-    "text": "скалы Зубья",
-    "where": ["data/missions/cargo.json: missions[hunt-stacks].area.name"]
-  },
-  {
-    "text": "Жемчуг из Лагуны",
-    "where": ["data/missions/cargo.json: missions[pearls-lagoon].title"]
-  },
+  { "text": "охота на пирата", "where": ["data/missions/cargo.json: missions[hunt-stacks].cargo"] },
+  { "text": "скалы Зубья", "where": ["data/missions/cargo.json: missions[hunt-stacks].area.name"] },
+  { "text": "Жемчуг из Лагуны", "where": ["data/missions/cargo.json: missions[pearls-lagoon].title"] },
   {
     "text": "Ныряльщики ждут посреди лагуны атолла. Вода там тихая. Жемчуг ждут на Дюнах. Ныряльщики дадут на время свою лодку «Наутилус».",
     "where": ["data/missions/cargo.json: missions[pearls-lagoon].text"]
   },
-  {
-    "text": "шкатулки с жемчугом",
-    "where": ["data/missions/cargo.json: missions[pearls-lagoon].cargo"]
-  },
-  {
-    "text": "ныряльщики в Лагуне",
-    "where": ["data/missions/cargo.json: missions[pearls-lagoon].from.name"]
-  },
-  {
-    "text": "Инструменты на Уголёк",
-    "where": ["data/missions/cargo.json: missions[tools-ember].title"]
-  },
+  { "text": "шкатулки с жемчугом", "where": ["data/missions/cargo.json: missions[pearls-lagoon].cargo"] },
+  { "text": "ныряльщики в Лагуне", "where": ["data/missions/cargo.json: missions[pearls-lagoon].from.name"] },
+  { "text": "Инструменты на Уголёк", "where": ["data/missions/cargo.json: missions[tools-ember].title"] },
   {
     "text": "У подножия вулкана короткая полоса, всего 520 метров. Садись в самое начало.",
     "where": ["data/missions/cargo.json: missions[tools-ember].text"]
   },
-  {
-    "text": "ящики с инструментом",
-    "where": ["data/missions/cargo.json: missions[tools-ember].cargo"]
-  },
-  {
-    "text": "Альпинисты на Инее",
-    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].title"]
-  },
+  { "text": "ящики с инструментом", "where": ["data/missions/cargo.json: missions[tools-ember].cargo"] },
+  { "text": "Альпинисты на Инее", "where": ["data/missions/cargo.json: missions[heli-rescue-frost].title"] },
   {
     "text": "Двое альпинистов ждут на плече горы, почти в четырёхстах метрах над морем. Сними их и отвези на аэродром Инея.",
     "where": ["data/missions/cargo.json: missions[heli-rescue-frost].text"]
   },
-  {
-    "text": "двое альпинистов",
-    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].cargo"]
-  },
-  {
-    "text": "плечо горы на Инее",
-    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].from.name"]
-  },
-  {
-    "text": "Генератор для Уголька",
-    "where": ["data/missions/cargo.json: missions[generator-ember].title"]
-  },
+  { "text": "двое альпинистов", "where": ["data/missions/cargo.json: missions[heli-rescue-frost].cargo"] },
+  { "text": "плечо горы на Инее", "where": ["data/missions/cargo.json: missions[heli-rescue-frost].from.name"] },
+  { "text": "Генератор для Уголька", "where": ["data/missions/cargo.json: missions[generator-ember].title"] },
   {
     "text": "Тяжёлый генератор для шахтёрского посёлка. В обычный самолёт он не влезет.",
     "where": ["data/missions/cargo.json: missions[generator-ember].text"]
   },
-  {
-    "text": "генератор",
-    "where": ["data/missions/cargo.json: missions[generator-ember].cargo"]
-  },
-  {
-    "text": "Письма в Небесную гавань",
-    "where": ["data/missions/cargo.json: missions[mail-skyhaven].title"]
-  },
+  { "text": "генератор", "where": ["data/missions/cargo.json: missions[generator-ember].cargo"] },
+  { "text": "Письма в Небесную гавань", "where": ["data/missions/cargo.json: missions[mail-skyhaven].title"] },
   {
     "text": "Остров висит в воздухе в 650 метрах над морем, к северо-востоку от Домашнего. Полоса травяная и кончается обрывом.",
     "where": ["data/missions/cargo.json: missions[mail-skyhaven].text"]
   },
-  {
-    "text": "сумка с письмами",
-    "where": ["data/missions/cargo.json: missions[mail-skyhaven].cargo"]
-  },
-  {
-    "text": "Небесный слалом",
-    "where": ["data/missions/cargo.json: missions[rings-sky].title"]
-  },
+  { "text": "сумка с письмами", "where": ["data/missions/cargo.json: missions[mail-skyhaven].cargo"] },
+  { "text": "Небесный слалом", "where": ["data/missions/cargo.json: missions[rings-sky].title"] },
   {
     "text": "От летающего острова вниз к самой воде и обратно наверх. За золото дадут полетать на «Соколе».",
     "where": ["data/missions/cargo.json: missions[rings-sky].text"]
   },
-  {
-    "text": "Депеша на Корону",
-    "where": ["data/missions/cargo.json: missions[express-crown].title"]
-  },
-  {
-    "text": "Срочное письмо на летающий остров в километре над морем.",
-    "where": ["data/missions/cargo.json: missions[express-crown].text"]
-  },
-  {
-    "text": "запечатанное письмо",
-    "where": ["data/missions/cargo.json: missions[express-crown].cargo"]
-  },
-  {
-    "text": "Лёд для рыбаков",
-    "where": ["data/missions/cargo.json: missions[ice-lagoon].title"]
-  },
+  { "text": "Депеша на Корону", "where": ["data/missions/cargo.json: missions[express-crown].title"] },
+  { "text": "Срочное письмо на летающий остров в километре над морем.", "where": ["data/missions/cargo.json: missions[express-crown].text"] },
+  { "text": "запечатанное письмо", "where": ["data/missions/cargo.json: missions[express-crown].cargo"] },
+  { "text": "Лёд для рыбаков", "where": ["data/missions/cargo.json: missions[ice-lagoon].title"] },
   {
     "text": "Лёд с Инея нужен рыбакам Лагуны, пока не растаял. Разгрузка на воде, посреди лагуны.",
     "where": ["data/missions/cargo.json: missions[ice-lagoon].text"]
   },
-  {
-    "text": "блоки льда",
-    "where": ["data/missions/cargo.json: missions[ice-lagoon].cargo"]
-  },
-  {
-    "text": "рыбаки в Лагуне",
-    "where": ["data/missions/cargo.json: missions[ice-lagoon].to.name"]
-  },
-  {
-    "text": "Пожар в оазисе",
-    "where": ["data/missions/cargo.json: missions[fire-dunes].title"]
-  },
+  { "text": "блоки льда", "where": ["data/missions/cargo.json: missions[ice-lagoon].cargo"] },
+  { "text": "рыбаки в Лагуне", "where": ["data/missions/cargo.json: missions[ice-lagoon].to.name"] },
+  { "text": "Пожар в оазисе", "where": ["data/missions/cargo.json: missions[fire-dunes].title"] },
   {
     "text": "На Дюнах горят склады у оазиса. Воды нужно много: три захода с моря.",
     "where": ["data/missions/cargo.json: missions[fire-dunes].text"]
   },
-  {
-    "text": "пожар в оазисе",
-    "where": ["data/missions/cargo.json: missions[fire-dunes].to.name"]
-  },
-  {
-    "text": "Кристаллы Короны",
-    "where": ["data/missions/cargo.json: missions[crystals-crown].title"]
-  },
+  { "text": "пожар в оазисе", "where": ["data/missions/cargo.json: missions[fire-dunes].to.name"] },
+  { "text": "Кристаллы Короны", "where": ["data/missions/cargo.json: missions[crystals-crown].title"] },
   {
     "text": "На летающем острове Корона, в километре над морем, добывают кристаллы. Забери их и привези домой. В награду — ключ-карта от «Кометы» на четверть часа.",
     "where": ["data/missions/cargo.json: missions[crystals-crown].text"]
   },
-  {
-    "text": "ящик с кристаллами",
-    "where": ["data/missions/cargo.json: missions[crystals-crown].cargo"]
-  },
-  {
-    "text": "Стройка на Короне",
-    "where": ["data/missions/cargo.json: missions[build-crown].title"]
-  },
+  { "text": "ящик с кристаллами", "where": ["data/missions/cargo.json: missions[crystals-crown].cargo"] },
+  { "text": "Стройка на Короне", "where": ["data/missions/cargo.json: missions[build-crown].title"] },
   {
     "text": "Балки и цемент для новой шахты на летающем острове. Нужен грузовой самолёт.",
     "where": ["data/missions/cargo.json: missions[build-crown].text"]
   },
-  {
-    "text": "балки и цемент",
-    "where": ["data/missions/cargo.json: missions[build-crown].cargo"]
-  },
-  {
-    "text": "Посылка в Гнездо",
-    "where": ["data/missions/cargo.json: missions[eggs-aerie].title"]
-  },
+  { "text": "балки и цемент", "where": ["data/missions/cargo.json: missions[build-crown].cargo"] },
+  { "text": "Посылка в Гнездо", "where": ["data/missions/cargo.json: missions[eggs-aerie].title"] },
   {
     "text": "Самый высокий остров, выше облаков, и самая короткая полоса архипелага: 320 метров травы. Хрупкий груз.",
     "where": ["data/missions/cargo.json: missions[eggs-aerie].text"]
   },
-  {
-    "text": "хрупкая посылка",
-    "where": ["data/missions/cargo.json: missions[eggs-aerie].cargo"]
-  },
-  {
-    "text": "Почта на Луну",
-    "where": ["data/missions/cargo.json: missions[mail-moon].title"]
-  },
+  { "text": "хрупкая посылка", "where": ["data/missions/cargo.json: missions[eggs-aerie].cargo"] },
+  { "text": "Почта на Луну", "where": ["data/missions/cargo.json: missions[mail-moon].title"] },
   {
     "text": "Луна висит в тридцати километрах над морем, к юго-востоку от Домашнего. Долететь может только ракета. Тяготение там в шесть раз слабее: садись мягко.",
     "where": ["data/missions/cargo.json: missions[mail-moon].text"]
   },
-  {
-    "text": "контейнер для лунной базы",
-    "where": ["data/missions/cargo.json: missions[mail-moon].cargo"]
-  },
-  {
-    "text": "Стая над Лагуной",
-    "where": ["data/missions/cargo.json: missions[hunt-lagoon].title"]
-  },
+  { "text": "контейнер для лунной базы", "where": ["data/missions/cargo.json: missions[mail-moon].cargo"] },
+  { "text": "Стая над Лагуной", "where": ["data/missions/cargo.json: missions[hunt-lagoon].title"] },
   {
     "text": "Над атоллом кружит стая из четырёх пиратов. В одиночку против стаи трудно: бей по одному и не подставляй хвост.",
     "where": ["data/missions/cargo.json: missions[hunt-lagoon].text"]
   },
-  {
-    "text": "охота на стаю",
-    "where": ["data/missions/cargo.json: missions[hunt-lagoon].cargo"]
-  },
-  {
-    "text": "небо над Лагуной",
-    "where": ["data/missions/cargo.json: missions[hunt-lagoon].area.name"]
-  },
-  {
-    "text": "Аркада",
-    "where": ["data/presets/arcade.json: name"]
-  },
-  {
-    "text": "Лёгкий",
-    "where": ["data/presets/easy.json: name"]
-  },
-  {
-    "text": "Хардкор",
-    "where": ["data/presets/hardcore.json: name"]
-  },
-  {
-    "text": "Реалистичный",
-    "where": ["data/presets/realistic.json: name"]
-  },
-  {
-    "text": "Тётушка Мэй",
-    "where": ["data/residents.json: traders[may].name"]
-  },
-  {
-    "text": "Шкипер Нао",
-    "where": ["data/residents.json: traders[nao].name"]
-  },
-  {
-    "text": "Хасан с Дюн",
-    "where": ["data/residents.json: traders[hasan].name"]
-  },
-  {
-    "text": "Старый Бо",
-    "where": ["data/residents.json: traders[bo].name"]
-  },
-  {
-    "text": "Рыжий Олаф",
-    "where": ["data/residents.json: traders[olaf].name"]
-  },
-  {
-    "text": "Инженер Вега",
-    "where": ["data/residents.json: traders[vega].name"]
-  },
-  {
-    "text": "Кочегар Яр",
-    "where": ["data/residents.json: traders[yar].name"]
-  },
-  {
-    "text": "Копатель Грум",
-    "where": ["data/residents.json: traders[grum].name"]
-  },
-  {
-    "text": "Сардина",
-    "where": ["data/sealife.json: fish[sardine].name"]
-  },
-  {
-    "text": "Скумбрия",
-    "where": ["data/sealife.json: fish[mackerel].name"]
-  },
-  {
-    "text": "Красный окунь",
-    "where": ["data/sealife.json: fish[snapper].name"]
-  },
-  {
-    "text": "Рыба-попугай",
-    "where": ["data/sealife.json: fish[parrot].name"]
-  },
-  {
-    "text": "Камбала",
-    "where": ["data/sealife.json: fish[flounder].name"]
-  },
-  {
-    "text": "Тунец",
-    "where": ["data/sealife.json: fish[tuna].name"]
-  },
-  {
-    "text": "Марлин",
-    "where": ["data/sealife.json: fish[marlin].name"]
-  },
-  {
-    "text": "Каменный окунь",
-    "where": ["data/sealife.json: fish[grouper].name"]
-  },
-  {
-    "text": "Жемчужная рыба",
-    "where": ["data/sealife.json: fish[pearlfish].name"]
-  },
-  {
-    "text": "Старый сапог",
-    "where": ["data/sealife.json: fish[boot].name"]
-  },
-  {
-    "text": "Смотритель маяков",
-    "where": ["data/secrets.json: sets.lighthouse"]
-  },
-  {
-    "text": "Почта моря",
-    "where": ["data/secrets.json: sets.bottle"]
-  },
-  {
-    "text": "Выше только небо",
-    "where": ["data/secrets.json: sets.summit"]
-  },
-  {
-    "text": "Лунные тайны",
-    "where": ["data/secrets.json: sets.moon"]
-  },
-  {
-    "text": "Ночной дозор",
-    "where": ["data/secrets.json: sets.night"]
-  },
-  {
-    "text": "Фейерверк над посёлком",
-    "where": ["data/secrets.json: ladder[fireworks].name"]
-  },
+  { "text": "охота на стаю", "where": ["data/missions/cargo.json: missions[hunt-lagoon].cargo"] },
+  { "text": "небо над Лагуной", "where": ["data/missions/cargo.json: missions[hunt-lagoon].area.name"] },
+  { "text": "Аркада", "where": ["data/presets/arcade.json: name"] },
+  { "text": "Лёгкий", "where": ["data/presets/easy.json: name"] },
+  { "text": "Хардкор", "where": ["data/presets/hardcore.json: name"] },
+  { "text": "Реалистичный", "where": ["data/presets/realistic.json: name"] },
+  { "text": "Тётушка Мэй", "where": ["data/residents.json: traders[may].name"] },
+  { "text": "Шкипер Нао", "where": ["data/residents.json: traders[nao].name"] },
+  { "text": "Хасан с Дюн", "where": ["data/residents.json: traders[hasan].name"] },
+  { "text": "Старый Бо", "where": ["data/residents.json: traders[bo].name"] },
+  { "text": "Рыжий Олаф", "where": ["data/residents.json: traders[olaf].name"] },
+  { "text": "Инженер Вега", "where": ["data/residents.json: traders[vega].name"] },
+  { "text": "Кочегар Яр", "where": ["data/residents.json: traders[yar].name"] },
+  { "text": "Копатель Грум", "where": ["data/residents.json: traders[grum].name"] },
+  { "text": "Сардина", "where": ["data/sealife.json: fish[sardine].name"] },
+  { "text": "Скумбрия", "where": ["data/sealife.json: fish[mackerel].name"] },
+  { "text": "Красный окунь", "where": ["data/sealife.json: fish[snapper].name"] },
+  { "text": "Рыба-попугай", "where": ["data/sealife.json: fish[parrot].name"] },
+  { "text": "Камбала", "where": ["data/sealife.json: fish[flounder].name"] },
+  { "text": "Тунец", "where": ["data/sealife.json: fish[tuna].name"] },
+  { "text": "Марлин", "where": ["data/sealife.json: fish[marlin].name"] },
+  { "text": "Каменный окунь", "where": ["data/sealife.json: fish[grouper].name"] },
+  { "text": "Жемчужная рыба", "where": ["data/sealife.json: fish[pearlfish].name"] },
+  { "text": "Старый сапог", "where": ["data/sealife.json: fish[boot].name"] },
+  { "text": "Смотритель маяков", "where": ["data/secrets.json: sets.lighthouse"] },
+  { "text": "Почта моря", "where": ["data/secrets.json: sets.bottle"] },
+  { "text": "Выше только небо", "where": ["data/secrets.json: sets.summit"] },
+  { "text": "Лунные тайны", "where": ["data/secrets.json: sets.moon"] },
+  { "text": "Ночной дозор", "where": ["data/secrets.json: sets.night"] },
+  { "text": "Фейерверк над посёлком", "where": ["data/secrets.json: ladder[fireworks].name"] },
   {
     "text": "В посёлках прослышали о бродяге, который видит то, чего не замечают другие. По ночам над ближайшим посёлком теперь пускают фейерверк.",
     "where": ["data/secrets.json: ladder[fireworks].text"]
   },
-  {
-    "text": "Северное сияние",
-    "where": ["data/secrets.json: ladder[aurora].name"]
-  },
+  { "text": "Северное сияние", "where": ["data/secrets.json: ladder[aurora].name"] },
   {
     "text": "Ночью на севере небо загорается зелёным и фиолетовым. Говорят, его видят только те, кто много летал.",
     "where": ["data/secrets.json: ladder[aurora].text"]
   },
-  {
-    "text": "Маяк Восточного мыса",
-    "where": ["data/secrets.json: secrets[lighthouse-home].name"]
-  },
-  {
-    "text": "На восточном мысу Домашнего по вечерам горит огонь.",
-    "where": ["data/secrets.json: secrets[lighthouse-home].hint"]
-  },
+  { "text": "Маяк Восточного мыса", "where": ["data/secrets.json: secrets[lighthouse-home].name"] },
+  { "text": "На восточном мысу Домашнего по вечерам горит огонь.", "where": ["data/secrets.json: secrets[lighthouse-home].hint"] },
   {
     "text": "Старый маяк Домашнего. Смотритель говорит, что таких в архипелаге четыре — и что с вершины хребта над ним видно все сразу.",
     "where": ["data/secrets.json: secrets[lighthouse-home].text"]
   },
-  {
-    "text": "Маяк Песчаной косы",
-    "where": ["data/secrets.json: secrets[lighthouse-dunes].name"]
-  },
-  {
-    "text": "Северный берег Дюн. Корабли обходят косу по его огню.",
-    "where": ["data/secrets.json: secrets[lighthouse-dunes].hint"]
-  },
+  { "text": "Маяк Песчаной косы", "where": ["data/secrets.json: secrets[lighthouse-dunes].name"] },
+  { "text": "Северный берег Дюн. Корабли обходят косу по его огню.", "where": ["data/secrets.json: secrets[lighthouse-dunes].hint"] },
   {
     "text": "Маяк на северном берегу Дюн. Песок заметает его по самую дверь, и каждую весну смотритель откапывает вход.",
     "where": ["data/secrets.json: secrets[lighthouse-dunes].text"]
   },
-  {
-    "text": "Ледяной маяк",
-    "where": ["data/secrets.json: secrets[lighthouse-frost].name"]
-  },
-  {
-    "text": "Самая северная суша архипелага.",
-    "where": ["data/secrets.json: secrets[lighthouse-frost].hint"]
-  },
-  {
-    "text": "Маяк на северном берегу Инея. Дальше на север — только вода.",
-    "where": ["data/secrets.json: secrets[lighthouse-frost].text"]
-  },
-  {
-    "text": "Маяк у вулкана",
-    "where": ["data/secrets.json: secrets[lighthouse-ember].name"]
-  },
-  {
-    "text": "Западный берег Уголька, на чёрном песке.",
-    "where": ["data/secrets.json: secrets[lighthouse-ember].hint"]
-  },
+  { "text": "Ледяной маяк", "where": ["data/secrets.json: secrets[lighthouse-frost].name"] },
+  { "text": "Самая северная суша архипелага.", "where": ["data/secrets.json: secrets[lighthouse-frost].hint"] },
+  { "text": "Маяк на северном берегу Инея. Дальше на север — только вода.", "where": ["data/secrets.json: secrets[lighthouse-frost].text"] },
+  { "text": "Маяк у вулкана", "where": ["data/secrets.json: secrets[lighthouse-ember].name"] },
+  { "text": "Западный берег Уголька, на чёрном песке.", "where": ["data/secrets.json: secrets[lighthouse-ember].hint"] },
   {
     "text": "Маяк Уголька. Когда вулкан дымит, его огонь — единственное, что видно с моря.",
     "where": ["data/secrets.json: secrets[lighthouse-ember].text"]
   },
-  {
-    "text": "Бутылка с запиской",
-    "where": ["data/secrets.json: secrets[bottle-east].name"]
-  },
+  { "text": "Бутылка с запиской", "where": ["data/secrets.json: secrets[bottle-east].name"] },
   {
     "text": "Что-то блестит на воде между Домашним и Дюнами. С воздуха не достать — садись на воду.",
     "where": ["data/secrets.json: secrets[bottle-east].hint"]
@@ -711,130 +413,64 @@
     "text": "«Кто найдёт: на самой вершине Домашнего, чуть в стороне от пика, стоят камни кругом. Мы поставили их в первый год. Поднимись и посмотри». Подписи нет.",
     "where": ["data/secrets.json: secrets[bottle-east].text"]
   },
-  {
-    "text": "Бутылка с картой",
-    "where": ["data/secrets.json: secrets[bottle-west].name"]
-  },
-  {
-    "text": "Что-то качается на волнах между Жемчужной отмелью и Лагуной.",
-    "where": ["data/secrets.json: secrets[bottle-west].hint"]
-  },
+  { "text": "Бутылка с картой", "where": ["data/secrets.json: secrets[bottle-west].name"] },
+  { "text": "Что-то качается на волнах между Жемчужной отмелью и Лагуной.", "where": ["data/secrets.json: secrets[bottle-west].hint"] },
   {
     "text": "Внутри — обрывок карты: сухогруз на дне к югу от Домашнего, и крестик у его кормы. Приписка: «Сундук не подняли. Без подводной лодки не достать».",
     "where": ["data/secrets.json: secrets[bottle-west].text"]
   },
-  {
-    "text": "Бутылка с письмом",
-    "where": ["data/secrets.json: secrets[bottle-north].name"]
-  },
-  {
-    "text": "В море к северу от Дюн что-то плавает.",
-    "where": ["data/secrets.json: secrets[bottle-north].hint"]
-  },
+  { "text": "Бутылка с письмом", "where": ["data/secrets.json: secrets[bottle-north].name"] },
+  { "text": "В море к северу от Дюн что-то плавает.", "where": ["data/secrets.json: secrets[bottle-north].hint"] },
   {
     "text": "«Ушёл жить на Зубья, на самую высокую скалу. Гостей не жду, но чай есть». Чернила расплылись, а почерк весёлый.",
     "where": ["data/secrets.json: secrets[bottle-north].text"]
   },
-  {
-    "text": "Каменный круг",
-    "where": ["data/secrets.json: secrets[circle-home].name"]
-  },
-  {
-    "text": "Самое высокое место Домашнего. Говорят, там кто-то что-то оставил.",
-    "where": ["data/secrets.json: secrets[circle-home].hint"]
-  },
+  { "text": "Каменный круг", "where": ["data/secrets.json: secrets[circle-home].name"] },
+  { "text": "Самое высокое место Домашнего. Говорят, там кто-то что-то оставил.", "where": ["data/secrets.json: secrets[circle-home].hint"] },
   {
     "text": "Девять камней кругом на высоте больше километра. Отсюда видно весь архипелаг: Дюны на востоке, дым Уголька на юге, белый Иней на севере.",
     "where": ["data/secrets.json: secrets[circle-home].text"]
   },
-  {
-    "text": "Снеговик на вершине",
-    "where": ["data/secrets.json: secrets[snowman-frost].name"]
-  },
-  {
-    "text": "На самой высокой горе архипелага кто-то стоит и не уходит.",
-    "where": ["data/secrets.json: secrets[snowman-frost].hint"]
-  },
+  { "text": "Снеговик на вершине", "where": ["data/secrets.json: secrets[snowman-frost].name"] },
+  { "text": "На самой высокой горе архипелага кто-то стоит и не уходит.", "where": ["data/secrets.json: secrets[snowman-frost].hint"] },
   {
     "text": "Снеговик на вершине Инея, в лётных очках и шарфе. Кто его слепил на высоте 1200 метров — неизвестно.",
     "where": ["data/secrets.json: secrets[snowman-frost].text"]
   },
-  {
-    "text": "Жерло Уголька",
-    "where": ["data/secrets.json: secrets[crater-ember].name"]
-  },
-  {
-    "text": "Никто не заглядывал вулкану прямо в жерло.",
-    "where": ["data/secrets.json: secrets[crater-ember].hint"]
-  },
+  { "text": "Жерло Уголька", "where": ["data/secrets.json: secrets[crater-ember].name"] },
+  { "text": "Никто не заглядывал вулкану прямо в жерло.", "where": ["data/secrets.json: secrets[crater-ember].hint"] },
   {
     "text": "Ты заглянул в жерло. Внизу светится красное и тянет теплом — восходящий поток чувствуется даже в кабине.",
     "where": ["data/secrets.json: secrets[crater-ember].text"]
   },
-  {
-    "text": "Пирамида в песках",
-    "where": ["data/secrets.json: secrets[pyramid-dunes].name"]
-  },
-  {
-    "text": "На самом высоком бархане Дюн из песка торчит что-то слишком ровное.",
-    "where": ["data/secrets.json: secrets[pyramid-dunes].hint"]
-  },
+  { "text": "Пирамида в песках", "where": ["data/secrets.json: secrets[pyramid-dunes].name"] },
+  { "text": "На самом высоком бархане Дюн из песка торчит что-то слишком ровное.", "where": ["data/secrets.json: secrets[pyramid-dunes].hint"] },
   {
     "text": "Небольшая пирамида на вершине Дюн. Камень старше любого посёлка архипелага. Входа нет.",
     "where": ["data/secrets.json: secrets[pyramid-dunes].text"]
   },
-  {
-    "text": "Табличка на Короне",
-    "where": ["data/secrets.json: secrets[sign-crown].name"]
-  },
-  {
-    "text": "На самой макушке Короны что-то торчит. Наверняка что-то важное.",
-    "where": ["data/secrets.json: secrets[sign-crown].hint"]
-  },
+  { "text": "Табличка на Короне", "where": ["data/secrets.json: secrets[sign-crown].name"] },
+  { "text": "На самой макушке Короны что-то торчит. Наверняка что-то важное.", "where": ["data/secrets.json: secrets[sign-crown].hint"] },
   {
     "text": "Табличка на самой высокой точке Короны: «Здесь ничего нет. Лети дальше». Ниже мелко приписано: «Но раз уж прилетел — держи монетку».",
     "where": ["data/secrets.json: secrets[sign-crown].text"]
   },
-  {
-    "text": "Хижина отшельника",
-    "where": ["data/secrets.json: secrets[hermit-stacks].name"]
-  },
-  {
-    "text": "На Зубьях кто-то живёт выше чаек.",
-    "where": ["data/secrets.json: secrets[hermit-stacks].hint"]
-  },
+  { "text": "Хижина отшельника", "where": ["data/secrets.json: secrets[hermit-stacks].name"] },
+  { "text": "На Зубьях кто-то живёт выше чаек.", "where": ["data/secrets.json: secrets[hermit-stacks].hint"] },
   {
     "text": "Хижина на самой высокой скале Зубьев. Из трубы идёт дым, на верёвке сушится рыба. Отшельник машет рукой и показывает на чайник.",
     "where": ["data/secrets.json: secrets[hermit-stacks].text"]
   },
-  {
-    "text": "Гнездо великой птицы",
-    "where": ["data/secrets.json: secrets[nest-aerie].name"]
-  },
-  {
-    "text": "Остров Гнездо назвали так не просто так. Ищи на самом верху.",
-    "where": ["data/secrets.json: secrets[nest-aerie].hint"]
-  },
+  { "text": "Гнездо великой птицы", "where": ["data/secrets.json: secrets[nest-aerie].name"] },
+  { "text": "Остров Гнездо назвали так не просто так. Ищи на самом верху.", "where": ["data/secrets.json: secrets[nest-aerie].hint"] },
   {
     "text": "Гнездо шириной с дом и три яйца размером с бочку. Хозяйки не видно. Может, это и к лучшему.",
     "where": ["data/secrets.json: secrets[nest-aerie].text"]
   },
-  {
-    "text": "Гамак на краю света",
-    "where": ["data/secrets.json: secrets[hammock-lagoon].name"]
-  },
-  {
-    "text": "Самый западный клочок суши архипелага. Там кто-то отдыхает.",
-    "where": ["data/secrets.json: secrets[hammock-lagoon].hint"]
-  },
-  {
-    "text": "Две пальмы, гамак и табличка: «Дальше на запад ничего нет. Проверено».",
-    "where": ["data/secrets.json: secrets[hammock-lagoon].text"]
-  },
-  {
-    "text": "Великая жемчужница",
-    "where": ["data/secrets.json: secrets[pearl-shoal].name"]
-  },
+  { "text": "Гамак на краю света", "where": ["data/secrets.json: secrets[hammock-lagoon].name"] },
+  { "text": "Самый западный клочок суши архипелага. Там кто-то отдыхает.", "where": ["data/secrets.json: secrets[hammock-lagoon].hint"] },
+  { "text": "Две пальмы, гамак и табличка: «Дальше на запад ничего нет. Проверено».", "where": ["data/secrets.json: secrets[hammock-lagoon].text"] },
+  { "text": "Великая жемчужница", "where": ["data/secrets.json: secrets[pearl-shoal].name"] },
   {
     "text": "Жемчужная отмель названа в честь одной раковины. Она лежит на мелководье к югу от Плавника — сядь на воду рядом.",
     "where": ["data/secrets.json: secrets[pearl-shoal].hint"]
@@ -843,10 +479,7 @@
     "text": "Раковина размером с лодку лежит на дне по колено в воде. Створки приоткрыты, внутри — жемчужина с человеческую голову. Жители Плавника её не трогают: говорят, пока она здесь, рыба не уйдёт.",
     "where": ["data/secrets.json: secrets[pearl-shoal].text"]
   },
-  {
-    "text": "Сундук сухогруза",
-    "where": ["data/secrets.json: secrets[chest-wreck].name"]
-  },
+  { "text": "Сундук сухогруза", "where": ["data/secrets.json: secrets[chest-wreck].name"] },
   {
     "text": "У затонувшего сухогруза на дне осталось то, что не успели поднять. Нужна подводная лодка.",
     "where": ["data/secrets.json: secrets[chest-wreck].hint"]
@@ -855,22 +488,13 @@
     "text": "Сундук у кормы затонувшего сухогруза. Замок сгнил, внутри — судовая касса. Теперь она твоя.",
     "where": ["data/secrets.json: secrets[chest-wreck].text"]
   },
-  {
-    "text": "Старый кит",
-    "where": ["data/secrets.json: secrets[whale].name"]
-  },
-  {
-    "text": "В открытом море к западу от Зубьев рыбаки видят фонтан. Пройди низко над водой.",
-    "where": ["data/secrets.json: secrets[whale].hint"]
-  },
+  { "text": "Старый кит", "where": ["data/secrets.json: secrets[whale].name"] },
+  { "text": "В открытом море к западу от Зубьев рыбаки видят фонтан. Пройди низко над водой.", "where": ["data/secrets.json: secrets[whale].hint"] },
   {
     "text": "Кит длиной с грузовую баржу ходит по кругу в открытом море. Он выдохнул фонтан прямо под тобой — кажется, поздоровался.",
     "where": ["data/secrets.json: secrets[whale].text"]
   },
-  {
-    "text": "Корабль без команды",
-    "where": ["data/secrets.json: secrets[ghost-ship].name"]
-  },
+  { "text": "Корабль без команды", "where": ["data/secrets.json: secrets[ghost-ship].name"] },
   {
     "text": "Далеко на юге, где нет ни одного острова, ходит парусник. Его видели многие, но никто — вблизи.",
     "where": ["data/secrets.json: secrets[ghost-ship].hint"]
@@ -879,22 +503,13 @@
     "text": "Парусник с рваными парусами идёт сам по себе. На палубе никого, штурвал поворачивается. В судовом журнале последняя запись: «Ушли искать край карты».",
     "where": ["data/secrets.json: secrets[ghost-ship].text"]
   },
-  {
-    "text": "Воздухоплаватель",
-    "where": ["data/secrets.json: secrets[balloon].name"]
-  },
-  {
-    "text": "Над Домашним плывёт что-то круглое и полосатое. Подлети поближе.",
-    "where": ["data/secrets.json: secrets[balloon].hint"]
-  },
+  { "text": "Воздухоплаватель", "where": ["data/secrets.json: secrets[balloon].name"] },
+  { "text": "Над Домашним плывёт что-то круглое и полосатое. Подлети поближе.", "where": ["data/secrets.json: secrets[balloon].hint"] },
   {
     "text": "Воздушный шар с корзиной. Воздухоплаватель машет шляпой и кричит, что летает здесь дольше, чем существует аэродром.",
     "where": ["data/secrets.json: secrets[balloon].text"]
   },
-  {
-    "text": "Сердце Небесной гавани",
-    "where": ["data/secrets.json: secrets[heart-skyhaven].name"]
-  },
+  { "text": "Сердце Небесной гавани", "where": ["data/secrets.json: secrets[heart-skyhaven].name"] },
   {
     "text": "Почему острова висят в воздухе? Ответ — под ними. Пролети под Небесной гаванью у самой воды.",
     "where": ["data/secrets.json: secrets[heart-skyhaven].hint"]
@@ -903,34 +518,19 @@
     "text": "Под самым низким зубцом острова висит кристалл и светится голубым. От него гудит воздух. Вот на чём держатся летающие острова.",
     "where": ["data/secrets.json: secrets[heart-skyhaven].text"]
   },
-  {
-    "text": "Тарелка в кратере",
-    "where": ["data/secrets.json: secrets[ufo-moon].name"]
-  },
-  {
-    "text": "На западном краю Луны что-то блестит не так, как камень.",
-    "where": ["data/secrets.json: secrets[ufo-moon].hint"]
-  },
+  { "text": "Тарелка в кратере", "where": ["data/secrets.json: secrets[ufo-moon].name"] },
+  { "text": "На западном краю Луны что-то блестит не так, как камень.", "where": ["data/secrets.json: secrets[ufo-moon].hint"] },
   {
     "text": "Летающая тарелка, наполовину ушедшая в лунную пыль. Огни по ободу ещё мигают. Хозяева, судя по следам, ушли пешком.",
     "where": ["data/secrets.json: secrets[ufo-moon].text"]
   },
-  {
-    "text": "Чужой флаг",
-    "where": ["data/secrets.json: secrets[flag-moon].name"]
-  },
-  {
-    "text": "Кто-то был на вершине Луны раньше тебя.",
-    "where": ["data/secrets.json: secrets[flag-moon].hint"]
-  },
+  { "text": "Чужой флаг", "where": ["data/secrets.json: secrets[flag-moon].name"] },
+  { "text": "Кто-то был на вершине Луны раньше тебя.", "where": ["data/secrets.json: secrets[flag-moon].hint"] },
   {
     "text": "Флаг на самой высокой точке Луны и цепочка следов. На флаге — самолётик. Кто-то из бродяг добрался сюда раньше.",
     "where": ["data/secrets.json: secrets[flag-moon].text"]
   },
-  {
-    "text": "Светящиеся круги",
-    "where": ["data/secrets.json: secrets[glow-rings].name"]
-  },
+  { "text": "Светящиеся круги", "where": ["data/secrets.json: secrets[glow-rings].name"] },
   {
     "text": "Рыбаки с Небесной гавани говорят: ночью к востоку от Домашнего море светится кругами. Днём там ничего нет.",
     "where": ["data/secrets.json: secrets[glow-rings].hint"]
@@ -939,22 +539,13 @@
     "text": "На чёрной воде расходятся голубые кольца — одно за другим, из одной точки. Это светится планктон: что-то большое ходит под ним кругами.",
     "where": ["data/secrets.json: secrets[glow-rings].text"]
   },
-  {
-    "text": "Упавшая звезда",
-    "where": ["data/secrets.json: secrets[fallen-star].name"]
-  },
-  {
-    "text": "Ночью на западе Дюн из песка бьёт тонкий голубой луч. К утру он гаснет.",
-    "where": ["data/secrets.json: secrets[fallen-star].hint"]
-  },
+  { "text": "Упавшая звезда", "where": ["data/secrets.json: secrets[fallen-star].name"] },
+  { "text": "Ночью на западе Дюн из песка бьёт тонкий голубой луч. К утру он гаснет.", "where": ["data/secrets.json: secrets[fallen-star].hint"] },
   {
     "text": "В песке лежит камень с неба, ещё тёплый. Днём он чёрный и незаметный, а ночью светится изнутри. Караванщики обходят его стороной.",
     "where": ["data/secrets.json: secrets[fallen-star].text"]
   },
-  {
-    "text": "Смотритель, который не ушёл",
-    "where": ["data/secrets.json: secrets[lighthouse-ghost].name"]
-  },
+  { "text": "Смотритель, который не ушёл", "where": ["data/secrets.json: secrets[lighthouse-ghost].name"] },
   {
     "text": "У маяка на Инее по ночам кто-то ходит с фонарём. Смотритель клянётся, что спит в это время.",
     "where": ["data/secrets.json: secrets[lighthouse-ghost].hint"]
@@ -963,10 +554,7 @@
     "text": "Бледная фигура с фонарём обходит маяк по кругу. Первый смотритель Инея обещал зажигать огонь каждую ночь — и держит слово.",
     "where": ["data/secrets.json: secrets[lighthouse-ghost].text"]
   },
-  {
-    "text": "Белая акула",
-    "where": ["data/secrets.json: secrets[white-shark].name"]
-  },
+  { "text": "Белая акула", "where": ["data/secrets.json: secrets[white-shark].name"] },
   {
     "text": "На юго-западе, под Короной, рыбаки не ловят: говорят, там ходит акула белая, как парус, и длиной с баржу.",
     "where": ["data/secrets.json: secrets[white-shark].hint"]
@@ -975,338 +563,146 @@
     "text": "Белая акула длиной с баржу режет воду высоким плавником. Она здесь одна и никуда не торопится. Садиться на воду рядом не стоит.",
     "where": ["data/secrets.json: secrets[white-shark].text"]
   },
-  {
-    "text": "колёса и поплавки",
-    "where": ["data/shop.json: aircraft[vagabond].tags[0]"]
-  },
-  {
-    "text": "Лёгкая амфибия. Садится на полосу и на воду. С неё всё начинается.",
-    "where": ["data/shop.json: aircraft[vagabond].text"]
-  },
+  { "text": "колёса и поплавки", "where": ["data/shop.json: aircraft[vagabond].tags[0]"] },
+  { "text": "Лёгкая амфибия. Садится на полосу и на воду. С неё всё начинается.", "where": ["data/shop.json: aircraft[vagabond].text"] },
   {
     "text": "колёса",
     "where": ["data/shop.json: aircraft[trainer].tags[0]", "data/shop.json: aircraft[mule].tags[0]", "data/shop.json: aircraft[swift].tags[0]"]
   },
-  {
-    "text": "Учебный самолёт, как настоящая Cessna 172. Медленный, честный, прощает мало.",
-    "where": ["data/shop.json: aircraft[trainer].text"]
-  },
-  {
-    "text": "большой груз",
-    "where": ["data/shop.json: aircraft[mule].tags[1]"]
-  },
-  {
-    "text": "Грузовой «Мул». Берёт втрое больше груза, взлетает с коротких полос. Небыстрый.",
-    "where": ["data/shop.json: aircraft[mule].text"]
-  },
-  {
-    "text": "пилотаж",
-    "where": ["data/shop.json: aircraft[swift].tags[1]"]
-  },
-  {
-    "text": "Пилотажный «Стриж». Лёгкий, вёрткий, быстрый. Груза почти не берёт.",
-    "where": ["data/shop.json: aircraft[swift].text"]
-  },
-  {
-    "text": "вертолёт",
-    "where": ["data/shop.json: aircraft[dragonfly].tags[0]"]
-  },
-  {
-    "text": "садится где угодно",
-    "where": ["data/shop.json: aircraft[dragonfly].tags[1]"]
-  },
+  { "text": "Учебный самолёт, как настоящая Cessna 172. Медленный, честный, прощает мало.", "where": ["data/shop.json: aircraft[trainer].text"] },
+  { "text": "большой груз", "where": ["data/shop.json: aircraft[mule].tags[1]"] },
+  { "text": "Грузовой «Мул». Берёт втрое больше груза, взлетает с коротких полос. Небыстрый.", "where": ["data/shop.json: aircraft[mule].text"] },
+  { "text": "пилотаж", "where": ["data/shop.json: aircraft[swift].tags[1]"] },
+  { "text": "Пилотажный «Стриж». Лёгкий, вёрткий, быстрый. Груза почти не берёт.", "where": ["data/shop.json: aircraft[swift].text"] },
+  { "text": "вертолёт", "where": ["data/shop.json: aircraft[dragonfly].tags[0]"] },
+  { "text": "садится где угодно", "where": ["data/shop.json: aircraft[dragonfly].tags[1]"] },
   {
     "text": "Вертолёт «Стрекоза». Взлетает и садится без полосы: на площадку, на скалу, на воду.",
     "where": ["data/shop.json: aircraft[dragonfly].text"]
   },
-  {
-    "text": "катер",
-    "where": ["data/shop.json: aircraft[gull].tags[0]"]
-  },
-  {
-    "text": "по воде",
-    "where": ["data/shop.json: aircraft[gull].tags[1]"]
-  },
+  { "text": "катер", "where": ["data/shop.json: aircraft[gull].tags[0]"] },
+  { "text": "по воде", "where": ["data/shop.json: aircraft[gull].tags[1]"] },
   {
     "text": "Быстрый катер «Чайка». Не летает и не ныряет, зато недорог и резв. Причаливает к пирсам и городам на воде.",
     "where": ["data/shop.json: aircraft[gull].text"]
   },
-  {
-    "text": "грузовое судно",
-    "where": ["data/shop.json: aircraft[barge].tags[0]"]
-  },
-  {
-    "text": "огромный трюм",
-    "where": ["data/shop.json: aircraft[barge].tags[1]"]
-  },
+  { "text": "грузовое судно", "where": ["data/shop.json: aircraft[barge].tags[0]"] },
+  { "text": "огромный трюм", "where": ["data/shop.json: aircraft[barge].tags[1]"] },
   {
     "text": "Грузовая «Баржа». Идёт медленно, зато берёт тонну с лишним — в десять раз больше лёгкого самолёта. Для торговли по морю.",
     "where": ["data/shop.json: aircraft[barge].text"]
   },
-  {
-    "text": "лодка",
-    "where": ["data/shop.json: aircraft[nautilus].tags[0]"]
-  },
-  {
-    "text": "ныряет",
-    "where": ["data/shop.json: aircraft[nautilus].tags[1]"]
-  },
+  { "text": "лодка", "where": ["data/shop.json: aircraft[nautilus].tags[0]"] },
+  { "text": "ныряет", "where": ["data/shop.json: aircraft[nautilus].tags[1]"] },
   {
     "text": "Ныряющая лодка «Наутилус». Не летает, зато ходит под водой: рифы, затонувшие корабли, рыбы.",
     "where": ["data/shop.json: aircraft[nautilus].text"]
   },
-  {
-    "text": "реактивный",
-    "where": ["data/shop.json: aircraft[falcon].tags[1]"]
-  },
-  {
-    "text": "Истребитель «Сокол». Очень быстрый. Нужна длинная полоса и твёрдая рука.",
-    "where": ["data/shop.json: aircraft[falcon].text"]
-  },
-  {
-    "text": "ракета",
-    "where": ["data/shop.json: aircraft[comet].tags[0]"]
-  },
-  {
-    "text": "без полосы",
-    "where": ["data/shop.json: aircraft[comet].tags[1]"]
-  },
-  {
-    "text": "космос",
-    "where": ["data/shop.json: aircraft[comet].tags[2]"]
-  },
+  { "text": "реактивный", "where": ["data/shop.json: aircraft[falcon].tags[1]"] },
+  { "text": "Истребитель «Сокол». Очень быстрый. Нужна длинная полоса и твёрдая рука.", "where": ["data/shop.json: aircraft[falcon].text"] },
+  { "text": "ракета", "where": ["data/shop.json: aircraft[comet].tags[0]"] },
+  { "text": "без полосы", "where": ["data/shop.json: aircraft[comet].tags[1]"] },
+  { "text": "космос", "where": ["data/shop.json: aircraft[comet].tags[2]"] },
   {
     "text": "Ракетный аппарат «Комета». Поднимается на двигателе, воздух ему не нужен. Единственный, кто долетает до Луны.",
     "where": ["data/shop.json: aircraft[comet].text"]
   },
-  {
-    "text": "Мотор",
-    "where": ["data/shop.json: upgrades[engine].name"]
-  },
-  {
-    "text": "Больше тяги: короче разбег, быстрее набор и полёт.",
-    "where": ["data/shop.json: upgrades[engine].text"]
-  },
-  {
-    "text": "Тормоза",
-    "where": ["data/shop.json: upgrades[brakes].name"]
-  },
-  {
-    "text": "Короче пробег после посадки.",
-    "where": ["data/shop.json: upgrades[brakes].text"]
-  },
-  {
-    "text": "Усиленное шасси",
-    "where": ["data/shop.json: upgrades[gear].name"]
-  },
-  {
-    "text": "Прощает более жёсткую посадку.",
-    "where": ["data/shop.json: upgrades[gear].text"]
-  },
-  {
-    "text": "Грузовой отсек",
-    "where": ["data/shop.json: upgrades[cargo].name"]
-  },
-  {
-    "text": "Берёт более тяжёлый груз: открывает дорогие рейсы.",
-    "where": ["data/shop.json: upgrades[cargo].text"]
-  },
-  {
-    "text": "Пулемёт «Трещотка»",
-    "where": ["data/shop.json: weapons[rattle].name"]
-  },
-  {
-    "text": "Простой пулемёт. Чтобы сбить пирата, нужна длинная очередь с близкого расстояния.",
-    "where": ["data/shop.json: weapons[rattle].text"]
-  },
-  {
-    "text": "Спарка «Шершень»",
-    "where": ["data/shop.json: weapons[hornet].name"]
-  },
-  {
-    "text": "Два ствола: почти вдвое больше пуль в секунду и бьёт дальше.",
-    "where": ["data/shop.json: weapons[hornet].text"]
-  },
-  {
-    "text": "Пушка «Кувалда»",
-    "where": ["data/shop.json: weapons[hammer].name"]
-  },
-  {
-    "text": "Стреляет редко, но двух попаданий хватает. Достаёт издалека.",
-    "where": ["data/shop.json: weapons[hammer].text"]
-  },
-  {
-    "text": "Кубическая тропа",
-    "where": ["data/trials.json: trials[green-path].name"]
-  },
+  { "text": "Мотор", "where": ["data/shop.json: upgrades[engine].name"] },
+  { "text": "Больше тяги: короче разбег, быстрее набор и полёт.", "where": ["data/shop.json: upgrades[engine].text"] },
+  { "text": "Тормоза", "where": ["data/shop.json: upgrades[brakes].name"] },
+  { "text": "Короче пробег после посадки.", "where": ["data/shop.json: upgrades[brakes].text"] },
+  { "text": "Усиленное шасси", "where": ["data/shop.json: upgrades[gear].name"] },
+  { "text": "Прощает более жёсткую посадку.", "where": ["data/shop.json: upgrades[gear].text"] },
+  { "text": "Грузовой отсек", "where": ["data/shop.json: upgrades[cargo].name"] },
+  { "text": "Берёт более тяжёлый груз: открывает дорогие рейсы.", "where": ["data/shop.json: upgrades[cargo].text"] },
+  { "text": "Пулемёт «Трещотка»", "where": ["data/shop.json: weapons[rattle].name"] },
+  { "text": "Простой пулемёт. Чтобы сбить пирата, нужна длинная очередь с близкого расстояния.", "where": ["data/shop.json: weapons[rattle].text"] },
+  { "text": "Спарка «Шершень»", "where": ["data/shop.json: weapons[hornet].name"] },
+  { "text": "Два ствола: почти вдвое больше пуль в секунду и бьёт дальше.", "where": ["data/shop.json: weapons[hornet].text"] },
+  { "text": "Пушка «Кувалда»", "where": ["data/shop.json: weapons[hammer].name"] },
+  { "text": "Стреляет редко, но двух попаданий хватает. Достаёт издалека.", "where": ["data/shop.json: weapons[hammer].text"] },
+  { "text": "Кубическая тропа", "where": ["data/trials.json: trials[green-path].name"] },
   {
     "text": "Первая полоса препятствий: провалы в один кубик, лестница, узкая доска. Упал — начнёшь с последней золотой площадки.",
     "where": ["data/trials.json: trials[green-path].text"]
   },
-  {
-    "text": "Лавовые столбы",
-    "where": ["data/trials.json: trials[lava-pillars].name"]
-  },
+  { "text": "Лавовые столбы", "where": ["data/trials.json: trials[lava-pillars].name"] },
   {
     "text": "Над лавой Уголька. Столбы в один кубик, мигающие плиты — они исчезают, дождись, пока появятся.",
     "where": ["data/trials.json: trials[lava-pillars].text"]
   },
-  {
-    "text": "Небесная лестница",
-    "where": ["data/trials.json: trials[sky-ladder].name"]
-  },
+  { "text": "Небесная лестница", "where": ["data/trials.json: trials[sky-ladder].name"] },
   {
     "text": "Самая трудная: провалы в три кубика берутся только с разбега (Shift), столбы далеко друг от друга.",
     "where": ["data/trials.json: trials[sky-ladder].text"]
   },
-  {
-    "text": "Ледяные ступени",
-    "where": ["data/trials.json: trials[ice-steps].name"]
-  },
-  {
-    "text": "Над чёрной водой Инея. Узкие ледяные доски и мигающие льдины: не спеши на них.",
-    "where": ["data/trials.json: trials[ice-steps].text"]
-  },
-  {
-    "text": "Руины в песках",
-    "where": ["data/trials.json: trials[dune-ruins].name"]
-  },
-  {
-    "text": "Обломки старых колонн на Дюнах. Столбы стоят неровно — смотри, куда прыгаешь.",
-    "where": ["data/trials.json: trials[dune-ruins].text"]
-  },
-  {
-    "text": "Лунные прыжки",
-    "where": ["data/trials.json: trials[moon-hop].name"]
-  },
+  { "text": "Ледяные ступени", "where": ["data/trials.json: trials[ice-steps].name"] },
+  { "text": "Над чёрной водой Инея. Узкие ледяные доски и мигающие льдины: не спеши на них.", "where": ["data/trials.json: trials[ice-steps].text"] },
+  { "text": "Руины в песках", "where": ["data/trials.json: trials[dune-ruins].name"] },
+  { "text": "Обломки старых колонн на Дюнах. Столбы стоят неровно — смотри, куда прыгаешь.", "where": ["data/trials.json: trials[dune-ruins].text"] },
+  { "text": "Лунные прыжки", "where": ["data/trials.json: trials[moon-hop].name"] },
   {
     "text": "На Луне всё весит втрое меньше: прыжок уносит на шесть кубиков. Провалы здесь такие, что на Земле их не взять.",
     "where": ["data/trials.json: trials[moon-hop].text"]
   },
-  {
-    "text": "Зелёный лабиринт",
-    "where": ["data/trials.json: trials[hedge-maze].name"]
-  },
+  { "text": "Зелёный лабиринт", "where": ["data/trials.json: trials[hedge-maze].name"] },
   {
     "text": "Не полоса препятствий, а лабиринт из живой изгороди на Короне. Найди выход; три кристалла спрятаны в тупиках.",
     "where": ["data/trials.json: trials[hedge-maze].text"]
   },
-  {
-    "text": "Архипелаг",
-    "where": ["data/worlds/archipelago.json: name"]
-  },
+  { "text": "Архипелаг", "where": ["data/worlds/archipelago.json: name"] },
   {
     "text": "Домашний",
     "where": ["data/worlds/archipelago.json: islands[home].name", "data/worlds/archipelago.json: islands[home].airfields[home].name"]
   },
-  {
-    "text": "Тихая Гавань",
-    "where": ["data/worlds/archipelago.json: islands[home].settlements[haven].name"]
-  },
-  {
-    "text": "Восточный хребет",
-    "where": ["data/worlds/archipelago.json: islands[home].mountains[0].name"]
-  },
-  {
-    "text": "Северная стена",
-    "where": ["data/worlds/archipelago.json: islands[home].mountains[1].name"]
-  },
-  {
-    "text": "Морской водопад",
-    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[0].name"]
-  },
-  {
-    "text": "Западный каскад",
-    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[1].name"]
-  },
-  {
-    "text": "Водопад у Северной стены",
-    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[2].name"]
-  },
-  {
-    "text": "Северный водопад",
-    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[3].name"]
-  },
+  { "text": "Тихая Гавань", "where": ["data/worlds/archipelago.json: islands[home].settlements[haven].name"] },
+  { "text": "Восточный хребет", "where": ["data/worlds/archipelago.json: islands[home].mountains[0].name"] },
+  { "text": "Северная стена", "where": ["data/worlds/archipelago.json: islands[home].mountains[1].name"] },
+  { "text": "Морской водопад", "where": ["data/worlds/archipelago.json: islands[home].waterfalls[0].name"] },
+  { "text": "Западный каскад", "where": ["data/worlds/archipelago.json: islands[home].waterfalls[1].name"] },
+  { "text": "Водопад у Северной стены", "where": ["data/worlds/archipelago.json: islands[home].waterfalls[2].name"] },
+  { "text": "Северный водопад", "where": ["data/worlds/archipelago.json: islands[home].waterfalls[3].name"] },
   {
     "text": "Дюны",
     "where": ["data/worlds/archipelago.json: islands[dunes].name", "data/worlds/archipelago.json: islands[dunes].airfields[dunes].name"]
   },
-  {
-    "text": "Аль-Кантара",
-    "where": ["data/worlds/archipelago.json: islands[dunes].settlements[alkantara].name"]
-  },
+  { "text": "Аль-Кантара", "where": ["data/worlds/archipelago.json: islands[dunes].settlements[alkantara].name"] },
   {
     "text": "Уголёк",
     "where": ["data/worlds/archipelago.json: islands[ember].name", "data/worlds/archipelago.json: islands[ember].airfields[ember].name"]
   },
-  {
-    "text": "Шлак",
-    "where": ["data/worlds/archipelago.json: islands[ember].settlements[slag].name"]
-  },
+  { "text": "Шлак", "where": ["data/worlds/archipelago.json: islands[ember].settlements[slag].name"] },
   {
     "text": "Иней",
     "where": ["data/worlds/archipelago.json: islands[frost].name", "data/worlds/archipelago.json: islands[frost].airfields[frost].name"]
   },
-  {
-    "text": "Нордвик",
-    "where": ["data/worlds/archipelago.json: islands[frost].settlements[nordvik].name"]
-  },
-  {
-    "text": "Ледяные зубцы",
-    "where": ["data/worlds/archipelago.json: islands[frost].mountains[0].name"]
-  },
-  {
-    "text": "Ледяной водопад",
-    "where": ["data/worlds/archipelago.json: islands[frost].waterfalls[0].name"]
-  },
-  {
-    "text": "Талый ручей",
-    "where": ["data/worlds/archipelago.json: islands[frost].waterfalls[1].name"]
-  },
+  { "text": "Нордвик", "where": ["data/worlds/archipelago.json: islands[frost].settlements[nordvik].name"] },
+  { "text": "Ледяные зубцы", "where": ["data/worlds/archipelago.json: islands[frost].mountains[0].name"] },
+  { "text": "Ледяной водопад", "where": ["data/worlds/archipelago.json: islands[frost].waterfalls[0].name"] },
+  { "text": "Талый ручей", "where": ["data/worlds/archipelago.json: islands[frost].waterfalls[1].name"] },
   {
     "text": "Лагуна",
     "where": ["data/worlds/archipelago.json: islands[lagoon].name", "data/worlds/archipelago.json: islands[lagoon].airfields[lagoon].name"]
   },
-  {
-    "text": "Мотыльки",
-    "where": ["data/worlds/archipelago.json: islands[lagoon].settlements[moths].name"]
-  },
-  {
-    "text": "Зубья",
-    "where": ["data/worlds/archipelago.json: islands[stacks].name"]
-  },
-  {
-    "text": "Маяк",
-    "where": ["data/worlds/archipelago.json: islands[stacks].settlements[beacon].name"]
-  },
+  { "text": "Мотыльки", "where": ["data/worlds/archipelago.json: islands[lagoon].settlements[moths].name"] },
+  { "text": "Зубья", "where": ["data/worlds/archipelago.json: islands[stacks].name"] },
+  { "text": "Маяк", "where": ["data/worlds/archipelago.json: islands[stacks].settlements[beacon].name"] },
   {
     "text": "Небесная гавань",
     "where": ["data/worlds/archipelago.json: islands[skyhaven].name", "data/worlds/archipelago.json: islands[skyhaven].airfields[skyhaven].name"]
   },
-  {
-    "text": "Верхний город",
-    "where": ["data/worlds/archipelago.json: islands[skyhaven].settlements[skytown].name"]
-  },
+  { "text": "Верхний город", "where": ["data/worlds/archipelago.json: islands[skyhaven].settlements[skytown].name"] },
   {
     "text": "Корона",
     "where": ["data/worlds/archipelago.json: islands[crown].name", "data/worlds/archipelago.json: islands[crown].airfields[crown].name"]
   },
-  {
-    "text": "Копи Короны",
-    "where": ["data/worlds/archipelago.json: islands[crown].settlements[crownworks].name"]
-  },
+  { "text": "Копи Короны", "where": ["data/worlds/archipelago.json: islands[crown].settlements[crownworks].name"] },
   {
     "text": "Гнездо",
     "where": ["data/worlds/archipelago.json: islands[aerie].name", "data/worlds/archipelago.json: islands[aerie].airfields[aerie].name"]
   },
-  {
-    "text": "Пост Гнездо",
-    "where": ["data/worlds/archipelago.json: islands[aerie].settlements[aeriepost].name"]
-  },
-  {
-    "text": "Луна",
-    "where": ["data/worlds/archipelago.json: islands[moon].name"]
-  },
+  { "text": "Пост Гнездо", "where": ["data/worlds/archipelago.json: islands[aerie].settlements[aeriepost].name"] },
+  { "text": "Луна", "where": ["data/worlds/archipelago.json: islands[moon].name"] },
   {
     "text": "Лунная база",
     "where": [
@@ -1314,16 +710,643 @@
       "data/worlds/archipelago.json: islands[moon].settlements[moonbase].name"
     ]
   },
+  { "text": "Жемчужная отмель", "where": ["data/worlds/archipelago.json: islands[shoal].name"] },
+  { "text": "Шхуна у Зубьев", "where": ["data/worlds/archipelago.json: diveSites[wreck-stacks].name"] },
+  { "text": "Риф у Дюн", "where": ["data/worlds/archipelago.json: diveSites[reef-dunes].name"] },
+  { "text": "Не загружено: {0}", "where": ["packages/client/src/app.js", "packages/client/src/game.js"] },
+  { "text": "Сохранение загружено.", "where": ["packages/client/src/app.js", "packages/client/src/game.js"] },
+  { "text": "это задание сейчас недоступно", "where": ["packages/client/src/app.js"] },
+  { "text": "Собираю сцену…", "where": ["packages/client/src/app.js"] },
+  { "text": "Ошибка генерации островов: {0}", "where": ["packages/client/src/app.js"] },
+  { "text": "Слишком жёсткая посадка", "where": ["packages/client/src/game.js"] },
+  { "text": "Удар о землю крылом, хвостом или фюзеляжем", "where": ["packages/client/src/game.js"] },
+  { "text": "Винт задел землю", "where": ["packages/client/src/game.js"] },
+  { "text": "Шасси не выдержало удара", "where": ["packages/client/src/game.js"] },
+  { "text": "Приводнение: этот самолёт на воду не садится", "where": ["packages/client/src/game.js"] },
+  { "text": "Перегрузка разрушила самолёт", "where": ["packages/client/src/game.js"] },
+  { "text": "такого аппарата нет", "where": ["packages/client/src/game.js", "packages/game-core/src/shop.js"] },
+  { "text": "сначала сядь и остановись", "where": ["packages/client/src/game.js"] },
+  { "text": "игра ещё не начата", "where": ["packages/client/src/game.js"] },
+  { "text": "после аварии сохраниться нельзя", "where": ["packages/client/src/game.js"] },
+  { "text": "идёт проигрывание записи", "where": ["packages/client/src/game.js"] },
+  { "text": "браузер не дал записать сохранение", "where": ["packages/client/src/game.js"] },
+  { "text": "острова ещё строятся, подожди пару секунд", "where": ["packages/client/src/game.js"] },
+  { "text": "сохранений нет", "where": ["packages/client/src/game.js"] },
+  { "text": "сохранение не подходит к этой версии игры", "where": ["packages/client/src/game.js"] },
+  { "text": "сядь и остановись на аэродроме острова", "where": ["packages/client/src/game.js"] },
+  { "text": "трюм полон", "where": ["packages/client/src/game.js", "packages/game-core/src/economy.js"] },
+  { "text": "не хватает монет", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: имя +{1}.", "where": ["packages/client/src/game.js"] },
+  { "text": "склад этого карьера на другом острове", "where": ["packages/client/src/game.js"] },
+  { "text": "Рыбалка: {0}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Удочка заброшена. Жди, пока поплавок дёрнется, и жми E.", "where": ["packages/client/src/game.js"] },
+  { "text": "Клюёт! Жми E!", "where": ["packages/client/src/game.js"] },
+  { "text": "Рано: рыба ушла. Жди поклёвки.", "where": ["packages/client/src/game.js"] },
+  { "text": "Сорвалась. E — забросить снова.", "where": ["packages/client/src/game.js"] },
+  { "text": "Леска оборвалась: рыбачат стоя на месте.", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}. Бывает. E — забросить снова.", "where": ["packages/client/src/game.js"] },
+  { "text": "Поймал: {0}, {1} кг — твой рекорд.", "where": ["packages/client/src/game.js"] },
+  { "text": "Поймал: {0}, {1} кг.", "where": ["packages/client/src/game.js"] },
+  { "text": "Трофей! +{0} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Трюм полон: лишнее отпущено.", "where": ["packages/client/src/game.js"] },
+  { "text": "Акула! Плавник в {0} м. Уходи: дай ход или взлетай.", "where": ["packages/client/src/game.js"] },
+  { "text": "Акула идёт на тебя!", "where": ["packages/client/src/game.js"] },
+  { "text": "Акула ударила! Ремонт −{0} монет, утащила {1} кг рыбы. Уходи!", "where": ["packages/client/src/game.js"] },
+  { "text": "Акула ударила! Ремонт −{0} монет. Уходи!", "where": ["packages/client/src/game.js"] },
+  { "text": "Акула ушла.", "where": ["packages/client/src/game.js"] },
+  { "text": "КЛЮЁТ! Жми E!", "where": ["packages/client/src/game.js"] },
+  { "text": "Рыбалка: жди, пока поплавок дёрнется (справа от тебя), потом E.", "where": ["packages/client/src/game.js"] },
+  { "text": "Акула рядом: дай ход или взлетай.", "where": ["packages/client/src/game.js"] },
+  { "text": "остров этого карьера ещё строится", "where": ["packages/client/src/game.js"] },
+  { "text": "карьер не куплен", "where": ["packages/client/src/game.js", "packages/game-core/src/crew.js", "packages/game-core/src/economy.js"] },
+  { "text": "сядь и остановись на аэродроме острова, где карьер", "where": ["packages/client/src/game.js"] },
   {
-    "text": "Жемчужная отмель",
-    "where": ["data/worlds/archipelago.json: islands[shoal].name"]
+    "text": "Ты в грузовике. Наезжай отвалом на кучи руды, полный кузов вези на склад — синий круг у навеса.",
+    "where": ["packages/client/src/game.js"]
+  },
+  { "text": "Наёмный водитель подождёт, пока ты за рулём.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ты снова в самолёте. Руду со склада грузят на рынке — O.", "where": ["packages/client/src/game.js"] },
+  { "text": "Водитель вернулся за руль.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ворота рядом: можно входить.", "where": ["packages/client/src/game.js"] },
+  { "text": "Сядь и остановись на аэродроме «{0}»: ворота стоят у полосы.", "where": ["packages/client/src/game.js"] },
+  { "text": "такого мира нет", "where": ["packages/client/src/game.js"] },
+  { "text": "сначала выйди из грузовика", "where": ["packages/client/src/game.js"] },
+  { "text": "после аварии не до игр", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}. Дойди до ворот в конце. Щёлкни мышью, чтобы оглядываться.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ты снова у самолёта.", "where": ["packages/client/src/game.js"] },
+  { "text": "Упал. Начинай с последней золотой площадки.", "where": ["packages/client/src/game.js"] },
+  { "text": "Кристалл! +{0} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Кристалл (этот у тебя уже есть).", "where": ["packages/client/src/game.js"] },
+  { "text": "Мир отвечает на твои находки: {0}. {1}", "where": ["packages/client/src/game.js"] },
+  { "text": "Собрано всё из набора «{0}» ({1}). Премия +{2} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ты нашёл всё, что спрятано в архипелаге. Премия +{0} монет. Настоящий бродяга.", "where": ["packages/client/src/game.js"] },
+  { "text": "✦ Рядом что-то необычное — совсем близко", "where": ["packages/client/src/game.js"] },
+  { "text": "✦ Рядом что-то необычное — {0} м", "where": ["packages/client/src/game.js"] },
+  { "text": "Карьер", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: водитель выработал пласт. Премия +{1} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Карьер выработан полностью.", "where": ["packages/client/src/game.js", "packages/client/src/ui/menu.js"] },
+  { "text": "Следующий пласт — в меню «Дело» (I).", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: водителю нечем заплатить за ходку — он ждёт с полным кузовом.", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: склад полон, водитель ждёт. Вывези руду самолётом.", "where": ["packages/client/src/game.js"] },
+  { "text": "На склад: +{0} кг.", "where": ["packages/client/src/game.js"] },
+  { "text": "Кузов полон. Вези на склад: синий круг у навеса.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пласт выработан! Премия +{0} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "{0} · пласт {1} из {2} · на складе {3} кг", "where": ["packages/client/src/game.js"] },
+  { "text": "Кузов полон. Вези на склад: синий круг у навеса с оранжевой крышей.", "where": ["packages/client/src/game.js"] },
+  { "text": "Последняя ходка: довези руду до склада.", "where": ["packages/client/src/game.js"] },
+  {
+    "text": "Пласт выработан, руда на складе. E — в самолёт, потом рынок (O): погрузить и везти продавать.",
+    "where": ["packages/client/src/game.js"]
+  },
+  { "text": "Наезжай отвалом на кучи: руда сыплется в кузов. Кузов заполнится — вези на склад.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ты на острове карьера: садись в грузовик.", "where": ["packages/client/src/game.js"] },
+  { "text": "Копать можно, прилетев на остров карьера.", "where": ["packages/client/src/game.js"] },
+  { "text": "На борту: {0}, {1} кг. Цель: {2}. Сброс — E.", "where": ["packages/client/src/game.js"] },
+  { "text": "Груз на борту: {0}, {1} кг. Вези: {2}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пираты: стая из {0}. Огонь — Q.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пират! Огонь — Q.", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: время пошло.", "where": ["packages/client/src/game.js"] },
+  { "text": "Слишком медленно: трасса прервана. Начни с первого кольца.", "where": ["packages/client/src/game.js"] },
+  { "text": "Груз потерян: {0}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Острова, что его отправили и ждали, это запомнят.", "where": ["packages/client/src/game.js"] },
+  { "text": "Погрузка прервана: остановись в круге и не двигайся.", "where": ["packages/client/src/game.js"] },
+  { "text": "Разгрузка прервана: остановись в круге и не двигайся.", "where": ["packages/client/src/game.js"] },
+  { "text": "Для этого аппарата заданий сейчас нет. Ангар — G.", "where": ["packages/client/src/game.js"] },
+  { "text": "высота в самый раз", "where": ["packages/client/src/game.js"] },
+  { "text": "выше на {0} м", "where": ["packages/client/src/game.js"] },
+  { "text": "ниже на {0} м", "where": ["packages/client/src/game.js"] },
+  { "text": "Кольцо {0} из {1} · {2} с · золото {3} с · {4}", "where": ["packages/client/src/game.js"] },
+  { "text": "Пролети через первое кольцо · {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "Сбей пиратов: {0} из {1} · огонь — Q", "where": ["packages/client/src/game.js"] },
+  { "text": "Лети в район: {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "Сбрось над целью: E (ниже {0} м) · осталось заходов: {1}", "where": ["packages/client/src/game.js"] },
+  { "text": "Сбрось над целью: E (ниже {0} м)", "where": ["packages/client/src/game.js"] },
+  { "text": "Набираю воду: держи скорость на воде", "where": ["packages/client/src/game.js"] },
+  { "text": "Набери воду: пройди по морю быстрее 40 км/ч", "where": ["packages/client/src/game.js"] },
+  { "text": "Погрузка: {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "Забери груз: {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "{0} (на воде)", "where": ["packages/client/src/game.js"] },
+  { "text": "Разгрузка: {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "Вези груз: {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "После очередей пират проскакивает вперёд — тогда бей, Q.", "where": ["packages/client/src/game.js"] },
+  { "text": "Оружия нет: садись, мотай их, пока не кончатся патроны, или сдайся — Backspace.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пиратские катера: {0}!", "where": ["packages/client/src/game.js"] },
+  { "text": "Пиратский катер!", "where": ["packages/client/src/game.js"] },
+  { "text": "Остановят — ограбят.", "where": ["packages/client/src/game.js"] },
+  { "text": "Огонь — Q.", "where": ["packages/client/src/game.js"] },
+  { "text": "Взлетай, ныряй или сдайся — Backspace.", "where": ["packages/client/src/game.js"] },
+  { "text": "Лунные налётчики: {0}!", "where": ["packages/client/src/game.js"] },
+  { "text": "Лунный налётчик!", "where": ["packages/client/src/game.js"] },
+  { "text": "Пираты! Стая из {0}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пират на хвосте!", "where": ["packages/client/src/game.js"] },
+  { "text": "На скорости не уйти — виляй, меняй высоту.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пират проскочил вперёд — он перед носом. Огонь — Q!", "where": ["packages/client/src/game.js"] },
+  {
+    "text": "Подбит! Двигатель встал. Рычаг шага вниз — несущий винт раскрутится; у самой земли рычаг вверх.",
+    "where": ["packages/client/src/game.js"]
+  },
+  { "text": "Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.", "where": ["packages/client/src/game.js"] },
+  { "text": "Починился: двигатель снова работает.", "where": ["packages/client/src/game.js"] },
+  { "text": "Взяли на абордаж: забрали груз и {0} монет. Мотор разбит — починишься на месте.", "where": ["packages/client/src/game.js"] },
+  { "text": "Взяли на абордаж: забрали {0} монет. Мотор разбит — починишься на месте.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ограбили: груз и {0} монет. Пулемёт продаётся в ангаре — G.", "where": ["packages/client/src/game.js"] },
+  { "text": "Ограбили: {0} монет. Пулемёт продаётся в ангаре — G.", "where": ["packages/client/src/game.js"] },
+  { "text": "У пиратов кончились патроны — уходят.", "where": ["packages/client/src/game.js"] },
+  { "text": "Катера потеряли тебя и ушли.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пираты отстали.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пират сбит. +{0} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Пираты ушли. Вернись в район, чтобы начать охоту заново.", "where": ["packages/client/src/game.js"] },
+  { "text": "мост должен быть на этом же компьютере (127.0.0.1)", "where": ["packages/client/src/game.js"] },
+  { "text": "В мир вошёл ИИ-агент «{0}»: торговец на белом гидроплане.", "where": ["packages/client/src/game.js"] },
+  { "text": "Агент {0} вылетел: {1} → {2}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Агент {0} купил карьер.", "where": ["packages/client/src/game.js"] },
+  { "text": "дверь закрыта", "where": ["packages/client/src/game.js"] },
+  { "text": "мост на связи", "where": ["packages/client/src/game.js"] },
+  { "text": "мост не отвечает (запусти tools/agent/bridge-server.mjs)", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: {1}, {2} монет, везёт {3} кг", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: {1}, {2} монет", "where": ["packages/client/src/game.js"] },
+  { "text": "гостей нет", "where": ["packages/client/src/game.js"] },
+  { "text": "Сдался: пираты забрали груз и уходят.", "where": ["packages/client/src/game.js"] },
+  { "text": "Сдался: откупился, {0} монет. Пираты уходят.", "where": ["packages/client/src/game.js"] },
+  { "text": "золото", "where": ["packages/client/src/game.js", "packages/client/src/ui/menu.js"] },
+  { "text": "серебро", "where": ["packages/client/src/game.js", "packages/client/src/ui/menu.js"] },
+  { "text": "бронза", "where": ["packages/client/src/game.js", "packages/client/src/ui/menu.js"] },
+  { "text": "без медали", "where": ["packages/client/src/game.js", "packages/client/src/ui/menu.js"] },
+  { "text": "{0}: {1} с — {2}, лучший результат. +{3} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: {1} с — {2}. +{3} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Выполнено: {0}. +{1} монет (повторно).", "where": ["packages/client/src/game.js"] },
+  { "text": "Выполнено: {0}. +{1} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "Карточка: «{0}» твой на {1} минут. Выбери его в ангаре — G.", "where": ["packages/client/src/game.js"] },
+  { "text": "Открыты задания: {0}. Карта заданий — J.", "where": ["packages/client/src/game.js"] },
+  { "text": "В подарок — {0} монет.", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: теперь ты здесь {1}. «{2}»", "where": ["packages/client/src/game.js"] },
+  { "text": "{0}: имя пошатнулось — теперь ты здесь {1}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Груз не довезён ({0}): острова, что его отправили и ждали, это запомнят.", "where": ["packages/client/src/game.js"] },
+  { "text": "Попал! Осталось заходов: {0}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Слишком высоко ({0} м): груз унесло. Возьми новый и зайди ниже.", "where": ["packages/client/src/game.js"] },
+  { "text": "Мимо на {0} м. Возьми новый груз и попробуй ещё.", "where": ["packages/client/src/game.js"] },
+  { "text": "Не сохранено: {0}", "where": ["packages/client/src/game.js"] },
+  { "text": "Игра сохранена. Загрузить — L.", "where": ["packages/client/src/game.js"] },
+  { "text": "Музыка и звуки природы включены.", "where": ["packages/client/src/game.js"] },
+  { "text": "Музыка и звуки природы выключены.", "where": ["packages/client/src/game.js"] },
+  { "text": "У полосы стоят ворота в кубический мир «{0}». Меню (J) → вкладка «Миры».", "where": ["packages/client/src/game.js"] },
+  { "text": "Агент {0} прилетел: {1}.", "where": ["packages/client/src/game.js"] },
+  { "text": "Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.", "where": ["packages/client/src/game.js"] },
+  { "text": "Аппарат по карточке вернулся в ангар. Ты снова на своём.", "where": ["packages/client/src/game.js"] },
+  { "text": "Тебя сбили пираты.", "where": ["packages/client/src/game.js"] },
+  { "text": "Обломки на полосе: на острове «{0}» это запомнят.", "where": ["packages/client/src/game.js"] },
+  { "text": "Закрылки — F (три раза): сядешь медленнее", "where": ["packages/client/src/game.js"] },
+  { "text": "Это судно: оно ходит по воде и не взлетает. Самолёт — в ангаре (G)", "where": ["packages/client/src/game.js"] },
+  { "text": "ХОД", "where": ["packages/client/src/game.js"] },
+  { "text": "ТЯГА", "where": ["packages/client/src/game.js"] },
+  { "text": "ШАГ", "where": ["packages/client/src/game.js"] },
+  { "text": "ГАЗ", "where": ["packages/client/src/game.js", "packages/client/src/ui/hud.js"] },
+  { "text": "Стрелки ↑ ↓", "where": ["packages/client/src/input/input.js"] },
+  { "text": "ручка от себя / на себя (тангаж)", "where": ["packages/client/src/input/input.js"] },
+  { "text": "Стрелки ← →", "where": ["packages/client/src/input/input.js"] },
+  { "text": "крен влево / вправо", "where": ["packages/client/src/input/input.js"] },
+  { "text": "педали: нос влево / вправо", "where": ["packages/client/src/input/input.js"] },
+  { "text": "газ больше / меньше", "where": ["packages/client/src/input/input.js"] },
+  { "text": "закрылки выпустить / убрать на одну ступень", "where": ["packages/client/src/input/input.js"] },
+  { "text": "Пробел", "where": ["packages/client/src/input/input.js"] },
+  { "text": "тормоза (держать)", "where": ["packages/client/src/input/input.js"] },
+  { "text": "стояночный тормоз", "where": ["packages/client/src/input/input.js"] },
+  { "text": "триммер: нос вверх / вниз", "where": ["packages/client/src/input/input.js"] },
+  { "text": "C или 1–4", "where": ["packages/client/src/input/input.js"] },
+  { "text": "камера: кабина, сзади, облёт, вышка", "where": ["packages/client/src/input/input.js"] },
+  { "text": "мышь как штурвал (ещё раз M или Esc — отпустить)", "where": ["packages/client/src/input/input.js"] },
+  { "text": "поставить ручку и педали в центр (у вертолёта — ещё и рычаг шага: висеть)", "where": ["packages/client/src/input/input.js"] },
+  { "text": "пауза", "where": ["packages/client/src/input/input.js"] },
+  { "text": "начать заново на полосе", "where": ["packages/client/src/input/input.js"] },
+  { "text": "сохранить игру / загрузить последнее сохранение", "where": ["packages/client/src/input/input.js"] },
+  { "text": "карта и задания", "where": ["packages/client/src/input/input.js"] },
+  {
+    "text": "сбросить груз или воду (в заданиях со сбросом); на воде стоя — забросить удочку и подсечь",
+    "where": ["packages/client/src/input/input.js"]
+  },
+  { "text": "огонь из пулемёта (держать; пулемёт покупается в ангаре)", "where": ["packages/client/src/input/input.js"] },
+  { "text": "ангар: аппараты, улучшения, оружие", "where": ["packages/client/src/input/input.js"] },
+  { "text": "рынок: купить и продать товары, цены на островах", "where": ["packages/client/src/input/input.js"] },
+  { "text": "дело: способы заработать, карьеры", "where": ["packages/client/src/input/input.js"] },
+  { "text": "музыка и звуки природы: включить / выключить", "where": ["packages/client/src/input/input.js"] },
+  { "text": "единицы: км/ч и метры / узлы и футы", "where": ["packages/client/src/input/input.js"] },
+  { "text": "карта: показать / масштаб / скрыть", "where": ["packages/client/src/input/input.js"] },
+  { "text": "эта справка", "where": ["packages/client/src/input/input.js"] },
+  { "text": "панель разработчика", "where": ["packages/client/src/input/input.js"] },
+  { "text": "Кабина", "where": ["packages/client/src/render/cameras.js"] },
+  { "text": "Сзади", "where": ["packages/client/src/render/cameras.js"] },
+  { "text": "Облёт", "where": ["packages/client/src/render/cameras.js"] },
+  { "text": "Вышка", "where": ["packages/client/src/render/cameras.js"] },
+  { "text": "Утро", "where": ["packages/client/src/render/common.js"] },
+  { "text": "День", "where": ["packages/client/src/render/common.js"] },
+  { "text": "Вечер", "where": ["packages/client/src/render/common.js"] },
+  { "text": "Ночь", "where": ["packages/client/src/render/common.js"] },
+  { "text": "КМ/Ч", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "УЗЛЫ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "М", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ФУТЫ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ПОДБИТ — САДИСЬ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ПИРАТЫ: {0}", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "БРОНЯ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "оружия нет", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ПОД ОГНЁМ — ВИЛЯЙ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ПИРАТ ВПЕРЕДИ — ОГОНЬ, Q", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} км/ч", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} уз", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "путевая {0}", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "перегрузка {0}", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} м", "where": ["packages/client/src/ui/hud.js", "packages/client/src/ui/menu.js"] },
+  { "text": "{0} фт", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "глубина {0} м", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "над землёй {0}", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} м/с", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} фт/мин", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "СВАЛИВАНИЕ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ПРЕВЫШЕНА СКОРОСТЬ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "СТОЯНОЧНЫЙ ТОРМОЗ — B", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ПАУЗА", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} · мышь-штурвал · H — справка · J — карта и задания", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} · H — справка · J — карта и задания", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} км", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "{0} мор. миль", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "остановись в круге", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "курс {0}°", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "● {0} монет", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "по карточке {0}:{1}", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "груз {0} кг", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "Свободный полёт", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "С", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "В", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "Ю", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "З", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "карта {0} км · N", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ОБОРОТЫ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ЗАКРЫЛКИ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "УГОЛ АТАКИ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ТРИММЕР", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ТОРМОЗ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "СТОЯН.", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ВОДА", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "ЗЕМЛЯ", "where": ["packages/client/src/ui/hud.js"] },
+  { "text": "Карта", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Задания", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Рынок", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Дело", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Острова", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Находки", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Миры", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Ангар", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Оружие", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "выполняется", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "доступно", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "выполнено", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "закрыто", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "нужен другой аппарат", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "нужен пулемёт", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "нужен аппарат, который садится на воду", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "нужен вертолёт", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "груз слишком тяжёл для этого аппарата", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "нужна ныряющая лодка", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "нужна ракета", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "доставка", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "сброс груза", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "охота на пиратов", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "J — карта и задания · O — рынок · I — дело · G — ангар · Esc — закрыть · пока меню открыто, игра стоит на паузе",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "Страница загрузится заново, несохранённый полёт пропадёт (сохранить — K). Сменить язык?", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Не вышло: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} монет", "where": ["packages/client/src/ui/menu.js", "packages/game-core/src/savegame.js"] },
+  { "text": "{0} · лучший: {1} с, {2}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} · пиратов: {1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} → {1} · {2}, {3} кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Сначала выполни: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "золото {0} с · серебро {1} с · бронза {2} с", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Ещё раз", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Взять", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Задание выбрано: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} · {1} км вверх", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} · {1} м", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} — твой", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Задание", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Заданий сейчас нет", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Все задания · {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Как читать карту", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Кружок — начало задания: нажми на него, появится путь. Серый — пока недоступно. Колесо мыши — ближе и дальше, приблизив, карту можно двигать. Белая стрелка — ты. Пунктирное кольцо — остров в воздухе. ◆ — место для ныряния. ▲ — карьер. ⚓ — причал: там торгуют с воды.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "Сменить аппарат сейчас нельзя: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "в ангаре", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "по карточке {0} мин", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Скорость", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "до {0} км/ч", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Груз", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "сейчас летаешь на нём", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Купить", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Не хватает монет", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Куплено: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Выбрать", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Ты на ближайшем аэродроме, аппарат: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "максимум", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Улучшение установлено: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Пулемёт нужен против пиратов и для заданий-охот. Покупается один раз и переставляется на любой аппарат. Огонь — клавиша Q (держать).",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "оружие", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "куплено", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Темп", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} в секунду", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Урон", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Дальность", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "установлено", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Установить", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Установлено: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Куплено и установлено: {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": ",", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "здесь дёшево", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "здесь дорого", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Трюм", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} / {1} кг", "where": ["packages/client/src/ui/menu.js", "packages/client/src/ui/overlays.js"] },
+  { "text": "{0} {1} кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "груз задания {0} кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Трюм пуст.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Ты не на рынке", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Покупай, что здесь дёшево, и вези туда, где это дорого. Продашь много сразу — цена просядет и потом вернётся.",
+    "where": ["packages/client/src/ui/menu.js"]
   },
   {
-    "text": "Шхуна у Зубьев",
-    "where": ["data/worlds/archipelago.json: diveSites[wreck-stacks].name"]
+    "text": "Торговать можно, стоя на аэродроме острова или на воде у причала (⚓ на карте): сядь или подойди и остановись. Ниже — цены везде.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "{0}: ты здесь {1}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Тебе продают на {0} дешевле и платят на {0} больше — цены ниже уже твои.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Цены для тебя обычные. Со ступени «{0}» будут лучше (вкладка «Острова»).", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Цены для тебя обычные.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Склад: {0} — {1} кг ({2}). Твоя руда, грузится бесплатно.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Погрузить", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Руда в трюме. Вези туда, где она дорога.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Товар", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Купить, за кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Продать, за кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "В трюме", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "дешевле всего: {0}, около {1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "дороже всего: {0}, около {1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Куплено: {0}, 10 кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Макс", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Куплено: {0}, сколько влезло и на сколько хватило монет", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Продано: {0}, 10 кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Всё", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Продано: {0}, всё", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} кг по {1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Цены на всех островах — за сколько там купят килограмм", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Зелёное — там товар делают, он дёшев: покупай. Жёлтое — там он нужен: вези продавать. Точка — там им не торгуют.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "Соседи-торговцы — они возят товар сами, и цены от этого тоже меняются", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} — стоит на рынке: {1}. Наторговал {2} монет.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} — везёт {1} кг, {2}: {3} → {4}. Наторговал {5} монет.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} — идёт порожняком: {1} → {2}. Наторговал {3} монет.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Последние сделки соседей", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "только что", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} мин назад", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0}: {1} кг, {2} — {3}, выручил {4} монет · {5}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель заводит мотор.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель сгребает руду.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель везёт руду на склад.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель ждёт: склад полон, вывези руду.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель ждёт: нечем заплатить за ходку.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель пласт выработан, отдыхает.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель ждёт, пока ты за рулём.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Пять способов заработать. Ни один не обязателен — можно просто летать.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "путь", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "принёс {0} монет", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Доставки, трассы на время, сброс груза. Монеты сразу, вкладывать ничего не нужно.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Сейчас доступно: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Карта заданий", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0}: {1} → {2}, около +{3} за кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Торговля", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Купил, где дёшево, — продал, где дорого. Чем больше трюм, тем больше прибыль с рейса.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Сейчас выгодно:", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Рынок и цены", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Добыча", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Купи карьер, сгреби руду грузовиком, свези на склад, вывези самолётом и продай. Копать можно самому — тогда весь доход твой — или нанять водителя за долю.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "Твоих карьеров: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Карьеров у тебя пока нет — они ниже.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Цены на руду", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Охота на пиратов", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Награда за каждого сбитого и за задания-охоты. Нужен пулемёт.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Рыбалка", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Сядь на воду или подойди на лодке, остановись и жми E. Поплавок дёрнулся — снова E. Улов идёт в трюм, продаётся на рынках; за редкую рыбу платят сразу.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "Поймано {0} кг, видов {1} из {2}. В открытом море берегись акул.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Где рыба дорога", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Карьеры", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "твой", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "куплен агентом", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Этот карьер купил ИИ-агент «{0}». В земле {1} кг, на складе {2} кг.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Пласт {0}/{1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "В земле {0} кг · на складе {1} кг", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Пласт выработан. Глубже руды больше.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Привёз {0} кг за {1} ходок, получил {2} монет.", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Водителя нет. Наёмный копает и возит сам, берёт {0}% цены руды: около {1} монет за полный кузов.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "Руды в первом пласте: {0} кг", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Если продать всю там, где она дороже всего, выйдет около {0} монет. Глубже — ещё два пласта.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "выработан", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Рассчитать водителя", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Нанять водителя", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель рассчитан. Грузовик ждёт тебя.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Водитель нанят: {0}. Он копает и возит на склад, платишь за каждую ходку.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Карьер твой: {0}. Лети на остров и садись в грузовик.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Следующий пласт · {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Новый пласт открыт.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Вернуться в самолёт", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Сесть в грузовик", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Сядь и остановись на аэродроме этого острова", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "задание", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "товар", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "находка", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "кубический мир", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "сбитый пират", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "пожар", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "потерянный груз", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "авария на полосе", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "На каждом острове свой народ, и у каждого своя память. Имя зарабатывают делом: довёз груз, привёз нужный товар, сбил пирата, потушил пожар, нашёл что-то рядом. Потерял их груз или разбился на их полосе — имя падает. Чем выше имя, тем лучше цены на рынке острова и награда за задания, которые там начинаются; за каждую новую ступень дарят монеты.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "до «{0}»", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "имя", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} из {1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "{0} из 100", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "«{0}»", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Ценят: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Особенно ждут: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Мало ценят: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "цены на рынке лучше на {0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "цены на рынке обычные", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "рынка здесь нет", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "награда за задания отсюда +{0}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "награда за задания обычная", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Сейчас: {0}.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "За ступень «{0}» подарят {1} монет.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Выше имени не бывает.", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "последнее: {0}, {1}", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "В архипелаге спрятано {0} вещей: места, существа, чьи-то следы. Найдено {1}, это принесло {2} монет. Подлети поближе, сядь рядом или нырни — и находка попадёт сюда.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "{0}: {1} из {2}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "За {0} находок мир чем-то ответит (осталось {1}).", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "найдено", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "не найдено", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "только ночью", "where": ["packages/client/src/ui/menu.js"] },
+  {
+    "text": "Кубические миры — маленькие игры внутри игры. У некоторых аэродромов стоят ворота из кубов: сядь, остановись и входи. Внутри ты идёшь пешком по полосе препятствий над лавой до ворот в конце. На время, с медалями; в каждом мире спрятаны три кристалла.",
+    "where": ["packages/client/src/ui/menu.js"]
+  },
+  { "text": "{0} · сложность {1}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "пройден", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Медали: золото до {0} · серебро до {1} · бронза до {2}", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Твоё лучшее время {0} — {1} · кристаллы {2} из 3", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Кристаллы {0} из 3", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Пройти ещё раз", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Войти", "where": ["packages/client/src/ui/menu.js"] },
+  { "text": "Шаг 1 · лётное ядро", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Строю остров…", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Лететь", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Продолжить", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Управление", "where": ["packages/client/src/ui/overlays.js"] },
+  {
+    "text": "Геймпад: левый стик — ручка, правый стик — педали, курки — газ, A — тормоза, крестовина вверх и вниз — закрылки.",
+    "where": ["packages/client/src/ui/overlays.js"]
   },
   {
-    "text": "Риф у Дюн",
-    "where": ["data/worlds/archipelago.json: diveSites[reef-dunes].name"]
-  }
+    "text": "Посадка: закрылки 30° (F три раза), 120 км/ч на прямой, над полосой убери газ и плавно тяни ручку на себя.",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  {
+    "text": "Рейсы: остановись в светящемся круге, дождись погрузки, отвези груз в зелёный круг и остановись в нём.",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  { "text": "H — закрыть", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Заново (R)", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Загрузить сохранение (L)", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Авария", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Выработано", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Кузов", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "W S или ↑ ↓ — ход · A D или ← → — руль · пробел — тормоз · E — вернуться в самолёт", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Находка", "where": ["packages/client/src/ui/overlays.js"] },
+  {
+    "text": "W A S D или стрелки — идти и поворачивать · пробел — прыжок · Shift — бег · мышь — оглядеться · R — заново · E — выйти",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  { "text": "Мир пройден", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Enter или E — к самолёту · R — пройти ещё раз", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Золотая медаль", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Серебряная медаль", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Бронзовая медаль", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Без медали", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Delete — без подсказок", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "лёгкий и быстрый", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "как настоящая Cessna 172", "where": ["packages/client/src/ui/overlays.js"] },
+  {
+    "text": "Катер: W — ход, S — сбавить, стрелки ← → — руль. Не летает и не ныряет. Торгует у причалов: остановись у пирса и открой рынок (O).",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  {
+    "text": "Лодка: W — ход, стрелки ← → — руль, ↑ — нырять (нос вниз), ↓ — всплывать. Отпустил — держит глубину. У дна сбавляй ход.",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  {
+    "text": "Ракета: W — вверх, S — вниз и торможение, X — висеть. Стрелки — наклон. Луна в 30 км над морем: облетай её сбоку и садись сверху, под ней сплошной камень.",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  {
+    "text": "Вертолёт: W — вверх, S — вниз, отпустил посередине — висит. Стрелки — наклон: куда наклонил, туда и летит; отпустил — остановится.",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  {
+    "text": "Взлёт: сними стояночный тормоз (B), дай полный газ (W), на {0} км/ч потяни ручку на себя (↓). Набирай на {1} км/ч, заходи на посадку на {2} км/ч.",
+    "where": ["packages/client/src/ui/overlays.js"]
+  },
+  { "text": "Готово.", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "{0}% · осталось {1} кг", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Находка {0} из {1}", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "+{0} монет · все находки — в меню, вкладка «Находки»", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "{0} · идёт бот", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "площадка {0} из {1} · кристаллы {2} из 3 · падений {3}", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Первое прохождение: +{0} монет.", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Новый личный рекорд.", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Падений: {0}. Кристаллы: {1} из 3.", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Золото — до {0}, серебро — до {1}, бронза — до {2}.", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Первый полёт · шаг {0} из {1}", "where": ["packages/client/src/ui/overlays.js"] },
+  { "text": "Сними стояночный тормоз — клавиша B.", "where": ["packages/game-core/src/coach.js"] },
+  { "text": "Дай полный газ — держи W, пока полоска «ГАЗ» не дойдёт до конца.", "where": ["packages/game-core/src/coach.js"] },
+  {
+    "text": "Самолёт разгоняется сам. На {0} км/ч плавно потяни на себя — стрелка ↓ — и держи, пока не оторвёшься.",
+    "where": ["packages/game-core/src/coach.js"]
+  },
+  { "text": "Летишь! Отпусти стрелку и набери {0} метров — высота справа.", "where": ["packages/game-core/src/coach.js"] },
+  {
+    "text": "Теперь поверни: держи ← или →. Самолёт накренится и пойдёт ровным кругом. Сделай четверть круга и отпусти стрелку — он выровняется сам.",
+    "where": ["packages/game-core/src/coach.js"]
+  },
+  { "text": "Убавь газ примерно до половины — клавиша S. На полном газу летают только на взлёте.", "where": ["packages/game-core/src/coach.js"] },
+  {
+    "text": "Дальше — куда хочешь. Жёлтый столб света — задание (J — карта и список). Строка «✦ рядом что-то необычное» ведёт к спрятанным находкам. У полосы стоят ворота в кубический мир. Посадка: закрылки F, газ убрать, над полосой плавно на себя. H — все клавиши.",
+    "where": ["packages/game-core/src/coach.js"]
+  },
+  { "text": "водитель уже работает", "where": ["packages/game-core/src/crew.js"] },
+  { "text": "водителя здесь нет", "where": ["packages/game-core/src/crew.js"] },
+  { "text": "Где-то в мире. Смотри по сторонам.", "where": ["packages/game-core/src/discoveries.js"] },
+  { "text": "здесь этим не торгуют", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "нечего покупать", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "в трюм влезет ещё {0} кг", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "не хватает {0} монет", "where": ["packages/game-core/src/economy.js", "packages/game-core/src/shop.js"] },
+  { "text": "здесь это не покупают", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "нечего продавать", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "такого карьера нет", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "карьер уже твой", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "карьер уже куплен другим", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "сначала выработай этот пласт", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "глубже копать некуда: карьер выработан полностью", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "склад карьера пуст", "where": ["packages/game-core/src/economy.js"] },
+  { "text": "на воде", "where": ["packages/game-core/src/missions.js"] },
+  { "text": "площадка", "where": ["packages/game-core/src/missions.js"] },
+  { "text": "район охоты", "where": ["packages/game-core/src/missions.js"] },
+  { "text": "кольцо {0} из {1}", "where": ["packages/game-core/src/missions.js"] },
+  { "text": "{0} колец", "where": ["packages/game-core/src/missions.js"] },
+  { "text": "вода из моря", "where": ["packages/game-core/src/missions.js"] },
+  { "text": "сохранение повреждено", "where": ["packages/game-core/src/savegame.js"] },
+  { "text": "сохранение сделано в другой версии игры", "where": ["packages/game-core/src/savegame.js"] },
+  { "text": "в сохранении самолёт, которого больше нет", "where": ["packages/game-core/src/savegame.js"] },
+  { "text": "{0} (груз на борту)", "where": ["packages/game-core/src/savegame.js"] },
+  { "text": "удочка уже заброшена", "where": ["packages/game-core/src/sealife.js"] },
+  { "text": "рыбачат с воды: сядь на воду или подойди на лодке", "where": ["packages/game-core/src/sealife.js"] },
+  { "text": "сначала остановись", "where": ["packages/game-core/src/sealife.js"] },
+  { "text": "здесь слишком мелко", "where": ["packages/game-core/src/sealife.js"] },
+  { "text": "такого оружия нет", "where": ["packages/game-core/src/shop.js"] },
+  { "text": "уже куплено", "where": ["packages/game-core/src/shop.js"] },
+  { "text": "это оружие не куплено", "where": ["packages/game-core/src/shop.js"] },
+  { "text": "уже куплен", "where": ["packages/game-core/src/shop.js"] },
+  { "text": "сначала купи аппарат", "where": ["packages/game-core/src/shop.js"] },
+  { "text": "улучшение уже на максимуме", "where": ["packages/game-core/src/shop.js"] },
+  { "text": "аппарат не куплен", "where": ["packages/game-core/src/shop.js"] }
 ]
