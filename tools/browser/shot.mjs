@@ -2396,6 +2396,164 @@ if (scenario === 'dive') {
   );
   console.log(JSON.stringify(result));
 }
+if (scenario === 'english') {
+  // The game in another language (the address must carry `lang=en`): the start screen, a hint of
+  // the first flight, a toast, every tab of the menu, the key help, the flight with the instruments,
+  // the crash card - and the start screen and the flight in Russian, to see that they are as before.
+  // Besides the pictures it lists every Russian text left on the screen: in the page and on the canvases.
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = { lang: await page.evaluate(() => document.documentElement.lang), russianLeft: {} };
+  const RU = '[А-Яа-яЁё]';
+  // the texts drawn on the canvases (the instruments, the map of the menu) are remembered as they are drawn
+  const watchCanvas = (p) =>
+    p.evaluate(() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const fillText = proto.fillText;
+      window.__drawn = new Set();
+      proto.fillText = function (text, ...rest) {
+        window.__drawn.add(String(text));
+        return fillText.call(this, text, ...rest);
+      };
+    });
+  // what a player can read right now: the visible text of the page and what the canvases have drawn since the last look
+  const texts = (p) =>
+    p.evaluate(() => {
+      const drawn = [...window.__drawn];
+      window.__drawn.clear();
+      return {
+        page: document
+          .getElementById('ui')
+          .innerText.split('\n')
+          .filter((line) => line.trim()),
+        canvas: drawn,
+      };
+    });
+  const look = async (stage, p = page) => {
+    const seen = await texts(p);
+    const left = [...seen.page, ...seen.canvas].filter((line) => new RegExp(RU).test(line));
+    if (left.length) result.russianLeft[stage] = left;
+    return seen;
+  };
+  // a page of its own with the start screen (no `autostart`), in the given language
+  const startScreen = async (lang, name) => {
+    const address = new URL(url);
+    address.searchParams.delete('autostart');
+    address.searchParams.set('lang', lang);
+    const p = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+    await p.goto(address.href, { timeout: 120000 });
+    await p.waitForFunction(() => window.__fv?.worldReady, null, { timeout: 120000 });
+    await watchCanvas(p);
+    await p.waitForTimeout(800);
+    await p.screenshot({ path: join(out, name + '.png') });
+    const seen = await texts(p);
+    await p.close();
+    return seen;
+  };
+  await watchCanvas(page);
+  await page.waitForTimeout(300);
+  await look('first frames');
+
+  const start = await startScreen('en', 'english-start');
+  const startLeft = [...start.page, ...start.canvas].filter((line) => new RegExp(RU).test(line));
+  if (startLeft.length) result.russianLeft.start = startLeft;
+  result.startButton = start.page.find((line) => /^(fly|лететь)$/i.test(line));
+
+  // standing on the home runway: a hint of the first flight and a toast
+  await page.evaluate(() => window.__fv.game.startCoach());
+  await page.waitForTimeout(500);
+  await shot('english-coach');
+  result.coach = (await look('coach')).page.filter((line) => /step|шаг/i.test(line));
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('KeyK');
+  await page.waitForTimeout(400);
+  await shot('english-toast');
+  result.toast = await page.evaluate(() => [...document.querySelectorAll('.fv-toast')].map((n) => n.textContent));
+  await look('toast');
+
+  // the menu: every tab; on the market a purchase without coins shows a refusal that comes from the rules
+  const tabs = await page.evaluate(() => {
+    window.__fv.game.ui.menu.open('map');
+    return [...document.querySelectorAll('.gm-tab')].map((n) => n.textContent);
+  });
+  result.tabs = tabs;
+  for (const tab of ['map', 'missions', 'market', 'business', 'peoples', 'finds', 'worlds', 'hangar', 'weapons']) {
+    await page.evaluate((id) => window.__fv.game.ui.menu.open(id), tab);
+    await page.waitForTimeout(400);
+    if (tab === 'market') {
+      const button = await page.$('.gm-goods .gm-btn:not([disabled])');
+      if (button) await button.click();
+      await page.waitForTimeout(200);
+      result.marketNote = await page.evaluate(() => document.querySelector('.gm-note')?.textContent);
+    }
+    await shot('english-menu-' + tab);
+    await look('menu ' + tab);
+  }
+  // the lower part of the long tabs
+  for (const tab of ['market', 'business', 'peoples']) {
+    await page.evaluate((id) => window.__fv.game.ui.menu.open(id), tab);
+    await page.evaluate(() => {
+      const body = document.querySelector('.gm-body');
+      body.scrollTop = body.scrollHeight;
+    });
+    await page.waitForTimeout(300);
+    await shot('english-menu-' + tab + '-2');
+  }
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyH');
+  await page.waitForTimeout(300);
+  await shot('english-help');
+  await look('help');
+  await page.keyboard.press('KeyH');
+
+  // in the air: the instruments, the mission block, the small map
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('cruise');
+    g.rig.setMode('chase');
+  });
+  await page.keyboard.press('KeyN');
+  await page.waitForTimeout(2500);
+  await shot('english-flight');
+  result.hud = (await look('flight')).canvas.filter((line) => /[A-Za-zА-Яа-я]{3}/.test(line)).slice(0, 60);
+  await page.keyboard.press('KeyP');
+  await page.waitForTimeout(300);
+  await shot('english-paused');
+  await look('paused');
+  await page.keyboard.press('KeyP');
+
+  // nose down into the island: the crash card
+  await page.evaluate(() => {
+    window.__fv.game.sim.setState({ north: -600, east: -900, altitude: 260, heading: 1.2, pitch: -0.6, roll: 0, u: 70, v: 0, w: 0 });
+  });
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.__fv.game.sim.getState().crashed, null, { timeout: 30000 });
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(1500);
+  await shot('english-crash');
+  result.crash = await page.evaluate(() => document.querySelector('.fv-crash .fv-card').innerText.split('\n'));
+  await look('crash');
+
+  // the same game in Russian: the start screen and the flight
+  const startRu = await startScreen('ru', 'english-ru-start');
+  result.startButtonRu = startRu.page.find((line) => /^(fly|лететь)$/i.test(line));
+  {
+    const address = new URL(url);
+    address.searchParams.set('lang', 'ru');
+    const p = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+    await p.goto(address.href, { timeout: 120000 });
+    await p.waitForFunction(() => window.__fv?.worldReady && window.__fv.game.started, null, { timeout: 120000 });
+    await p.evaluate(() => {
+      const g = window.__fv.game;
+      g.reset('cruise');
+      g.rig.setMode('chase');
+    });
+    await p.keyboard.press('KeyN');
+    await p.waitForTimeout(2500);
+    await p.screenshot({ path: join(out, 'english-ru-flight.png') });
+    await p.close();
+  }
+  console.log(JSON.stringify(result, null, 1));
+}
 const info = await page.evaluate(() => ({
   missions: window.__fv.game.missions && {
     coins: window.__fv.game.missions.coins,
