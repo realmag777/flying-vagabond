@@ -1,0 +1,1329 @@
+[
+  {
+    "text": "Баржа",
+    "where": ["data/aircraft/barge.json: name"]
+  },
+  {
+    "text": "Комета",
+    "where": ["data/aircraft/comet.json: name"]
+  },
+  {
+    "text": "Стрекоза",
+    "where": ["data/aircraft/dragonfly.json: name"]
+  },
+  {
+    "text": "Сокол",
+    "where": ["data/aircraft/falcon.json: name"]
+  },
+  {
+    "text": "Чайка",
+    "where": ["data/aircraft/gull.json: name"]
+  },
+  {
+    "text": "Мул",
+    "where": ["data/aircraft/mule.json: name"]
+  },
+  {
+    "text": "Наутилус",
+    "where": ["data/aircraft/nautilus.json: name"]
+  },
+  {
+    "text": "Стриж",
+    "where": ["data/aircraft/swift.json: name"]
+  },
+  {
+    "text": "Рыба",
+    "where": ["data/economy.json: goods[fish].name"]
+  },
+  {
+    "text": "Фрукты",
+    "where": ["data/economy.json: goods[fruit].name"]
+  },
+  {
+    "text": "Доски",
+    "where": ["data/economy.json: goods[timber].name"]
+  },
+  {
+    "text": "Лёд",
+    "where": ["data/economy.json: goods[ice].name"]
+  },
+  {
+    "text": "Топливо",
+    "where": ["data/economy.json: goods[fuel].name"]
+  },
+  {
+    "text": "Инструменты",
+    "where": ["data/economy.json: goods[tools].name"]
+  },
+  {
+    "text": "Пряности",
+    "where": ["data/economy.json: goods[spice].name"]
+  },
+  {
+    "text": "Лекарства",
+    "where": ["data/economy.json: goods[medicine].name"]
+  },
+  {
+    "text": "Жемчуг",
+    "where": ["data/economy.json: goods[pearls].name"]
+  },
+  {
+    "text": "Железная руда",
+    "where": ["data/economy.json: goods[iron].name"]
+  },
+  {
+    "text": "Сера",
+    "where": ["data/economy.json: goods[sulfur].name"]
+  },
+  {
+    "text": "Медная руда",
+    "where": ["data/economy.json: goods[copper].name"]
+  },
+  {
+    "text": "Кристаллы",
+    "where": ["data/economy.json: goods[crystal].name"]
+  },
+  {
+    "text": "Лунный камень",
+    "where": ["data/economy.json: goods[moonstone].name"]
+  },
+  {
+    "text": "Рынок Тихой Гавани",
+    "where": ["data/economy.json: markets[home].name"]
+  },
+  {
+    "text": "Базар Аль-Кантары",
+    "where": ["data/economy.json: markets[dunes].name"]
+  },
+  {
+    "text": "Лавка в Шлаке",
+    "where": ["data/economy.json: markets[ember].name"]
+  },
+  {
+    "text": "Торг Нордвика",
+    "where": ["data/economy.json: markets[frost].name"]
+  },
+  {
+    "text": "Причал Мотыльков",
+    "where": ["data/economy.json: markets[lagoon].name"]
+  },
+  {
+    "text": "Плавник",
+    "where": ["data/economy.json: markets[shoal].place", "data/worlds/archipelago.json: islands[shoal].settlements[fin].name"]
+  },
+  {
+    "text": "Плавучий рынок Плавника",
+    "where": ["data/economy.json: markets[shoal].name"]
+  },
+  {
+    "text": "Верхний рынок",
+    "where": ["data/economy.json: markets[skyhaven].name"]
+  },
+  {
+    "text": "Контора Копей Короны",
+    "where": ["data/economy.json: markets[crown].name"]
+  },
+  {
+    "text": "Склад Поста Гнездо",
+    "where": ["data/economy.json: markets[aerie].name"]
+  },
+  {
+    "text": "Обмен Лунной базы",
+    "where": ["data/economy.json: markets[moon].name"]
+  },
+  {
+    "text": "Железный карьер",
+    "where": ["data/economy.json: quarries[home-iron].name", "data/worlds/archipelago.json: islands[home].flats[0].name"]
+  },
+  {
+    "text": "Серный карьер",
+    "where": ["data/economy.json: quarries[ember-sulfur].name", "data/worlds/archipelago.json: islands[ember].flats[0].name"]
+  },
+  {
+    "text": "Медный разрез",
+    "where": ["data/economy.json: quarries[dunes-copper].name", "data/worlds/archipelago.json: islands[dunes].flats[0].name"]
+  },
+  {
+    "text": "Кристальная копь",
+    "where": ["data/economy.json: quarries[crown-crystal].name", "data/worlds/archipelago.json: islands[crown].flats[0].name"]
+  },
+  {
+    "text": "Лунный прииск",
+    "where": ["data/economy.json: quarries[moon-stone].name", "data/worlds/archipelago.json: islands[moon].flats[0].name"]
+  },
+  {
+    "text": "Рейсы и задания архипелага",
+    "where": ["data/missions/cargo.json: name"]
+  },
+  {
+    "text": "Почта на Дюны",
+    "where": ["data/missions/cargo.json: missions[mail-dunes].title"]
+  },
+  {
+    "text": "Мешки с почтой ждут на полосе. Длинная полоса Дюн простит любую посадку.",
+    "where": ["data/missions/cargo.json: missions[mail-dunes].text"]
+  },
+  {
+    "text": "мешки с почтой",
+    "where": ["data/missions/cargo.json: missions[mail-dunes].cargo"]
+  },
+  {
+    "text": "Кольца над Домашним",
+    "where": ["data/missions/cargo.json: missions[rings-home].title"]
+  },
+  {
+    "text": "Десять колец вокруг острова: вдоль морских скал Восточного хребта, через седловину и вокруг Северной стены. Часы пойдут с первого кольца.",
+    "where": ["data/missions/cargo.json: missions[rings-home].text"]
+  },
+  {
+    "text": "трасса на время",
+    "where": [
+      "data/missions/cargo.json: missions[rings-home].cargo",
+      "data/missions/cargo.json: missions[rings-lagoon].cargo",
+      "data/missions/cargo.json: missions[rings-sky].cargo"
+    ]
+  },
+  {
+    "text": "Срочная депеша на Иней",
+    "where": ["data/missions/cargo.json: missions[express-frost].title"]
+  },
+  {
+    "text": "Лёгкий пакет, который ждут как можно скорее. Подойдёт любой аппарат, даже самый маленький.",
+    "where": ["data/missions/cargo.json: missions[express-frost].text"]
+  },
+  {
+    "text": "пакет с депешей",
+    "where": ["data/missions/cargo.json: missions[express-frost].cargo"]
+  },
+  {
+    "text": "Утренний улов",
+    "where": ["data/missions/cargo.json: missions[fish-home].title"]
+  },
+  {
+    "text": "Рыбаки ждут в море к югу от Домашнего. Сядь на воду рядом с лодкой и отвези улов на аэродром.",
+    "where": ["data/missions/cargo.json: missions[fish-home].text"]
+  },
+  {
+    "text": "ящики с рыбой",
+    "where": ["data/missions/cargo.json: missions[fish-home].cargo"]
+  },
+  {
+    "text": "рыбаки у Домашнего",
+    "where": ["data/missions/cargo.json: missions[fish-home].from.name"]
+  },
+  {
+    "text": "Пожар в лесу",
+    "where": ["data/missions/cargo.json: missions[fire-home].title"]
+  },
+  {
+    "text": "На холме Домашнего горит лес. Пройди по морю на скорости, чтобы набрать воду, и сбрось её на огонь (клавиша E) с небольшой высоты. Нужно два захода.",
+    "where": ["data/missions/cargo.json: missions[fire-home].text"]
+  },
+  {
+    "text": "вода",
+    "where": ["data/missions/cargo.json: missions[fire-home].cargo", "data/missions/cargo.json: missions[fire-dunes].cargo"]
+  },
+  {
+    "text": "пожар на холме",
+    "where": ["data/missions/cargo.json: missions[fire-home].to.name"]
+  },
+  {
+    "text": "Затонувший сухогруз",
+    "where": ["data/missions/cargo.json: missions[dive-wreck].title", "data/worlds/archipelago.json: diveSites[wreck-home].name"]
+  },
+  {
+    "text": "К югу от Домашнего на дне лежит сухогруз. Обойди его под водой через шесть колец. Нужна ныряющая лодка.",
+    "where": ["data/missions/cargo.json: missions[dive-wreck].text"]
+  },
+  {
+    "text": "подводная трасса",
+    "where": ["data/missions/cargo.json: missions[dive-wreck].cargo", "data/missions/cargo.json: missions[dive-reef].cargo"]
+  },
+  {
+    "text": "Коралловый сад",
+    "where": ["data/missions/cargo.json: missions[dive-reef].title", "data/worlds/archipelago.json: diveSites[reef-home].name"]
+  },
+  {
+    "text": "Риф к юго-западу от Домашнего: кораллы, морские веера и стаи рыб. Восемь колец над самым рифом.",
+    "where": ["data/missions/cargo.json: missions[dive-reef].text"]
+  },
+  {
+    "text": "Бреющий над лагуной",
+    "where": ["data/missions/cargo.json: missions[rings-lagoon].title"]
+  },
+  {
+    "text": "Два круга над самой водой внутри атолла. Кольца низко: 60 метров, нижний край в двадцати метрах от воды.",
+    "where": ["data/missions/cargo.json: missions[rings-lagoon].text"]
+  },
+  {
+    "text": "Лекарства на Иней",
+    "where": ["data/missions/cargo.json: missions[medicine-frost].title"]
+  },
+  {
+    "text": "На снежном острове кончились лекарства. Полоса там из укатанного снега: тормозит плохо.",
+    "where": ["data/missions/cargo.json: missions[medicine-frost].text"]
+  },
+  {
+    "text": "ящик с лекарствами",
+    "where": ["data/missions/cargo.json: missions[medicine-frost].cargo"]
+  },
+  {
+    "text": "Посылка на скалу",
+    "where": ["data/missions/cargo.json: missions[airdrop-stacks].title"]
+  },
+  {
+    "text": "На скалах Зубья сесть негде. Возьми посылку на Домашнем и сбрось её смотрителю (клавиша E), пролетев над скалой пониже.",
+    "where": ["data/missions/cargo.json: missions[airdrop-stacks].text"]
+  },
+  {
+    "text": "посылка с парашютом",
+    "where": ["data/missions/cargo.json: missions[airdrop-stacks].cargo"]
+  },
+  {
+    "text": "скала Зубьев",
+    "where": ["data/missions/cargo.json: missions[airdrop-stacks].to.name"]
+  },
+  {
+    "text": "Запчасти для маяка",
+    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].title"]
+  },
+  {
+    "text": "У скал Зубья нет полосы. Смотритель маяка встретит на лодке к югу от скал.",
+    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].text"]
+  },
+  {
+    "text": "запчасти для маяка",
+    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].cargo"]
+  },
+  {
+    "text": "лодка у Зубьев",
+    "where": ["data/missions/cargo.json: missions[lighthouse-stacks].to.name"]
+  },
+  {
+    "text": "Смена смотрителя",
+    "where": ["data/missions/cargo.json: missions[heli-lighthouse].title"]
+  },
+  {
+    "text": "Новый смотритель маяка с вещами. На скале есть площадка, но только для вертолёта.",
+    "where": ["data/missions/cargo.json: missions[heli-lighthouse].text"]
+  },
+  {
+    "text": "смотритель с багажом",
+    "where": ["data/missions/cargo.json: missions[heli-lighthouse].cargo"]
+  },
+  {
+    "text": "площадка на Зубьях",
+    "where": ["data/missions/cargo.json: missions[heli-lighthouse].to.name"]
+  },
+  {
+    "text": "Припасы леснику",
+    "where": ["data/missions/cargo.json: missions[heli-forester].title"]
+  },
+  {
+    "text": "Домик лесника стоит на холме Домашнего, дороги туда нет.",
+    "where": ["data/missions/cargo.json: missions[heli-forester].text"]
+  },
+  {
+    "text": "ящики с припасами",
+    "where": ["data/missions/cargo.json: missions[heli-forester].cargo"]
+  },
+  {
+    "text": "домик лесника",
+    "where": ["data/missions/cargo.json: missions[heli-forester].to.name"]
+  },
+  {
+    "text": "Засада у Зубьев",
+    "where": ["data/missions/cargo.json: missions[hunt-stacks].title"]
+  },
+  {
+    "text": "У скал Зубья засел пират и грабит почтовые рейсы. Нужен пулемёт: купи его в ангаре. Влети в район скал — пират появится сам.",
+    "where": ["data/missions/cargo.json: missions[hunt-stacks].text"]
+  },
+  {
+    "text": "охота на пирата",
+    "where": ["data/missions/cargo.json: missions[hunt-stacks].cargo"]
+  },
+  {
+    "text": "скалы Зубья",
+    "where": ["data/missions/cargo.json: missions[hunt-stacks].area.name"]
+  },
+  {
+    "text": "Жемчуг из Лагуны",
+    "where": ["data/missions/cargo.json: missions[pearls-lagoon].title"]
+  },
+  {
+    "text": "Ныряльщики ждут посреди лагуны атолла. Вода там тихая. Жемчуг ждут на Дюнах. Ныряльщики дадут на время свою лодку «Наутилус».",
+    "where": ["data/missions/cargo.json: missions[pearls-lagoon].text"]
+  },
+  {
+    "text": "шкатулки с жемчугом",
+    "where": ["data/missions/cargo.json: missions[pearls-lagoon].cargo"]
+  },
+  {
+    "text": "ныряльщики в Лагуне",
+    "where": ["data/missions/cargo.json: missions[pearls-lagoon].from.name"]
+  },
+  {
+    "text": "Инструменты на Уголёк",
+    "where": ["data/missions/cargo.json: missions[tools-ember].title"]
+  },
+  {
+    "text": "У подножия вулкана короткая полоса, всего 520 метров. Садись в самое начало.",
+    "where": ["data/missions/cargo.json: missions[tools-ember].text"]
+  },
+  {
+    "text": "ящики с инструментом",
+    "where": ["data/missions/cargo.json: missions[tools-ember].cargo"]
+  },
+  {
+    "text": "Альпинисты на Инее",
+    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].title"]
+  },
+  {
+    "text": "Двое альпинистов ждут на плече горы, почти в четырёхстах метрах над морем. Сними их и отвези на аэродром Инея.",
+    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].text"]
+  },
+  {
+    "text": "двое альпинистов",
+    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].cargo"]
+  },
+  {
+    "text": "плечо горы на Инее",
+    "where": ["data/missions/cargo.json: missions[heli-rescue-frost].from.name"]
+  },
+  {
+    "text": "Генератор для Уголька",
+    "where": ["data/missions/cargo.json: missions[generator-ember].title"]
+  },
+  {
+    "text": "Тяжёлый генератор для шахтёрского посёлка. В обычный самолёт он не влезет.",
+    "where": ["data/missions/cargo.json: missions[generator-ember].text"]
+  },
+  {
+    "text": "генератор",
+    "where": ["data/missions/cargo.json: missions[generator-ember].cargo"]
+  },
+  {
+    "text": "Письма в Небесную гавань",
+    "where": ["data/missions/cargo.json: missions[mail-skyhaven].title"]
+  },
+  {
+    "text": "Остров висит в воздухе в 650 метрах над морем, к северо-востоку от Домашнего. Полоса травяная и кончается обрывом.",
+    "where": ["data/missions/cargo.json: missions[mail-skyhaven].text"]
+  },
+  {
+    "text": "сумка с письмами",
+    "where": ["data/missions/cargo.json: missions[mail-skyhaven].cargo"]
+  },
+  {
+    "text": "Небесный слалом",
+    "where": ["data/missions/cargo.json: missions[rings-sky].title"]
+  },
+  {
+    "text": "От летающего острова вниз к самой воде и обратно наверх. За золото дадут полетать на «Соколе».",
+    "where": ["data/missions/cargo.json: missions[rings-sky].text"]
+  },
+  {
+    "text": "Депеша на Корону",
+    "where": ["data/missions/cargo.json: missions[express-crown].title"]
+  },
+  {
+    "text": "Срочное письмо на летающий остров в километре над морем.",
+    "where": ["data/missions/cargo.json: missions[express-crown].text"]
+  },
+  {
+    "text": "запечатанное письмо",
+    "where": ["data/missions/cargo.json: missions[express-crown].cargo"]
+  },
+  {
+    "text": "Лёд для рыбаков",
+    "where": ["data/missions/cargo.json: missions[ice-lagoon].title"]
+  },
+  {
+    "text": "Лёд с Инея нужен рыбакам Лагуны, пока не растаял. Разгрузка на воде, посреди лагуны.",
+    "where": ["data/missions/cargo.json: missions[ice-lagoon].text"]
+  },
+  {
+    "text": "блоки льда",
+    "where": ["data/missions/cargo.json: missions[ice-lagoon].cargo"]
+  },
+  {
+    "text": "рыбаки в Лагуне",
+    "where": ["data/missions/cargo.json: missions[ice-lagoon].to.name"]
+  },
+  {
+    "text": "Пожар в оазисе",
+    "where": ["data/missions/cargo.json: missions[fire-dunes].title"]
+  },
+  {
+    "text": "На Дюнах горят склады у оазиса. Воды нужно много: три захода с моря.",
+    "where": ["data/missions/cargo.json: missions[fire-dunes].text"]
+  },
+  {
+    "text": "пожар в оазисе",
+    "where": ["data/missions/cargo.json: missions[fire-dunes].to.name"]
+  },
+  {
+    "text": "Кристаллы Короны",
+    "where": ["data/missions/cargo.json: missions[crystals-crown].title"]
+  },
+  {
+    "text": "На летающем острове Корона, в километре над морем, добывают кристаллы. Забери их и привези домой. В награду — ключ-карта от «Кометы» на четверть часа.",
+    "where": ["data/missions/cargo.json: missions[crystals-crown].text"]
+  },
+  {
+    "text": "ящик с кристаллами",
+    "where": ["data/missions/cargo.json: missions[crystals-crown].cargo"]
+  },
+  {
+    "text": "Стройка на Короне",
+    "where": ["data/missions/cargo.json: missions[build-crown].title"]
+  },
+  {
+    "text": "Балки и цемент для новой шахты на летающем острове. Нужен грузовой самолёт.",
+    "where": ["data/missions/cargo.json: missions[build-crown].text"]
+  },
+  {
+    "text": "балки и цемент",
+    "where": ["data/missions/cargo.json: missions[build-crown].cargo"]
+  },
+  {
+    "text": "Посылка в Гнездо",
+    "where": ["data/missions/cargo.json: missions[eggs-aerie].title"]
+  },
+  {
+    "text": "Самый высокий остров, выше облаков, и самая короткая полоса архипелага: 320 метров травы. Хрупкий груз.",
+    "where": ["data/missions/cargo.json: missions[eggs-aerie].text"]
+  },
+  {
+    "text": "хрупкая посылка",
+    "where": ["data/missions/cargo.json: missions[eggs-aerie].cargo"]
+  },
+  {
+    "text": "Почта на Луну",
+    "where": ["data/missions/cargo.json: missions[mail-moon].title"]
+  },
+  {
+    "text": "Луна висит в тридцати километрах над морем, к юго-востоку от Домашнего. Долететь может только ракета. Тяготение там в шесть раз слабее: садись мягко.",
+    "where": ["data/missions/cargo.json: missions[mail-moon].text"]
+  },
+  {
+    "text": "контейнер для лунной базы",
+    "where": ["data/missions/cargo.json: missions[mail-moon].cargo"]
+  },
+  {
+    "text": "Стая над Лагуной",
+    "where": ["data/missions/cargo.json: missions[hunt-lagoon].title"]
+  },
+  {
+    "text": "Над атоллом кружит стая из четырёх пиратов. В одиночку против стаи трудно: бей по одному и не подставляй хвост.",
+    "where": ["data/missions/cargo.json: missions[hunt-lagoon].text"]
+  },
+  {
+    "text": "охота на стаю",
+    "where": ["data/missions/cargo.json: missions[hunt-lagoon].cargo"]
+  },
+  {
+    "text": "небо над Лагуной",
+    "where": ["data/missions/cargo.json: missions[hunt-lagoon].area.name"]
+  },
+  {
+    "text": "Аркада",
+    "where": ["data/presets/arcade.json: name"]
+  },
+  {
+    "text": "Лёгкий",
+    "where": ["data/presets/easy.json: name"]
+  },
+  {
+    "text": "Хардкор",
+    "where": ["data/presets/hardcore.json: name"]
+  },
+  {
+    "text": "Реалистичный",
+    "where": ["data/presets/realistic.json: name"]
+  },
+  {
+    "text": "Тётушка Мэй",
+    "where": ["data/residents.json: traders[may].name"]
+  },
+  {
+    "text": "Шкипер Нао",
+    "where": ["data/residents.json: traders[nao].name"]
+  },
+  {
+    "text": "Хасан с Дюн",
+    "where": ["data/residents.json: traders[hasan].name"]
+  },
+  {
+    "text": "Старый Бо",
+    "where": ["data/residents.json: traders[bo].name"]
+  },
+  {
+    "text": "Рыжий Олаф",
+    "where": ["data/residents.json: traders[olaf].name"]
+  },
+  {
+    "text": "Инженер Вега",
+    "where": ["data/residents.json: traders[vega].name"]
+  },
+  {
+    "text": "Кочегар Яр",
+    "where": ["data/residents.json: traders[yar].name"]
+  },
+  {
+    "text": "Копатель Грум",
+    "where": ["data/residents.json: traders[grum].name"]
+  },
+  {
+    "text": "Сардина",
+    "where": ["data/sealife.json: fish[sardine].name"]
+  },
+  {
+    "text": "Скумбрия",
+    "where": ["data/sealife.json: fish[mackerel].name"]
+  },
+  {
+    "text": "Красный окунь",
+    "where": ["data/sealife.json: fish[snapper].name"]
+  },
+  {
+    "text": "Рыба-попугай",
+    "where": ["data/sealife.json: fish[parrot].name"]
+  },
+  {
+    "text": "Камбала",
+    "where": ["data/sealife.json: fish[flounder].name"]
+  },
+  {
+    "text": "Тунец",
+    "where": ["data/sealife.json: fish[tuna].name"]
+  },
+  {
+    "text": "Марлин",
+    "where": ["data/sealife.json: fish[marlin].name"]
+  },
+  {
+    "text": "Каменный окунь",
+    "where": ["data/sealife.json: fish[grouper].name"]
+  },
+  {
+    "text": "Жемчужная рыба",
+    "where": ["data/sealife.json: fish[pearlfish].name"]
+  },
+  {
+    "text": "Старый сапог",
+    "where": ["data/sealife.json: fish[boot].name"]
+  },
+  {
+    "text": "Смотритель маяков",
+    "where": ["data/secrets.json: sets.lighthouse"]
+  },
+  {
+    "text": "Почта моря",
+    "where": ["data/secrets.json: sets.bottle"]
+  },
+  {
+    "text": "Выше только небо",
+    "where": ["data/secrets.json: sets.summit"]
+  },
+  {
+    "text": "Лунные тайны",
+    "where": ["data/secrets.json: sets.moon"]
+  },
+  {
+    "text": "Ночной дозор",
+    "where": ["data/secrets.json: sets.night"]
+  },
+  {
+    "text": "Фейерверк над посёлком",
+    "where": ["data/secrets.json: ladder[fireworks].name"]
+  },
+  {
+    "text": "В посёлках прослышали о бродяге, который видит то, чего не замечают другие. По ночам над ближайшим посёлком теперь пускают фейерверк.",
+    "where": ["data/secrets.json: ladder[fireworks].text"]
+  },
+  {
+    "text": "Северное сияние",
+    "where": ["data/secrets.json: ladder[aurora].name"]
+  },
+  {
+    "text": "Ночью на севере небо загорается зелёным и фиолетовым. Говорят, его видят только те, кто много летал.",
+    "where": ["data/secrets.json: ladder[aurora].text"]
+  },
+  {
+    "text": "Маяк Восточного мыса",
+    "where": ["data/secrets.json: secrets[lighthouse-home].name"]
+  },
+  {
+    "text": "На восточном мысу Домашнего по вечерам горит огонь.",
+    "where": ["data/secrets.json: secrets[lighthouse-home].hint"]
+  },
+  {
+    "text": "Старый маяк Домашнего. Смотритель говорит, что таких в архипелаге четыре — и что с вершины хребта над ним видно все сразу.",
+    "where": ["data/secrets.json: secrets[lighthouse-home].text"]
+  },
+  {
+    "text": "Маяк Песчаной косы",
+    "where": ["data/secrets.json: secrets[lighthouse-dunes].name"]
+  },
+  {
+    "text": "Северный берег Дюн. Корабли обходят косу по его огню.",
+    "where": ["data/secrets.json: secrets[lighthouse-dunes].hint"]
+  },
+  {
+    "text": "Маяк на северном берегу Дюн. Песок заметает его по самую дверь, и каждую весну смотритель откапывает вход.",
+    "where": ["data/secrets.json: secrets[lighthouse-dunes].text"]
+  },
+  {
+    "text": "Ледяной маяк",
+    "where": ["data/secrets.json: secrets[lighthouse-frost].name"]
+  },
+  {
+    "text": "Самая северная суша архипелага.",
+    "where": ["data/secrets.json: secrets[lighthouse-frost].hint"]
+  },
+  {
+    "text": "Маяк на северном берегу Инея. Дальше на север — только вода.",
+    "where": ["data/secrets.json: secrets[lighthouse-frost].text"]
+  },
+  {
+    "text": "Маяк у вулкана",
+    "where": ["data/secrets.json: secrets[lighthouse-ember].name"]
+  },
+  {
+    "text": "Западный берег Уголька, на чёрном песке.",
+    "where": ["data/secrets.json: secrets[lighthouse-ember].hint"]
+  },
+  {
+    "text": "Маяк Уголька. Когда вулкан дымит, его огонь — единственное, что видно с моря.",
+    "where": ["data/secrets.json: secrets[lighthouse-ember].text"]
+  },
+  {
+    "text": "Бутылка с запиской",
+    "where": ["data/secrets.json: secrets[bottle-east].name"]
+  },
+  {
+    "text": "Что-то блестит на воде между Домашним и Дюнами. С воздуха не достать — садись на воду.",
+    "where": ["data/secrets.json: secrets[bottle-east].hint"]
+  },
+  {
+    "text": "«Кто найдёт: на самой вершине Домашнего, чуть в стороне от пика, стоят камни кругом. Мы поставили их в первый год. Поднимись и посмотри». Подписи нет.",
+    "where": ["data/secrets.json: secrets[bottle-east].text"]
+  },
+  {
+    "text": "Бутылка с картой",
+    "where": ["data/secrets.json: secrets[bottle-west].name"]
+  },
+  {
+    "text": "Что-то качается на волнах между Жемчужной отмелью и Лагуной.",
+    "where": ["data/secrets.json: secrets[bottle-west].hint"]
+  },
+  {
+    "text": "Внутри — обрывок карты: сухогруз на дне к югу от Домашнего, и крестик у его кормы. Приписка: «Сундук не подняли. Без подводной лодки не достать».",
+    "where": ["data/secrets.json: secrets[bottle-west].text"]
+  },
+  {
+    "text": "Бутылка с письмом",
+    "where": ["data/secrets.json: secrets[bottle-north].name"]
+  },
+  {
+    "text": "В море к северу от Дюн что-то плавает.",
+    "where": ["data/secrets.json: secrets[bottle-north].hint"]
+  },
+  {
+    "text": "«Ушёл жить на Зубья, на самую высокую скалу. Гостей не жду, но чай есть». Чернила расплылись, а почерк весёлый.",
+    "where": ["data/secrets.json: secrets[bottle-north].text"]
+  },
+  {
+    "text": "Каменный круг",
+    "where": ["data/secrets.json: secrets[circle-home].name"]
+  },
+  {
+    "text": "Самое высокое место Домашнего. Говорят, там кто-то что-то оставил.",
+    "where": ["data/secrets.json: secrets[circle-home].hint"]
+  },
+  {
+    "text": "Девять камней кругом на высоте больше километра. Отсюда видно весь архипелаг: Дюны на востоке, дым Уголька на юге, белый Иней на севере.",
+    "where": ["data/secrets.json: secrets[circle-home].text"]
+  },
+  {
+    "text": "Снеговик на вершине",
+    "where": ["data/secrets.json: secrets[snowman-frost].name"]
+  },
+  {
+    "text": "На самой высокой горе архипелага кто-то стоит и не уходит.",
+    "where": ["data/secrets.json: secrets[snowman-frost].hint"]
+  },
+  {
+    "text": "Снеговик на вершине Инея, в лётных очках и шарфе. Кто его слепил на высоте 1200 метров — неизвестно.",
+    "where": ["data/secrets.json: secrets[snowman-frost].text"]
+  },
+  {
+    "text": "Жерло Уголька",
+    "where": ["data/secrets.json: secrets[crater-ember].name"]
+  },
+  {
+    "text": "Никто не заглядывал вулкану прямо в жерло.",
+    "where": ["data/secrets.json: secrets[crater-ember].hint"]
+  },
+  {
+    "text": "Ты заглянул в жерло. Внизу светится красное и тянет теплом — восходящий поток чувствуется даже в кабине.",
+    "where": ["data/secrets.json: secrets[crater-ember].text"]
+  },
+  {
+    "text": "Пирамида в песках",
+    "where": ["data/secrets.json: secrets[pyramid-dunes].name"]
+  },
+  {
+    "text": "На самом высоком бархане Дюн из песка торчит что-то слишком ровное.",
+    "where": ["data/secrets.json: secrets[pyramid-dunes].hint"]
+  },
+  {
+    "text": "Небольшая пирамида на вершине Дюн. Камень старше любого посёлка архипелага. Входа нет.",
+    "where": ["data/secrets.json: secrets[pyramid-dunes].text"]
+  },
+  {
+    "text": "Табличка на Короне",
+    "where": ["data/secrets.json: secrets[sign-crown].name"]
+  },
+  {
+    "text": "На самой макушке Короны что-то торчит. Наверняка что-то важное.",
+    "where": ["data/secrets.json: secrets[sign-crown].hint"]
+  },
+  {
+    "text": "Табличка на самой высокой точке Короны: «Здесь ничего нет. Лети дальше». Ниже мелко приписано: «Но раз уж прилетел — держи монетку».",
+    "where": ["data/secrets.json: secrets[sign-crown].text"]
+  },
+  {
+    "text": "Хижина отшельника",
+    "where": ["data/secrets.json: secrets[hermit-stacks].name"]
+  },
+  {
+    "text": "На Зубьях кто-то живёт выше чаек.",
+    "where": ["data/secrets.json: secrets[hermit-stacks].hint"]
+  },
+  {
+    "text": "Хижина на самой высокой скале Зубьев. Из трубы идёт дым, на верёвке сушится рыба. Отшельник машет рукой и показывает на чайник.",
+    "where": ["data/secrets.json: secrets[hermit-stacks].text"]
+  },
+  {
+    "text": "Гнездо великой птицы",
+    "where": ["data/secrets.json: secrets[nest-aerie].name"]
+  },
+  {
+    "text": "Остров Гнездо назвали так не просто так. Ищи на самом верху.",
+    "where": ["data/secrets.json: secrets[nest-aerie].hint"]
+  },
+  {
+    "text": "Гнездо шириной с дом и три яйца размером с бочку. Хозяйки не видно. Может, это и к лучшему.",
+    "where": ["data/secrets.json: secrets[nest-aerie].text"]
+  },
+  {
+    "text": "Гамак на краю света",
+    "where": ["data/secrets.json: secrets[hammock-lagoon].name"]
+  },
+  {
+    "text": "Самый западный клочок суши архипелага. Там кто-то отдыхает.",
+    "where": ["data/secrets.json: secrets[hammock-lagoon].hint"]
+  },
+  {
+    "text": "Две пальмы, гамак и табличка: «Дальше на запад ничего нет. Проверено».",
+    "where": ["data/secrets.json: secrets[hammock-lagoon].text"]
+  },
+  {
+    "text": "Великая жемчужница",
+    "where": ["data/secrets.json: secrets[pearl-shoal].name"]
+  },
+  {
+    "text": "Жемчужная отмель названа в честь одной раковины. Она лежит на мелководье к югу от Плавника — сядь на воду рядом.",
+    "where": ["data/secrets.json: secrets[pearl-shoal].hint"]
+  },
+  {
+    "text": "Раковина размером с лодку лежит на дне по колено в воде. Створки приоткрыты, внутри — жемчужина с человеческую голову. Жители Плавника её не трогают: говорят, пока она здесь, рыба не уйдёт.",
+    "where": ["data/secrets.json: secrets[pearl-shoal].text"]
+  },
+  {
+    "text": "Сундук сухогруза",
+    "where": ["data/secrets.json: secrets[chest-wreck].name"]
+  },
+  {
+    "text": "У затонувшего сухогруза на дне осталось то, что не успели поднять. Нужна подводная лодка.",
+    "where": ["data/secrets.json: secrets[chest-wreck].hint"]
+  },
+  {
+    "text": "Сундук у кормы затонувшего сухогруза. Замок сгнил, внутри — судовая касса. Теперь она твоя.",
+    "where": ["data/secrets.json: secrets[chest-wreck].text"]
+  },
+  {
+    "text": "Старый кит",
+    "where": ["data/secrets.json: secrets[whale].name"]
+  },
+  {
+    "text": "В открытом море к западу от Зубьев рыбаки видят фонтан. Пройди низко над водой.",
+    "where": ["data/secrets.json: secrets[whale].hint"]
+  },
+  {
+    "text": "Кит длиной с грузовую баржу ходит по кругу в открытом море. Он выдохнул фонтан прямо под тобой — кажется, поздоровался.",
+    "where": ["data/secrets.json: secrets[whale].text"]
+  },
+  {
+    "text": "Корабль без команды",
+    "where": ["data/secrets.json: secrets[ghost-ship].name"]
+  },
+  {
+    "text": "Далеко на юге, где нет ни одного острова, ходит парусник. Его видели многие, но никто — вблизи.",
+    "where": ["data/secrets.json: secrets[ghost-ship].hint"]
+  },
+  {
+    "text": "Парусник с рваными парусами идёт сам по себе. На палубе никого, штурвал поворачивается. В судовом журнале последняя запись: «Ушли искать край карты».",
+    "where": ["data/secrets.json: secrets[ghost-ship].text"]
+  },
+  {
+    "text": "Воздухоплаватель",
+    "where": ["data/secrets.json: secrets[balloon].name"]
+  },
+  {
+    "text": "Над Домашним плывёт что-то круглое и полосатое. Подлети поближе.",
+    "where": ["data/secrets.json: secrets[balloon].hint"]
+  },
+  {
+    "text": "Воздушный шар с корзиной. Воздухоплаватель машет шляпой и кричит, что летает здесь дольше, чем существует аэродром.",
+    "where": ["data/secrets.json: secrets[balloon].text"]
+  },
+  {
+    "text": "Сердце Небесной гавани",
+    "where": ["data/secrets.json: secrets[heart-skyhaven].name"]
+  },
+  {
+    "text": "Почему острова висят в воздухе? Ответ — под ними. Пролети под Небесной гаванью у самой воды.",
+    "where": ["data/secrets.json: secrets[heart-skyhaven].hint"]
+  },
+  {
+    "text": "Под самым низким зубцом острова висит кристалл и светится голубым. От него гудит воздух. Вот на чём держатся летающие острова.",
+    "where": ["data/secrets.json: secrets[heart-skyhaven].text"]
+  },
+  {
+    "text": "Тарелка в кратере",
+    "where": ["data/secrets.json: secrets[ufo-moon].name"]
+  },
+  {
+    "text": "На западном краю Луны что-то блестит не так, как камень.",
+    "where": ["data/secrets.json: secrets[ufo-moon].hint"]
+  },
+  {
+    "text": "Летающая тарелка, наполовину ушедшая в лунную пыль. Огни по ободу ещё мигают. Хозяева, судя по следам, ушли пешком.",
+    "where": ["data/secrets.json: secrets[ufo-moon].text"]
+  },
+  {
+    "text": "Чужой флаг",
+    "where": ["data/secrets.json: secrets[flag-moon].name"]
+  },
+  {
+    "text": "Кто-то был на вершине Луны раньше тебя.",
+    "where": ["data/secrets.json: secrets[flag-moon].hint"]
+  },
+  {
+    "text": "Флаг на самой высокой точке Луны и цепочка следов. На флаге — самолётик. Кто-то из бродяг добрался сюда раньше.",
+    "where": ["data/secrets.json: secrets[flag-moon].text"]
+  },
+  {
+    "text": "Светящиеся круги",
+    "where": ["data/secrets.json: secrets[glow-rings].name"]
+  },
+  {
+    "text": "Рыбаки с Небесной гавани говорят: ночью к востоку от Домашнего море светится кругами. Днём там ничего нет.",
+    "where": ["data/secrets.json: secrets[glow-rings].hint"]
+  },
+  {
+    "text": "На чёрной воде расходятся голубые кольца — одно за другим, из одной точки. Это светится планктон: что-то большое ходит под ним кругами.",
+    "where": ["data/secrets.json: secrets[glow-rings].text"]
+  },
+  {
+    "text": "Упавшая звезда",
+    "where": ["data/secrets.json: secrets[fallen-star].name"]
+  },
+  {
+    "text": "Ночью на западе Дюн из песка бьёт тонкий голубой луч. К утру он гаснет.",
+    "where": ["data/secrets.json: secrets[fallen-star].hint"]
+  },
+  {
+    "text": "В песке лежит камень с неба, ещё тёплый. Днём он чёрный и незаметный, а ночью светится изнутри. Караванщики обходят его стороной.",
+    "where": ["data/secrets.json: secrets[fallen-star].text"]
+  },
+  {
+    "text": "Смотритель, который не ушёл",
+    "where": ["data/secrets.json: secrets[lighthouse-ghost].name"]
+  },
+  {
+    "text": "У маяка на Инее по ночам кто-то ходит с фонарём. Смотритель клянётся, что спит в это время.",
+    "where": ["data/secrets.json: secrets[lighthouse-ghost].hint"]
+  },
+  {
+    "text": "Бледная фигура с фонарём обходит маяк по кругу. Первый смотритель Инея обещал зажигать огонь каждую ночь — и держит слово.",
+    "where": ["data/secrets.json: secrets[lighthouse-ghost].text"]
+  },
+  {
+    "text": "Белая акула",
+    "where": ["data/secrets.json: secrets[white-shark].name"]
+  },
+  {
+    "text": "На юго-западе, под Короной, рыбаки не ловят: говорят, там ходит акула белая, как парус, и длиной с баржу.",
+    "where": ["data/secrets.json: secrets[white-shark].hint"]
+  },
+  {
+    "text": "Белая акула длиной с баржу режет воду высоким плавником. Она здесь одна и никуда не торопится. Садиться на воду рядом не стоит.",
+    "where": ["data/secrets.json: secrets[white-shark].text"]
+  },
+  {
+    "text": "колёса и поплавки",
+    "where": ["data/shop.json: aircraft[vagabond].tags[0]"]
+  },
+  {
+    "text": "Лёгкая амфибия. Садится на полосу и на воду. С неё всё начинается.",
+    "where": ["data/shop.json: aircraft[vagabond].text"]
+  },
+  {
+    "text": "колёса",
+    "where": ["data/shop.json: aircraft[trainer].tags[0]", "data/shop.json: aircraft[mule].tags[0]", "data/shop.json: aircraft[swift].tags[0]"]
+  },
+  {
+    "text": "Учебный самолёт, как настоящая Cessna 172. Медленный, честный, прощает мало.",
+    "where": ["data/shop.json: aircraft[trainer].text"]
+  },
+  {
+    "text": "большой груз",
+    "where": ["data/shop.json: aircraft[mule].tags[1]"]
+  },
+  {
+    "text": "Грузовой «Мул». Берёт втрое больше груза, взлетает с коротких полос. Небыстрый.",
+    "where": ["data/shop.json: aircraft[mule].text"]
+  },
+  {
+    "text": "пилотаж",
+    "where": ["data/shop.json: aircraft[swift].tags[1]"]
+  },
+  {
+    "text": "Пилотажный «Стриж». Лёгкий, вёрткий, быстрый. Груза почти не берёт.",
+    "where": ["data/shop.json: aircraft[swift].text"]
+  },
+  {
+    "text": "вертолёт",
+    "where": ["data/shop.json: aircraft[dragonfly].tags[0]"]
+  },
+  {
+    "text": "садится где угодно",
+    "where": ["data/shop.json: aircraft[dragonfly].tags[1]"]
+  },
+  {
+    "text": "Вертолёт «Стрекоза». Взлетает и садится без полосы: на площадку, на скалу, на воду.",
+    "where": ["data/shop.json: aircraft[dragonfly].text"]
+  },
+  {
+    "text": "катер",
+    "where": ["data/shop.json: aircraft[gull].tags[0]"]
+  },
+  {
+    "text": "по воде",
+    "where": ["data/shop.json: aircraft[gull].tags[1]"]
+  },
+  {
+    "text": "Быстрый катер «Чайка». Не летает и не ныряет, зато недорог и резв. Причаливает к пирсам и городам на воде.",
+    "where": ["data/shop.json: aircraft[gull].text"]
+  },
+  {
+    "text": "грузовое судно",
+    "where": ["data/shop.json: aircraft[barge].tags[0]"]
+  },
+  {
+    "text": "огромный трюм",
+    "where": ["data/shop.json: aircraft[barge].tags[1]"]
+  },
+  {
+    "text": "Грузовая «Баржа». Идёт медленно, зато берёт тонну с лишним — в десять раз больше лёгкого самолёта. Для торговли по морю.",
+    "where": ["data/shop.json: aircraft[barge].text"]
+  },
+  {
+    "text": "лодка",
+    "where": ["data/shop.json: aircraft[nautilus].tags[0]"]
+  },
+  {
+    "text": "ныряет",
+    "where": ["data/shop.json: aircraft[nautilus].tags[1]"]
+  },
+  {
+    "text": "Ныряющая лодка «Наутилус». Не летает, зато ходит под водой: рифы, затонувшие корабли, рыбы.",
+    "where": ["data/shop.json: aircraft[nautilus].text"]
+  },
+  {
+    "text": "реактивный",
+    "where": ["data/shop.json: aircraft[falcon].tags[1]"]
+  },
+  {
+    "text": "Истребитель «Сокол». Очень быстрый. Нужна длинная полоса и твёрдая рука.",
+    "where": ["data/shop.json: aircraft[falcon].text"]
+  },
+  {
+    "text": "ракета",
+    "where": ["data/shop.json: aircraft[comet].tags[0]"]
+  },
+  {
+    "text": "без полосы",
+    "where": ["data/shop.json: aircraft[comet].tags[1]"]
+  },
+  {
+    "text": "космос",
+    "where": ["data/shop.json: aircraft[comet].tags[2]"]
+  },
+  {
+    "text": "Ракетный аппарат «Комета». Поднимается на двигателе, воздух ему не нужен. Единственный, кто долетает до Луны.",
+    "where": ["data/shop.json: aircraft[comet].text"]
+  },
+  {
+    "text": "Мотор",
+    "where": ["data/shop.json: upgrades[engine].name"]
+  },
+  {
+    "text": "Больше тяги: короче разбег, быстрее набор и полёт.",
+    "where": ["data/shop.json: upgrades[engine].text"]
+  },
+  {
+    "text": "Тормоза",
+    "where": ["data/shop.json: upgrades[brakes].name"]
+  },
+  {
+    "text": "Короче пробег после посадки.",
+    "where": ["data/shop.json: upgrades[brakes].text"]
+  },
+  {
+    "text": "Усиленное шасси",
+    "where": ["data/shop.json: upgrades[gear].name"]
+  },
+  {
+    "text": "Прощает более жёсткую посадку.",
+    "where": ["data/shop.json: upgrades[gear].text"]
+  },
+  {
+    "text": "Грузовой отсек",
+    "where": ["data/shop.json: upgrades[cargo].name"]
+  },
+  {
+    "text": "Берёт более тяжёлый груз: открывает дорогие рейсы.",
+    "where": ["data/shop.json: upgrades[cargo].text"]
+  },
+  {
+    "text": "Пулемёт «Трещотка»",
+    "where": ["data/shop.json: weapons[rattle].name"]
+  },
+  {
+    "text": "Простой пулемёт. Чтобы сбить пирата, нужна длинная очередь с близкого расстояния.",
+    "where": ["data/shop.json: weapons[rattle].text"]
+  },
+  {
+    "text": "Спарка «Шершень»",
+    "where": ["data/shop.json: weapons[hornet].name"]
+  },
+  {
+    "text": "Два ствола: почти вдвое больше пуль в секунду и бьёт дальше.",
+    "where": ["data/shop.json: weapons[hornet].text"]
+  },
+  {
+    "text": "Пушка «Кувалда»",
+    "where": ["data/shop.json: weapons[hammer].name"]
+  },
+  {
+    "text": "Стреляет редко, но двух попаданий хватает. Достаёт издалека.",
+    "where": ["data/shop.json: weapons[hammer].text"]
+  },
+  {
+    "text": "Кубическая тропа",
+    "where": ["data/trials.json: trials[green-path].name"]
+  },
+  {
+    "text": "Первая полоса препятствий: провалы в один кубик, лестница, узкая доска. Упал — начнёшь с последней золотой площадки.",
+    "where": ["data/trials.json: trials[green-path].text"]
+  },
+  {
+    "text": "Лавовые столбы",
+    "where": ["data/trials.json: trials[lava-pillars].name"]
+  },
+  {
+    "text": "Над лавой Уголька. Столбы в один кубик, мигающие плиты — они исчезают, дождись, пока появятся.",
+    "where": ["data/trials.json: trials[lava-pillars].text"]
+  },
+  {
+    "text": "Небесная лестница",
+    "where": ["data/trials.json: trials[sky-ladder].name"]
+  },
+  {
+    "text": "Самая трудная: провалы в три кубика берутся только с разбега (Shift), столбы далеко друг от друга.",
+    "where": ["data/trials.json: trials[sky-ladder].text"]
+  },
+  {
+    "text": "Ледяные ступени",
+    "where": ["data/trials.json: trials[ice-steps].name"]
+  },
+  {
+    "text": "Над чёрной водой Инея. Узкие ледяные доски и мигающие льдины: не спеши на них.",
+    "where": ["data/trials.json: trials[ice-steps].text"]
+  },
+  {
+    "text": "Руины в песках",
+    "where": ["data/trials.json: trials[dune-ruins].name"]
+  },
+  {
+    "text": "Обломки старых колонн на Дюнах. Столбы стоят неровно — смотри, куда прыгаешь.",
+    "where": ["data/trials.json: trials[dune-ruins].text"]
+  },
+  {
+    "text": "Лунные прыжки",
+    "where": ["data/trials.json: trials[moon-hop].name"]
+  },
+  {
+    "text": "На Луне всё весит втрое меньше: прыжок уносит на шесть кубиков. Провалы здесь такие, что на Земле их не взять.",
+    "where": ["data/trials.json: trials[moon-hop].text"]
+  },
+  {
+    "text": "Зелёный лабиринт",
+    "where": ["data/trials.json: trials[hedge-maze].name"]
+  },
+  {
+    "text": "Не полоса препятствий, а лабиринт из живой изгороди на Короне. Найди выход; три кристалла спрятаны в тупиках.",
+    "where": ["data/trials.json: trials[hedge-maze].text"]
+  },
+  {
+    "text": "Архипелаг",
+    "where": ["data/worlds/archipelago.json: name"]
+  },
+  {
+    "text": "Домашний",
+    "where": ["data/worlds/archipelago.json: islands[home].name", "data/worlds/archipelago.json: islands[home].airfields[home].name"]
+  },
+  {
+    "text": "Тихая Гавань",
+    "where": ["data/worlds/archipelago.json: islands[home].settlements[haven].name"]
+  },
+  {
+    "text": "Восточный хребет",
+    "where": ["data/worlds/archipelago.json: islands[home].mountains[0].name"]
+  },
+  {
+    "text": "Северная стена",
+    "where": ["data/worlds/archipelago.json: islands[home].mountains[1].name"]
+  },
+  {
+    "text": "Морской водопад",
+    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[0].name"]
+  },
+  {
+    "text": "Западный каскад",
+    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[1].name"]
+  },
+  {
+    "text": "Водопад у Северной стены",
+    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[2].name"]
+  },
+  {
+    "text": "Северный водопад",
+    "where": ["data/worlds/archipelago.json: islands[home].waterfalls[3].name"]
+  },
+  {
+    "text": "Дюны",
+    "where": ["data/worlds/archipelago.json: islands[dunes].name", "data/worlds/archipelago.json: islands[dunes].airfields[dunes].name"]
+  },
+  {
+    "text": "Аль-Кантара",
+    "where": ["data/worlds/archipelago.json: islands[dunes].settlements[alkantara].name"]
+  },
+  {
+    "text": "Уголёк",
+    "where": ["data/worlds/archipelago.json: islands[ember].name", "data/worlds/archipelago.json: islands[ember].airfields[ember].name"]
+  },
+  {
+    "text": "Шлак",
+    "where": ["data/worlds/archipelago.json: islands[ember].settlements[slag].name"]
+  },
+  {
+    "text": "Иней",
+    "where": ["data/worlds/archipelago.json: islands[frost].name", "data/worlds/archipelago.json: islands[frost].airfields[frost].name"]
+  },
+  {
+    "text": "Нордвик",
+    "where": ["data/worlds/archipelago.json: islands[frost].settlements[nordvik].name"]
+  },
+  {
+    "text": "Ледяные зубцы",
+    "where": ["data/worlds/archipelago.json: islands[frost].mountains[0].name"]
+  },
+  {
+    "text": "Ледяной водопад",
+    "where": ["data/worlds/archipelago.json: islands[frost].waterfalls[0].name"]
+  },
+  {
+    "text": "Талый ручей",
+    "where": ["data/worlds/archipelago.json: islands[frost].waterfalls[1].name"]
+  },
+  {
+    "text": "Лагуна",
+    "where": ["data/worlds/archipelago.json: islands[lagoon].name", "data/worlds/archipelago.json: islands[lagoon].airfields[lagoon].name"]
+  },
+  {
+    "text": "Мотыльки",
+    "where": ["data/worlds/archipelago.json: islands[lagoon].settlements[moths].name"]
+  },
+  {
+    "text": "Зубья",
+    "where": ["data/worlds/archipelago.json: islands[stacks].name"]
+  },
+  {
+    "text": "Маяк",
+    "where": ["data/worlds/archipelago.json: islands[stacks].settlements[beacon].name"]
+  },
+  {
+    "text": "Небесная гавань",
+    "where": ["data/worlds/archipelago.json: islands[skyhaven].name", "data/worlds/archipelago.json: islands[skyhaven].airfields[skyhaven].name"]
+  },
+  {
+    "text": "Верхний город",
+    "where": ["data/worlds/archipelago.json: islands[skyhaven].settlements[skytown].name"]
+  },
+  {
+    "text": "Корона",
+    "where": ["data/worlds/archipelago.json: islands[crown].name", "data/worlds/archipelago.json: islands[crown].airfields[crown].name"]
+  },
+  {
+    "text": "Копи Короны",
+    "where": ["data/worlds/archipelago.json: islands[crown].settlements[crownworks].name"]
+  },
+  {
+    "text": "Гнездо",
+    "where": ["data/worlds/archipelago.json: islands[aerie].name", "data/worlds/archipelago.json: islands[aerie].airfields[aerie].name"]
+  },
+  {
+    "text": "Пост Гнездо",
+    "where": ["data/worlds/archipelago.json: islands[aerie].settlements[aeriepost].name"]
+  },
+  {
+    "text": "Луна",
+    "where": ["data/worlds/archipelago.json: islands[moon].name"]
+  },
+  {
+    "text": "Лунная база",
+    "where": [
+      "data/worlds/archipelago.json: islands[moon].airfields[moon].name",
+      "data/worlds/archipelago.json: islands[moon].settlements[moonbase].name"
+    ]
+  },
+  {
+    "text": "Жемчужная отмель",
+    "where": ["data/worlds/archipelago.json: islands[shoal].name"]
+  },
+  {
+    "text": "Шхуна у Зубьев",
+    "where": ["data/worlds/archipelago.json: diveSites[wreck-stacks].name"]
+  },
+  {
+    "text": "Риф у Дюн",
+    "where": ["data/worlds/archipelago.json: diveSites[reef-dunes].name"]
+  }
+]
