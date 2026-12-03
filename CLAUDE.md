@@ -15,7 +15,7 @@ Node.js 22 or newer.
 ```
 npm install
 npm run dev            # http://127.0.0.1:8157 - rebuilds when a source file changes
-npm test               # 252 tests, about 25 s on a healthy machine
+npm test               # 256 tests, about 25 s on a healthy machine
 npm run lint
 npm run format:check
 npm run test:browser   # a real flight in headless Chromium; needs the dev server running
@@ -31,7 +31,7 @@ Seeing the picture without opening a window:
 node tools/browser/shot.mjs --scenario=<name>     # PNG files in tools/browser/out (not in git)
 ```
 
-Scenarios: `views panel world missions menu trade quarry crew sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates pirates-look pirates-sea pirates-models agents ground reputation dive secrets voxel night coach`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/sheet.mjs <prefix> 3` puts many screenshots on one sheet. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README. `node tools/browser/compare.mjs <old address> <new address>` measures two running builds in turn: the speed of this machine changes from minute to minute, so a change of speed is only believable when both builds were measured side by side.
+Scenarios: `views panel world missions menu trade quarry crew sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates pirates-look pirates-sea pirates-models agents ground reputation english dive secrets voxel night coach`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/sheet.mjs <prefix> 3` puts many screenshots on one sheet. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README. `node tools/browser/compare.mjs <old address> <new address>` measures two running builds in turn: the speed of this machine changes from minute to minute, so a change of speed is only believable when both builds were measured side by side.
 
 Other tools: `node tools/economy/traders-sim.mjs [hours] [lever=value ...]` runs the economy with the traders without the screen; `tools/world/*.mjs` find places on the generated islands (`secret-spots.mjs`: summits, capes, open sea); `tools/testpilot/` is the autopilot that flies in the tests; `tools/agent/` is the way in for AI agents (an MCP server, a benchmark of models, see `docs/agents.md`); `tools/audio/eleven.mjs` orders music from ElevenLabs and needs your own key in `ELEVENLABS_API_KEY` (never commit a key).
 
@@ -46,7 +46,9 @@ packages/game-core/src     missions, savegame, shop, combat, economy, residents 
                            player's name among them)
 packages/client/src
   game.js                  the game loop; wires rules, world and views together (large)
-  main.js                  entry point: loads the data, starts the terrain worker, builds the menu
+  main.js                  entry point: only picks the language and then loads app.js
+  app.js                   loads the data (translates it), starts the terrain worker, builds the menu
+  i18n.js                  t('Russian text', ...values): the language of the interface (docs/i18n.md)
   world/                   terrain generator (runs in a worker), settlements, waves, waterfalls, life
   render/                  three.js views: terrain, ocean, sky, aircraft, towns, traders, post effects
   ui/                      HUD overlays, the game menu, the developer panel (F2)
@@ -67,7 +69,7 @@ The shared shader pieces (`COMMON_GLSL`, `commonUniforms`, light, textures) and 
 6. **Every system has levers.** A new number that shapes the game goes into a config object and gets a slider in `ui/dev-panel.js`. A system without levers is not finished.
 7. **The physics is always the true one.** Easy flying comes from the assists layer on top, never from bent constants.
 8. **Pure JavaScript.** No TypeScript in any form. WebAssembly only where a measurement shows a real gain.
-9. **Code comments and documents in English.** Everything in `docs/`, the journal and the backlog included, is written in English. Text the player reads on the screen is Russian for now.
+9. **Code comments and documents in English.** Everything in `docs/`, the journal and the backlog included, is written in English. A text the player reads on the screen is written in Russian inside `t('...')` (one whole sentence with `{0}` markers, never glued from pieces); its English lives in `data/i18n/en.json`; run `node tools/i18n/extract.mjs` after adding a text (`npm test` checks that nothing is missing). The developer panel stays Russian. Translations are made and proofread by Sonnet 5.5 only.
 10. **Licences:** only own code or MIT / BSD / Apache / CC0. Nothing copied from GPL or LGPL projects (JSBSim, YASim were read for facts, not copied).
 
 ## How to work here
@@ -80,7 +82,11 @@ The shared shader pieces (`COMMON_GLSL`, `commonUniforms`, light, textures) and 
 - A test on the real generated world is worth more than a formula. `packages/client/test/world.test.js` generates the whole archipelago once and checks runways, towns, quarries, boat and plane routes against it. It has caught real errors more than once.
 - Prettier with a line width of 150. `docs/` is not formatted by Prettier.
 
-## Where the work stopped (2 December 2026, tag `coach-v1`)
+## Where the work stopped (3 December 2026, tag `english-v1`)
+
+On 3 December, in one long run: a fight with pirates that can be won (attack runs, an overshoot into the sights, giving in, autorotation), pirates at sea and near the Moon, four more cube worlds (a maze among them), things of the night, AI agents as guests of the game in the browser, sand and snow textures, the peoples of the islands and reputation, a narrow market for dear goods, the English interface. Each has its entry in `docs/plan-step2.md` and its section in `docs/backlog.md`. None of it has been played by a person yet.
+
+### Before that (2 December 2026, tag `coach-v1`)
 
 Done: the flight core, ten craft, the archipelago with mountains and waterfalls, missions, hangar, combat, economy with quarries, boats and ports, fishing and sharks, the look (forest, shore water, evening light, house textures), accounts in the economy, the resident traders, hired drivers in the quarries, 23 hidden things with a journal, three cube worlds (a game inside the game), night and the day going round, the hints of the first flight, a bank limiter on the easy presets.
 
@@ -98,6 +104,10 @@ Known weak spots are listed honestly in `docs/backlog.md`. The ones that matter 
 - Coordinates: the rules use north / east / altitude in metres; three.js space is `x = east, y = up, z = -north`.
 - Floating islands have an underside. `world.surface(north, east, out, altitude)` answers for the point at that altitude: under a floating island it looks further down, inside its rock it reports the top (a collision).
 - `window.__fv.game` is the live game in the browser: tests and screenshot scenarios drive it from there.
+- Texts: no template literal as the first argument of `t()`, no local variable named `t` where texts are shown, and never decide logic by searching a text (the HUD once did). `t()` at the top level of a module works only because `app.js` is loaded after the language is set. A new aircraft or data file is added in `app.js`, not `main.js`.
+- The price edge of the economy (`economy.priceEdge`) and the bonus of the missions (`missions.bonus`) are hooks set by `game.js` for the player's reputation; rules used without the game have neither, and `quote()` returns the common prices.
+- A cube world may set its own walker (`walker` in `data/trials.json`); the game keeps it on top of the developer's levers.
+- Working with a helper in a second working copy: `git worktree add ../claude-flyvagabond-wt-<name>`, `node_modules` there is a junction to this copy's - remove the junction (`cmd //c "rmdir node_modules"`) BEFORE removing the worktree, or the real folder goes with it.
 - The default time of day is evening (`LIGHTS` in `render/common.js`); the light is baked into the terrain for that sun when an island is generated.
 - Platforms: the project was developed on Windows 10 with Node 26. A fresh clone was also checked on Linux with Node 22 in a container at the tag `public-v1`: `npm ci`, `npm test` (172 pass), lint, format check and build. That check was NOT repeated after the work of 2 December 2026 (203 tests on Windows): Docker was not running on the machine. The browser tools and the game in a browser were tried on Windows only; macOS was not tried at all.
 - A new event of the game (`game.on('name', ...)`) has to be declared in `this.listeners` in the constructor of `Game`, otherwise `on` fails at start-up.

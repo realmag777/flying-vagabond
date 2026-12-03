@@ -1,0 +1,4393 @@
+[
+ {
+  "ru": "чужак",
+  "en": "stranger",
+  "where": [
+   "data/cultures.json: ranks.stranger"
+  ]
+ },
+ {
+  "ru": "гость",
+  "en": "guest",
+  "where": [
+   "data/cultures.json: ranks.guest"
+  ]
+ },
+ {
+  "ru": "друг",
+  "en": "friend",
+  "where": [
+   "data/cultures.json: ranks.friend"
+  ]
+ },
+ {
+  "ru": "свой",
+  "en": "one of us",
+  "where": [
+   "data/cultures.json: ranks.own"
+  ]
+ },
+ {
+  "ru": "задания и доставки",
+  "en": "missions and deliveries",
+  "where": [
+   "data/cultures.json: deeds.mission"
+  ]
+ },
+ {
+  "ru": "нужный товар на рынок",
+  "en": "goods the market needs",
+  "where": [
+   "data/cultures.json: deeds.trade"
+  ]
+ },
+ {
+  "ru": "находки рядом с островом",
+  "en": "finds near the island",
+  "where": [
+   "data/cultures.json: deeds.find"
+  ]
+ },
+ {
+  "ru": "пройденный кубический мир",
+  "en": "a cube world completed",
+  "where": [
+   "data/cultures.json: deeds.trial"
+  ]
+ },
+ {
+  "ru": "сбитые пираты",
+  "en": "pirates shot down",
+  "where": [
+   "data/cultures.json: deeds.pirate"
+  ]
+ },
+ {
+  "ru": "потушенные пожары",
+  "en": "fires put out",
+  "where": [
+   "data/cultures.json: deeds.fire"
+  ]
+ },
+ {
+  "ru": "Гаванцы",
+  "en": "Harbor Folk",
+  "where": [
+   "data/cultures.json: cultures[0].people"
+  ]
+ },
+ {
+  "ru": "Рыбаки, лесорубы и механики Тихой Гавани. Отсюда уходит почти каждый рейс архипелага, и любого пилота здесь помнят с первой посадки. Больше всего гаванцы боятся огня в своём лесу и любят слушать, что нового нашли в море.",
+  "en": "The fishermen, lumberjacks and mechanics of Quiet Harbor. Almost every flight in the archipelago starts here, and every pilot is remembered from the first landing. What the Harbor Folk fear most is fire in their forest, and they love to hear what new things were found at sea.",
+  "where": [
+   "data/cultures.json: cultures[0].text"
+  ]
+ },
+ {
+  "ru": "Полоса свободна, пилот. Посмотрим, каков ты в деле.",
+  "en": "The runway is clear, pilot. Let's see what you can do.",
+  "where": [
+   "data/cultures.json: cultures[0].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "А, это ты возишь нашу почту. Заходи, чайник на плите.",
+  "en": "Ah, you're the one who carries our mail. Come in, the kettle is on.",
+  "where": [
+   "data/cultures.json: cultures[0].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Для тебя придержали место у ангара и цену на рынке.",
+  "en": "We kept a spot by the hangar for you, and a price at the market.",
+  "where": [
+   "data/cultures.json: cultures[0].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты наш. В Тихой Гавани твой самолёт узнают по звуку.",
+  "en": "You are one of us. In Quiet Harbor they know your plane by its sound.",
+  "where": [
+   "data/cultures.json: cultures[0].greetings.own"
+  ]
+ },
+ {
+  "ru": "Кантарцы",
+  "en": "Kantarans",
+  "where": [
+   "data/cultures.json: cultures[1].people"
+  ]
+ },
+ {
+  "ru": "Торговцы оазиса Аль-Кантара. Здесь всё решает базар: кто привёз нужный товар, того зовут к чаю, остальных вежливо не замечают. Лёд и рыба в пустыне дороже пряностей, а пожар на складах — общая беда.",
+  "en": "The traders of the Al Kantara oasis. The bazaar decides everything here: whoever brings the goods they need is invited to tea, the rest are politely overlooked. In the desert ice and fish are worth more than spices, and a fire in the warehouses is everyone's trouble.",
+  "where": [
+   "data/cultures.json: cultures[1].text"
+  ]
+ },
+ {
+  "ru": "Мир тебе, путник. Что привёз?",
+  "en": "Peace to you, traveler. What did you bring?",
+  "where": [
+   "data/cultures.json: cultures[1].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Садись в тень. Тебя уже знают на базаре.",
+  "en": "Sit in the shade. The bazaar already knows you.",
+  "where": [
+   "data/cultures.json: cultures[1].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Для друга весы всегда чуть щедрее. Чаю?",
+  "en": "For a friend the scales are always a little kinder. Tea?",
+  "where": [
+   "data/cultures.json: cultures[1].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты свой в Аль-Кантаре. Твоё слово здесь — как расписка.",
+  "en": "You are one of us in Al Kantara. Your word here is as good as a receipt.",
+  "where": [
+   "data/cultures.json: cultures[1].greetings.own"
+  ]
+ },
+ {
+  "ru": "Шлаковцы",
+  "en": "Slag Miners",
+  "where": [
+   "data/cultures.json: cultures[2].people"
+  ]
+ },
+ {
+  "ru": "Горняки посёлка Шлак у подножия вулкана. Копают серу и железо, живут от смены до смены и слов тратят мало. Уважают тех, кто сажает тяжёлый груз на их короткую полосу, и тех, кто не боится огня.",
+  "en": "The miners of the town of Slag at the foot of the volcano. They dig sulfur and iron, live from shift to shift and waste few words. They respect those who land a heavy load on their short runway, and those who are not afraid of fire.",
+  "where": [
+   "data/cultures.json: cultures[2].text"
+  ]
+ },
+ {
+  "ru": "Полоса короткая. Не сядешь — уберём сами.",
+  "en": "The runway is short. If you can't land, we'll clear the wreck ourselves.",
+  "where": [
+   "data/cultures.json: cultures[2].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Сел и не поломал. Уже неплохо.",
+  "en": "Landed and broke nothing. Not bad already.",
+  "where": [
+   "data/cultures.json: cultures[2].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Смена спрашивала, когда ты снова прилетишь.",
+  "en": "The shift was asking when you'd fly in again.",
+  "where": [
+   "data/cultures.json: cultures[2].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Свой. Каску тебе повесили рядом с нашими.",
+  "en": "One of us. Your hard hat hangs next to ours.",
+  "where": [
+   "data/cultures.json: cultures[2].greetings.own"
+  ]
+ },
+ {
+  "ru": "Нордвикцы",
+  "en": "Nordvikers",
+  "where": [
+   "data/cultures.json: cultures[3].people"
+  ]
+ },
+ {
+  "ru": "Жители Нордвика на снежном острове. Зимой сюда долетает не каждый, поэтому помнят всех, кто привёз лекарства или снял людей с горы. Фрукты здесь праздник, а топливо — жизнь.",
+  "en": "The people of Nordvik on the snowy island. Not everyone makes it here in winter, so they remember all who brought medicine or took people off the mountain. Fruit is a feast here, and fuel is life.",
+  "where": [
+   "data/cultures.json: cultures[3].text"
+  ]
+ },
+ {
+  "ru": "Дверь закрывай плотнее. Откуда прилетел?",
+  "en": "Shut the door tight. Where did you fly in from?",
+  "where": [
+   "data/cultures.json: cultures[3].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Проходи к печи. Ты уже бывал у нас.",
+  "en": "Come to the stove. You have been here before.",
+  "where": [
+   "data/cultures.json: cultures[3].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Тебе оставили место у огня и горячий отвар.",
+  "en": "We saved you a seat by the fire and a hot brew.",
+  "where": [
+   "data/cultures.json: cultures[3].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты нордвикец, хоть и родился не здесь.",
+  "en": "You are a Nordviker, even if you were not born here.",
+  "where": [
+   "data/cultures.json: cultures[3].greetings.own"
+  ]
+ },
+ {
+  "ru": "Ныряльщики",
+  "en": "Pearl Divers",
+  "where": [
+   "data/cultures.json: cultures[4].people"
+  ]
+ },
+ {
+  "ru": "Ныряльщики за жемчугом из деревни Мотыльки: дома на сваях внутри атолла. Море их кормит и хранит их тайны. Пиратов над лагуной они не прощают — и не забывают того, кто их прогнал.",
+  "en": "The pearl divers of the village of Moths: houses on stilts inside the atoll. The sea feeds them and keeps their secrets. They do not forgive pirates over the lagoon, and do not forget whoever drove them off.",
+  "where": [
+   "data/cultures.json: cultures[4].text"
+  ]
+ },
+ {
+  "ru": "Вода тихая. Привязывай лодку и говори, зачем пришёл.",
+  "en": "The water is calm. Tie up your boat and say why you came.",
+  "where": [
+   "data/cultures.json: cultures[4].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Тебя видели над лагуной. Садись, рыба готова.",
+  "en": "We saw you over the lagoon. Sit down, the fish is ready.",
+  "where": [
+   "data/cultures.json: cultures[4].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Тебе покажут, где жемчуг крупнее.",
+  "en": "We'll show you where the pearls are bigger.",
+  "where": [
+   "data/cultures.json: cultures[4].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты из Мотыльков. Лагуна тебя знает.",
+  "en": "You are from Moths. The lagoon knows you.",
+  "where": [
+   "data/cultures.json: cultures[4].greetings.own"
+  ]
+ },
+ {
+  "ru": "Смотрители Зубьев",
+  "en": "Keepers of the Stacks",
+  "where": [
+   "data/cultures.json: cultures[5].people"
+  ]
+ },
+ {
+  "ru": "На скалах живут двое: смотритель маяка и отшельник. Полосы нет, лавки нет — всё, что у них есть, кто-то привёз на лодке или сбросил с парашютом. Каждую посылку здесь помнят годами.",
+  "en": "Two people live on the rocks: the lighthouse keeper and a hermit. No runway, no shop: everything they have was brought by boat or dropped by parachute. Every parcel is remembered here for years.",
+  "where": [
+   "data/cultures.json: cultures[5].text"
+  ]
+ },
+ {
+  "ru": "Маяк горит для всех. Больше нам дать нечего.",
+  "en": "The lighthouse shines for everyone. We have nothing more to give.",
+  "where": [
+   "data/cultures.json: cultures[5].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Твою посылку поймали. Спасибо, пилот.",
+  "en": "We caught your parcel. Thank you, pilot.",
+  "where": [
+   "data/cultures.json: cultures[5].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Увидишь наш огонь — знай, что тебе машут.",
+  "en": "When you see our light, know that we are waving to you.",
+  "where": [
+   "data/cultures.json: cultures[5].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты третий житель Зубьев, просто летаешь.",
+  "en": "You are the third resident of the Stacks, you just happen to fly.",
+  "where": [
+   "data/cultures.json: cultures[5].greetings.own"
+  ]
+ },
+ {
+  "ru": "Верхние",
+  "en": "Upper Folk",
+  "where": [
+   "data/cultures.json: cultures[6].people"
+  ]
+ },
+ {
+  "ru": "Мастера Верхнего города на летающем острове. Делают инструменты и лекарства, а руду и новости ждут снизу. Ценят точность: письмо вовремя, чистый проход трассы, ровную посадку на траву у обрыва.",
+  "en": "The craftsmen of Upper Town on the floating island. They make tools and medicine, and wait for ore and news from below. They value precision: a letter on time, a clean run of a course, a level landing on the grass by the cliff.",
+  "where": [
+   "data/cultures.json: cultures[6].text"
+  ]
+ },
+ {
+  "ru": "Снизу? Письма есть?",
+  "en": "From below? Any letters?",
+  "where": [
+   "data/cultures.json: cultures[6].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Садишься ровно. Верхний город это заметил.",
+  "en": "You land level. Upper Town has noticed.",
+  "where": [
+   "data/cultures.json: cultures[6].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Мастерские сделают тебе скидку. И не спорь.",
+  "en": "The workshops will give you a discount. Don't argue.",
+  "where": [
+   "data/cultures.json: cultures[6].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты наш, верхний. Внизу ты теперь в гостях.",
+  "en": "You are one of us, an Upper. Down below you are a visitor now.",
+  "where": [
+   "data/cultures.json: cultures[6].greetings.own"
+  ]
+ },
+ {
+  "ru": "Артель Короны",
+  "en": "Crown Crew",
+  "where": [
+   "data/cultures.json: cultures[7].people"
+  ]
+ },
+ {
+  "ru": "Артель Копей Короны добывает кристаллы в километре над морем. Всё, кроме кристаллов, им везут снизу: еду, инструмент, балки для новой шахты. После смены играют в свой зелёный лабиринт и уважают тех, кто из него вышел.",
+  "en": "The crew of the Crown Mines digs crystals a kilometer above the sea. Everything but crystals is flown up to them: food, tools, beams for the new mine. After the shift they play in their green maze and respect those who found the way out.",
+  "where": [
+   "data/cultures.json: cultures[7].text"
+  ]
+ },
+ {
+  "ru": "Высоко забрался. По делу?",
+  "en": "You climbed high. On business?",
+  "where": [
+   "data/cultures.json: cultures[7].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Тебя ждали с грузом. Разгружайся.",
+  "en": "We were waiting for you and the cargo. Unload.",
+  "where": [
+   "data/cultures.json: cultures[7].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Артель записала тебя на общий ужин.",
+  "en": "The crew has put you down for the common supper.",
+  "where": [
+   "data/cultures.json: cultures[7].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты в артели. Доля уважения — полная.",
+  "en": "You are in the crew. A full share of respect.",
+  "where": [
+   "data/cultures.json: cultures[7].greetings.own"
+  ]
+ },
+ {
+  "ru": "Дозорные Гнезда",
+  "en": "Aerie Watch",
+  "where": [
+   "data/cultures.json: cultures[8].people"
+  ]
+ },
+ {
+  "ru": "Пять домов выше облаков и самая короткая полоса архипелага. Дозорные следят за небом и неделями не видят гостей. Кто сел у них хоть раз, тому уже рады; кто привёз припасы — тот почти свой.",
+  "en": "Five houses above the clouds and the shortest runway in the archipelago. The watchers keep an eye on the sky and see no guests for weeks. Whoever landed here once is already welcome; whoever brought supplies is almost one of them.",
+  "where": [
+   "data/cultures.json: cultures[8].text"
+  ]
+ },
+ {
+  "ru": "Сел на наши триста метров? Уже интересно.",
+  "en": "Landed on our three hundred meters? Interesting already.",
+  "where": [
+   "data/cultures.json: cultures[8].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Мы видели тебя ещё на подходе. Заходи.",
+  "en": "We saw you on the approach. Come in.",
+  "where": [
+   "data/cultures.json: cultures[8].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Твой борт мы узнаём в бинокль. Чай горячий.",
+  "en": "We know your plane through the binoculars. The tea is hot.",
+  "where": [
+   "data/cultures.json: cultures[8].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты из Гнезда. Небо над нами — и твоё тоже.",
+  "en": "You are from the Aerie. The sky above us is yours too.",
+  "where": [
+   "data/cultures.json: cultures[8].greetings.own"
+  ]
+ },
+ {
+  "ru": "Плавниковцы",
+  "en": "Driftwooders",
+  "where": [
+   "data/cultures.json: cultures[9].people"
+  ]
+ },
+ {
+  "ru": "Рыбаки Плавника — города на сваях посреди отмели. Полосы у них нет: торгуют только с воды, у плавучего рынка. Лёд, чтобы сохранить улов, и доски для свай здесь всегда в цене; чужих судят по тому, что те привезли.",
+  "en": "The fishermen of Driftwood, a town on stilts in the middle of the shoal. They have no runway: they trade only from the water, at the floating market. Ice to keep the catch and timber for the stilts are always in demand here; strangers are judged by what they bring.",
+  "where": [
+   "data/cultures.json: cultures[9].text"
+  ]
+ },
+ {
+  "ru": "Чаль к мосткам. Что в трюме?",
+  "en": "Tie up at the walkway. What's in the hold?",
+  "where": [
+   "data/cultures.json: cultures[9].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Твою лодку тут уже знают. Швартуйся ближе.",
+  "en": "They know your boat here already. Moor closer.",
+  "where": [
+   "data/cultures.json: cultures[9].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Тебе отложили лучший улов и место у причала.",
+  "en": "We set aside the best catch for you, and a place at the pier.",
+  "where": [
+   "data/cultures.json: cultures[9].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты плавниковец. Сваи под твой дом уже вбиты.",
+  "en": "You are a Driftwooder. The stilts for your house are already driven.",
+  "where": [
+   "data/cultures.json: cultures[9].greetings.own"
+  ]
+ },
+ {
+  "ru": "Лунная смена",
+  "en": "Moon Shift",
+  "where": [
+   "data/cultures.json: cultures[10].people"
+  ]
+ },
+ {
+  "ru": "Шесть модулей и прииск лунного камня в тридцати километрах над морем. Смена ждёт каждую ракету: топливо, еда и лекарства здесь дороже всего на свете. Гостей мало, и каждого запоминают по имени.",
+  "en": "Six modules and a moonstone digging thirty kilometers above the sea. The shift waits for every rocket: fuel, food and medicine are worth more than anything here. Guests are few, and each one is remembered by name.",
+  "where": [
+   "data/cultures.json: cultures[10].text"
+  ]
+ },
+ {
+  "ru": "База на связи. Назови себя и груз.",
+  "en": "Base here. State your name and cargo.",
+  "where": [
+   "data/cultures.json: cultures[10].greetings.stranger"
+  ]
+ },
+ {
+  "ru": "Шлюз открыт. Мы помним твой прошлый рейс.",
+  "en": "The airlock is open. We remember your last flight.",
+  "where": [
+   "data/cultures.json: cultures[10].greetings.guest"
+  ]
+ },
+ {
+  "ru": "Смена держит для тебя место за столом.",
+  "en": "The shift keeps a seat at the table for you.",
+  "where": [
+   "data/cultures.json: cultures[10].greetings.friend"
+  ]
+ },
+ {
+  "ru": "Ты в смене. Земля для тебя теперь — командировка.",
+  "en": "You are on the shift. Earth is a business trip for you now.",
+  "where": [
+   "data/cultures.json: cultures[10].greetings.own"
+  ]
+ },
+ {
+  "ru": "Не загружено: {0}",
+  "en": "Not loaded: {0}",
+  "where": [
+   "packages/client/src/app.js",
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сохранение загружено.",
+  "en": "Save loaded.",
+  "where": [
+   "packages/client/src/app.js",
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "это задание сейчас недоступно",
+  "en": "this mission is not available right now",
+  "where": [
+   "packages/client/src/app.js"
+  ]
+ },
+ {
+  "ru": "Собираю сцену…",
+  "en": "Building the scene…",
+  "where": [
+   "packages/client/src/app.js"
+  ]
+ },
+ {
+  "ru": "Ошибка генерации островов: {0}",
+  "en": "Island generation failed: {0}",
+  "where": [
+   "packages/client/src/app.js"
+  ]
+ },
+ {
+  "ru": "Слишком жёсткая посадка",
+  "en": "The landing was too hard",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Удар о землю крылом, хвостом или фюзеляжем",
+  "en": "Hit the ground with a wing, the tail or the fuselage",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Винт задел землю",
+  "en": "The propeller struck the ground",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Шасси не выдержало удара",
+  "en": "The landing gear gave way",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Приводнение: этот самолёт на воду не садится",
+  "en": "Ditched: this plane cannot land on water",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Перегрузка разрушила самолёт",
+  "en": "The overload broke the plane apart",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "такого аппарата нет",
+  "en": "there is no such craft",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "сначала сядь и остановись",
+  "en": "land and stop first",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "игра ещё не начата",
+  "en": "the game has not started yet",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "после аварии сохраниться нельзя",
+  "en": "you cannot save after a crash",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "идёт проигрывание записи",
+  "en": "a recording is playing",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "браузер не дал записать сохранение",
+  "en": "the browser did not let the game be saved",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "острова ещё строятся, подожди пару секунд",
+  "en": "the islands are still being built, wait a couple of seconds",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "сохранений нет",
+  "en": "there are no saves",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "сохранение не подходит к этой версии игры",
+  "en": "the save does not fit this version of the game",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "сядь и остановись на аэродроме острова",
+  "en": "land and stop at the island's airfield",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "трюм полон",
+  "en": "the hold is full",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "не хватает монет",
+  "en": "not enough coins",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: имя +{1}.",
+  "en": "{0}: standing +{1}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "склад этого карьера на другом острове",
+  "en": "the store of this quarry is on another island",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Рыбалка: {0}.",
+  "en": "Fishing: {0}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Удочка заброшена. Жди, пока поплавок дёрнется, и жми E.",
+  "en": "Line cast. Wait for the float to twitch, then press E.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Клюёт! Жми E!",
+  "en": "A bite! Press E!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Рано: рыба ушла. Жди поклёвки.",
+  "en": "Too early: the fish got away. Wait for a bite.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сорвалась. E — забросить снова.",
+  "en": "It got off the hook. E to cast again.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Леска оборвалась: рыбачат стоя на месте.",
+  "en": "The line snapped: you fish standing still.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}. Бывает. E — забросить снова.",
+  "en": "{0}. It happens. E to cast again.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Поймал: {0}, {1} кг — твой рекорд.",
+  "en": "Caught: {0}, {1} kg, your record.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Поймал: {0}, {1} кг.",
+  "en": "Caught: {0}, {1} kg.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Трофей! +{0} монет.",
+  "en": "A trophy! +{0} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Трюм полон: лишнее отпущено.",
+  "en": "The hold is full: the rest was let go.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Акула! Плавник в {0} м. Уходи: дай ход или взлетай.",
+  "en": "Shark! A fin {0} m away. Get out: move off or take off.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Акула идёт на тебя!",
+  "en": "The shark is coming at you!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Акула ударила! Ремонт −{0} монет, утащила {1} кг рыбы. Уходи!",
+  "en": "The shark hit you! Repairs −{0} coins, and it took {1} kg of fish. Get out!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Акула ударила! Ремонт −{0} монет. Уходи!",
+  "en": "The shark hit you! Repairs −{0} coins. Get out!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Акула ушла.",
+  "en": "The shark is gone.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "КЛЮЁТ! Жми E!",
+  "en": "A BITE! Press E!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Рыбалка: жди, пока поплавок дёрнется (справа от тебя), потом E.",
+  "en": "Fishing: wait for the float to twitch (on your right), then E.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Акула рядом: дай ход или взлетай.",
+  "en": "A shark is near: move off or take off.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "остров этого карьера ещё строится",
+  "en": "the island of this quarry is still being built",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "карьер не куплен",
+  "en": "you do not own the quarry",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/game-core/src/crew.js",
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "сядь и остановись на аэродроме острова, где карьер",
+  "en": "land and stop at the airfield of the quarry's island",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ты в грузовике. Наезжай отвалом на кучи руды, полный кузов вези на склад — синий круг у навеса.",
+  "en": "You are in the truck. Push the blade into the heaps of ore and take a full load to the store: the blue circle by the shed.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Наёмный водитель подождёт, пока ты за рулём.",
+  "en": "The hired driver will wait while you are at the wheel.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ты снова в самолёте. Руду со склада грузят на рынке — O.",
+  "en": "You are back in the plane. Ore from the store is loaded at the market: O.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Водитель вернулся за руль.",
+  "en": "The driver is back at the wheel.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ворота рядом: можно входить.",
+  "en": "The gate is near: you can go in.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сядь и остановись на аэродроме «{0}»: ворота стоят у полосы.",
+  "en": "Land and stop at the {0} airfield: the gate stands by the runway.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "такого мира нет",
+  "en": "there is no such world",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "сначала выйди из грузовика",
+  "en": "get out of the truck first",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "после аварии не до игр",
+  "en": "no games after a crash",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}. Дойди до ворот в конце. Щёлкни мышью, чтобы оглядываться.",
+  "en": "{0}. Reach the gate at the end. Click the mouse to look around.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ты снова у самолёта.",
+  "en": "You are back at the plane.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Упал. Начинай с последней золотой площадки.",
+  "en": "You fell. Start from the last gold platform.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Кристалл! +{0} монет.",
+  "en": "A crystal! +{0} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Кристалл (этот у тебя уже есть).",
+  "en": "A crystal (you already have this one).",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Мир отвечает на твои находки: {0}. {1}",
+  "en": "The world answers your finds: {0}. {1}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Собрано всё из набора «{0}» ({1}). Премия +{2} монет.",
+  "en": "The whole set \"{0}\" is collected ({1}). Bonus +{2} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ты нашёл всё, что спрятано в архипелаге. Премия +{0} монет. Настоящий бродяга.",
+  "en": "You found everything hidden in the archipelago. Bonus +{0} coins. A true vagabond.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "✦ Рядом что-то необычное — совсем близко",
+  "en": "✦ Something unusual is near — very close",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "✦ Рядом что-то необычное — {0} м",
+  "en": "✦ Something unusual is near — {0} m",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Карьер",
+  "en": "Quarry",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: водитель выработал пласт. Премия +{1} монет.",
+  "en": "{0}: the driver worked the layer out. Bonus +{1} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Карьер выработан полностью.",
+  "en": "The quarry is worked out for good.",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Следующий пласт — в меню «Дело» (I).",
+  "en": "The next layer is in the Business menu (I).",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: водителю нечем заплатить за ходку — он ждёт с полным кузовом.",
+  "en": "{0}: nothing to pay the driver for the load with, he is waiting with a full truck.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: склад полон, водитель ждёт. Вывези руду самолётом.",
+  "en": "{0}: the store is full, the driver is waiting. Fly the ore out.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "На склад: +{0} кг.",
+  "en": "To the store: +{0} kg.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Кузов полон. Вези на склад: синий круг у навеса.",
+  "en": "The truck is full. Take it to the store: the blue circle by the shed.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пласт выработан! Премия +{0} монет.",
+  "en": "The layer is worked out! Bonus +{0} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0} · пласт {1} из {2} · на складе {3} кг",
+  "en": "{0} · layer {1} of {2} · {3} kg in the store",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Кузов полон. Вези на склад: синий круг у навеса с оранжевой крышей.",
+  "en": "The truck is full. Take it to the store: the blue circle by the shed with the orange roof.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Последняя ходка: довези руду до склада.",
+  "en": "The last load: get the ore to the store.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пласт выработан, руда на складе. E — в самолёт, потом рынок (O): погрузить и везти продавать.",
+  "en": "The layer is worked out, the ore is in the store. E to the plane, then the market (O): load it and fly it off to sell.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Наезжай отвалом на кучи: руда сыплется в кузов. Кузов заполнится — вези на склад.",
+  "en": "Push the blade into the heaps: the ore pours into the truck. When it is full, take it to the store.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ты на острове карьера: садись в грузовик.",
+  "en": "You are on the quarry's island: get in the truck.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Копать можно, прилетев на остров карьера.",
+  "en": "To dig, fly to the quarry's island.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "На борту: {0}, {1} кг. Цель: {2}. Сброс — E.",
+  "en": "On board: {0}, {1} kg. Target: {2}. Drop with E.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Груз на борту: {0}, {1} кг. Вези: {2}.",
+  "en": "Cargo on board: {0}, {1} kg. Take it to: {2}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пираты: стая из {0}. Огонь — Q.",
+  "en": "Pirates: a flock of {0}. Fire with Q.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пират! Огонь — Q.",
+  "en": "A pirate! Fire with Q.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: время пошло.",
+  "en": "{0}: the clock is running.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Слишком медленно: трасса прервана. Начни с первого кольца.",
+  "en": "Too slow: the course is called off. Start from the first ring.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Груз потерян: {0}.",
+  "en": "Cargo lost: {0}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Острова, что его отправили и ждали, это запомнят.",
+  "en": "The islands that sent it and waited for it will remember.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Погрузка прервана: остановись в круге и не двигайся.",
+  "en": "Loading stopped: stand still inside the circle.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Разгрузка прервана: остановись в круге и не двигайся.",
+  "en": "Unloading stopped: stand still inside the circle.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Для этого аппарата заданий сейчас нет. Ангар — G.",
+  "en": "No missions for this craft right now. Hangar: G.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "высота в самый раз",
+  "en": "height is just right",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "выше на {0} м",
+  "en": "{0} m higher",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "ниже на {0} м",
+  "en": "{0} m lower",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Кольцо {0} из {1} · {2} с · золото {3} с · {4}",
+  "en": "Ring {0} of {1} · {2} s · gold {3} s · {4}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пролети через первое кольцо · {0}",
+  "en": "Fly through the first ring · {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сбей пиратов: {0} из {1} · огонь — Q",
+  "en": "Shoot the pirates down: {0} of {1} · fire with Q",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Лети в район: {0}",
+  "en": "Fly to the area: {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сбрось над целью: E (ниже {0} м) · осталось заходов: {1}",
+  "en": "Drop over the target: E (below {0} m) · passes left: {1}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сбрось над целью: E (ниже {0} м)",
+  "en": "Drop over the target: E (below {0} m)",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Набираю воду: держи скорость на воде",
+  "en": "Scooping water: keep your speed on the water",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Набери воду: пройди по морю быстрее 40 км/ч",
+  "en": "Scoop water: skim the sea faster than 40 km/h",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Погрузка: {0}",
+  "en": "Loading: {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Забери груз: {0}",
+  "en": "Pick up the cargo: {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0} (на воде)",
+  "en": "{0} (on the water)",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Разгрузка: {0}",
+  "en": "Unloading: {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Вези груз: {0}",
+  "en": "Deliver the cargo: {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "После очередей пират проскакивает вперёд — тогда бей, Q.",
+  "en": "After a burst the pirate overshoots you: hit him then, Q.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Оружия нет: садись, мотай их, пока не кончатся патроны, или сдайся — Backspace.",
+  "en": "No gun: land, lead them on until they run out of ammo, or give in with Backspace.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пиратские катера: {0}!",
+  "en": "Pirate boats: {0}!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пиратский катер!",
+  "en": "A pirate boat!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Остановят — ограбят.",
+  "en": "If they stop you, they rob you.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Огонь — Q.",
+  "en": "Fire with Q.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Взлетай, ныряй или сдайся — Backspace.",
+  "en": "Take off, dive or give in with Backspace.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Лунные налётчики: {0}!",
+  "en": "Moon raiders: {0}!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Лунный налётчик!",
+  "en": "A Moon raider!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пираты! Стая из {0}.",
+  "en": "Pirates! A flock of {0}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пират на хвосте!",
+  "en": "A pirate on your tail!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "На скорости не уйти — виляй, меняй высоту.",
+  "en": "You cannot outrun them: weave and change your height.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пират проскочил вперёд — он перед носом. Огонь — Q!",
+  "en": "The pirate overshot you: he is right ahead. Fire with Q!",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Подбит! Двигатель встал. Рычаг шага вниз — несущий винт раскрутится; у самой земли рычаг вверх.",
+  "en": "You are hit! The engine has stopped. Collective down and the rotor will spin up; pull it up right at the ground.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.",
+  "en": "You are hit! The engine has stopped. Glide and land: you will repair on the ground or on the water.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Починился: двигатель снова работает.",
+  "en": "Repaired: the engine is running again.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Взяли на абордаж: забрали груз и {0} монет. Мотор разбит — починишься на месте.",
+  "en": "Boarded: they took the cargo and {0} coins. The engine is wrecked, you will repair it on the spot.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Взяли на абордаж: забрали {0} монет. Мотор разбит — починишься на месте.",
+  "en": "Boarded: they took {0} coins. The engine is wrecked, you will repair it on the spot.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ограбили: груз и {0} монет. Пулемёт продаётся в ангаре — G.",
+  "en": "Robbed: the cargo and {0} coins. A machine gun is sold at the hangar: G.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Ограбили: {0} монет. Пулемёт продаётся в ангаре — G.",
+  "en": "Robbed: {0} coins. A machine gun is sold at the hangar: G.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "У пиратов кончились патроны — уходят.",
+  "en": "The pirates are out of ammo and leaving.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Катера потеряли тебя и ушли.",
+  "en": "The boats lost you and left.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пираты отстали.",
+  "en": "The pirates fell behind.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пират сбит. +{0} монет.",
+  "en": "Pirate down. +{0} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Пираты ушли. Вернись в район, чтобы начать охоту заново.",
+  "en": "The pirates left. Come back to the area to start the hunt again.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "мост должен быть на этом же компьютере (127.0.0.1)",
+  "en": "the bridge must be on this same computer (127.0.0.1)",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "В мир вошёл ИИ-агент «{0}»: торговец на белом гидроплане.",
+  "en": "An AI agent, \"{0}\", has entered the world: a trader in a white seaplane.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Агент {0} вылетел: {1} → {2}.",
+  "en": "Agent {0} took off: {1} → {2}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Агент {0} купил карьер.",
+  "en": "Agent {0} bought a quarry.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "дверь закрыта",
+  "en": "the door is closed",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "мост на связи",
+  "en": "the bridge is connected",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "мост не отвечает (запусти tools/agent/bridge-server.mjs)",
+  "en": "the bridge does not answer (start tools/agent/bridge-server.mjs)",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1}, {2} монет, везёт {3} кг",
+  "en": "{0}: {1}, {2} coins, carrying {3} kg",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1}, {2} монет",
+  "en": "{0}: {1}, {2} coins",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "гостей нет",
+  "en": "no guests",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сдался: пираты забрали груз и уходят.",
+  "en": "You gave in: the pirates took the cargo and are leaving.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Сдался: откупился, {0} монет. Пираты уходят.",
+  "en": "You gave in: paid them off, {0} coins. The pirates are leaving.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "золото",
+  "en": "gold",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "серебро",
+  "en": "silver",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "бронза",
+  "en": "bronze",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "без медали",
+  "en": "no medal",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1} с — {2}, лучший результат. +{3} монет.",
+  "en": "{0}: {1} s — {2}, your best. +{3} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1} с — {2}. +{3} монет.",
+  "en": "{0}: {1} s — {2}. +{3} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Выполнено: {0}. +{1} монет (повторно).",
+  "en": "Done: {0}. +{1} coins (repeat).",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Выполнено: {0}. +{1} монет.",
+  "en": "Done: {0}. +{1} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Карточка: «{0}» твой на {1} минут. Выбери его в ангаре — G.",
+  "en": "Key card: the {0} is yours for {1} minutes. Pick it in the hangar: G.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Открыты задания: {0}. Карта заданий — J.",
+  "en": "Missions unlocked: {0}. Mission map: J.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "В подарок — {0} монет.",
+  "en": "A gift: {0} coins.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: теперь ты здесь {1}. «{2}»",
+  "en": "{0}: your standing here is now: {1}. \"{2}\"",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "{0}: имя пошатнулось — теперь ты здесь {1}.",
+  "en": "{0}: your standing slipped, it is now: {1}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Груз не довезён ({0}): острова, что его отправили и ждали, это запомнят.",
+  "en": "Cargo not delivered ({0}): the islands that sent it and waited for it will remember.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Попал! Осталось заходов: {0}.",
+  "en": "A hit! Passes left: {0}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Слишком высоко ({0} м): груз унесло. Возьми новый и зайди ниже.",
+  "en": "Too high ({0} m): the cargo drifted away. Take a new one and come in lower.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Мимо на {0} м. Возьми новый груз и попробуй ещё.",
+  "en": "Missed by {0} m. Take a new cargo and try again.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Не сохранено: {0}",
+  "en": "Not saved: {0}",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Игра сохранена. Загрузить — L.",
+  "en": "Game saved. Load with L.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Музыка и звуки природы включены.",
+  "en": "Music and nature sounds are on.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Музыка и звуки природы выключены.",
+  "en": "Music and nature sounds are off.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "У полосы стоят ворота в кубический мир «{0}». Меню (J) → вкладка «Миры».",
+  "en": "A gate to the cube world \"{0}\" stands by the runway. Menu (J) → the Worlds tab.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Агент {0} прилетел: {1}.",
+  "en": "Agent {0} arrived: {1}.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.",
+  "en": "The key card has run out. Finish the flight: after landing the craft goes back to the hangar.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Аппарат по карточке вернулся в ангар. Ты снова на своём.",
+  "en": "The key-card craft is back in the hangar. You are in your own again.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Тебя сбили пираты.",
+  "en": "The pirates shot you down.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Обломки на полосе: на острове «{0}» это запомнят.",
+  "en": "Wreckage on the runway: the island of {0} will remember this.",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Закрылки — F (три раза): сядешь медленнее",
+  "en": "Flaps: F (three times) for a slower landing",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "Это судно: оно ходит по воде и не взлетает. Самолёт — в ангаре (G)",
+  "en": "This is a vessel: it sails and does not take off. A plane is in the hangar (G)",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "ХОД",
+  "en": "POWER",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "ТЯГА",
+  "en": "THRUST",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "ШАГ",
+  "en": "COLLECTIVE",
+  "where": [
+   "packages/client/src/game.js"
+  ]
+ },
+ {
+  "ru": "ГАЗ",
+  "en": "THROTTLE",
+  "where": [
+   "packages/client/src/game.js",
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "Стрелки ↑ ↓",
+  "en": "Arrows ↑ ↓",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "ручка от себя / на себя (тангаж)",
+  "en": "stick forward / back (pitch)",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "Стрелки ← →",
+  "en": "Arrows ← →",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "крен влево / вправо",
+  "en": "roll left / right",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "педали: нос влево / вправо",
+  "en": "pedals: nose left / right",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "газ больше / меньше",
+  "en": "throttle up / down",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "закрылки выпустить / убрать на одну ступень",
+  "en": "flaps down / up by one step",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "Пробел",
+  "en": "Space",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "тормоза (держать)",
+  "en": "brakes (hold)",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "стояночный тормоз",
+  "en": "parking brake",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "триммер: нос вверх / вниз",
+  "en": "trim: nose up / down",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "C или 1–4",
+  "en": "C or 1–4",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "камера: кабина, сзади, облёт, вышка",
+  "en": "camera: cockpit, chase, orbit, tower",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "мышь как штурвал (ещё раз M или Esc — отпустить)",
+  "en": "mouse as the yoke (M again or Esc to let go)",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "поставить ручку и педали в центр (у вертолёта — ещё и рычаг шага: висеть)",
+  "en": "center the stick and pedals (in a helicopter the collective too: hover)",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "пауза",
+  "en": "pause",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "начать заново на полосе",
+  "en": "start again on the runway",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "сохранить игру / загрузить последнее сохранение",
+  "en": "save the game / load the last save",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "карта и задания",
+  "en": "map and missions",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "сбросить груз или воду (в заданиях со сбросом); на воде стоя — забросить удочку и подсечь",
+  "en": "drop the cargo or water (in drop missions); standing on the water: cast the line and strike",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "огонь из пулемёта (держать; пулемёт покупается в ангаре)",
+  "en": "fire the machine gun (hold; the gun is bought in the hangar)",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "ангар: аппараты, улучшения, оружие",
+  "en": "hangar: craft, upgrades, weapons",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "рынок: купить и продать товары, цены на островах",
+  "en": "market: buy and sell goods, prices on the islands",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "дело: способы заработать, карьеры",
+  "en": "business: ways to earn, quarries",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "музыка и звуки природы: включить / выключить",
+  "en": "music and nature sounds: on / off",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "единицы: км/ч и метры / узлы и футы",
+  "en": "units: km/h and meters / knots and feet",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "карта: показать / масштаб / скрыть",
+  "en": "map: show / zoom / hide",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "эта справка",
+  "en": "this help",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "панель разработчика",
+  "en": "developer panel",
+  "where": [
+   "packages/client/src/input/input.js"
+  ]
+ },
+ {
+  "ru": "Кабина",
+  "en": "Cockpit",
+  "where": [
+   "packages/client/src/render/cameras.js"
+  ]
+ },
+ {
+  "ru": "Сзади",
+  "en": "Chase",
+  "where": [
+   "packages/client/src/render/cameras.js"
+  ]
+ },
+ {
+  "ru": "Облёт",
+  "en": "Orbit",
+  "where": [
+   "packages/client/src/render/cameras.js"
+  ]
+ },
+ {
+  "ru": "Вышка",
+  "en": "Tower",
+  "where": [
+   "packages/client/src/render/cameras.js"
+  ]
+ },
+ {
+  "ru": "Утро",
+  "en": "Morning",
+  "where": [
+   "packages/client/src/render/common.js"
+  ]
+ },
+ {
+  "ru": "День",
+  "en": "Day",
+  "where": [
+   "packages/client/src/render/common.js"
+  ]
+ },
+ {
+  "ru": "Вечер",
+  "en": "Evening",
+  "where": [
+   "packages/client/src/render/common.js"
+  ]
+ },
+ {
+  "ru": "Ночь",
+  "en": "Night",
+  "where": [
+   "packages/client/src/render/common.js"
+  ]
+ },
+ {
+  "ru": "КМ/Ч",
+  "en": "KM/H",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "УЗЛЫ",
+  "en": "KNOTS",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "М",
+  "en": "M",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ФУТЫ",
+  "en": "FEET",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ПОДБИТ — САДИСЬ",
+  "en": "HIT — LAND NOW",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ПИРАТЫ: {0}",
+  "en": "PIRATES: {0}",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "БРОНЯ",
+  "en": "ARMOR",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "оружия нет",
+  "en": "no gun",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ПОД ОГНЁМ — ВИЛЯЙ",
+  "en": "UNDER FIRE — WEAVE",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ПИРАТ ВПЕРЕДИ — ОГОНЬ, Q",
+  "en": "PIRATE AHEAD — FIRE, Q",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} км/ч",
+  "en": "{0} km/h",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} уз",
+  "en": "{0} kt",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "путевая {0}",
+  "en": "ground speed {0}",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "перегрузка {0}",
+  "en": "g-load {0}",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} м",
+  "en": "{0} m",
+  "where": [
+   "packages/client/src/ui/hud.js",
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} фт",
+  "en": "{0} ft",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "глубина {0} м",
+  "en": "depth {0} m",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "над землёй {0}",
+  "en": "above ground {0}",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} м/с",
+  "en": "{0} m/s",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} фт/мин",
+  "en": "{0} ft/min",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "СВАЛИВАНИЕ",
+  "en": "STALL",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ПРЕВЫШЕНА СКОРОСТЬ",
+  "en": "OVERSPEED",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "СТОЯНОЧНЫЙ ТОРМОЗ — B",
+  "en": "PARKING BRAKE — B",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ПАУЗА",
+  "en": "PAUSED",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} · мышь-штурвал · H — справка · J — карта и задания",
+  "en": "{0} · mouse yoke · H — help · J — map and missions",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} · H — справка · J — карта и задания",
+  "en": "{0} · H — help · J — map and missions",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} км",
+  "en": "{0} km",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "{0} мор. миль",
+  "en": "{0} nm",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "остановись в круге",
+  "en": "stop in the circle",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "курс {0}°",
+  "en": "heading {0}°",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "● {0} монет",
+  "en": "● {0} coins",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "по карточке {0}:{1}",
+  "en": "key card {0}:{1}",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "груз {0} кг",
+  "en": "cargo {0} kg",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "Свободный полёт",
+  "en": "Free flight",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "С",
+  "en": "N",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "В",
+  "en": "E",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "Ю",
+  "en": "S",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "З",
+  "en": "W",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "карта {0} км · N",
+  "en": "map {0} km · N",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ОБОРОТЫ",
+  "en": "RPM",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ЗАКРЫЛКИ",
+  "en": "FLAPS",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "УГОЛ АТАКИ",
+  "en": "AOA",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ТРИММЕР",
+  "en": "TRIM",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ТОРМОЗ",
+  "en": "BRAKE",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "СТОЯН.",
+  "en": "PARK",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ВОДА",
+  "en": "WATER",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "ЗЕМЛЯ",
+  "en": "GROUND",
+  "where": [
+   "packages/client/src/ui/hud.js"
+  ]
+ },
+ {
+  "ru": "Карта",
+  "en": "Map",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Задания",
+  "en": "Missions",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Рынок",
+  "en": "Market",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Дело",
+  "en": "Business",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Острова",
+  "en": "Islands",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Находки",
+  "en": "Finds",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Миры",
+  "en": "Worlds",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Ангар",
+  "en": "Hangar",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Оружие",
+  "en": "Weapons",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "выполняется",
+  "en": "in progress",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "доступно",
+  "en": "available",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "выполнено",
+  "en": "done",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "закрыто",
+  "en": "locked",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "нужен другой аппарат",
+  "en": "needs another craft",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "нужен пулемёт",
+  "en": "needs a machine gun",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "нужен аппарат, который садится на воду",
+  "en": "needs a craft that lands on water",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "нужен вертолёт",
+  "en": "needs a helicopter",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "груз слишком тяжёл для этого аппарата",
+  "en": "the cargo is too heavy for this craft",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "нужна ныряющая лодка",
+  "en": "needs a diving boat",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "нужна ракета",
+  "en": "needs a rocket",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "доставка",
+  "en": "delivery",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "сброс груза",
+  "en": "cargo drop",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "охота на пиратов",
+  "en": "pirate hunt",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "J — карта и задания · O — рынок · I — дело · G — ангар · Esc — закрыть · пока меню открыто, игра стоит на паузе",
+  "en": "J — map and missions · O — market · I — business · G — hangar · Esc — close · the game is paused while the menu is open",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Страница загрузится заново, несохранённый полёт пропадёт (сохранить — K). Сменить язык?",
+  "en": "The page will load again and a flight that is not saved will be lost (save with K). Change the language?",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Не вышло: {0}",
+  "en": "It did not work: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} монет",
+  "en": "{0} coins",
+  "where": [
+   "packages/client/src/ui/menu.js",
+   "packages/game-core/src/savegame.js"
+  ]
+ },
+ {
+  "ru": "{0} · лучший: {1} с, {2}",
+  "en": "{0} · best: {1} s, {2}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} · пиратов: {1}",
+  "en": "{0} · pirates: {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} → {1} · {2}, {3} кг",
+  "en": "{0} → {1} · {2}, {3} kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сначала выполни: {0}",
+  "en": "Do these first: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "золото {0} с · серебро {1} с · бронза {2} с",
+  "en": "gold {0} s · silver {1} s · bronze {2} s",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Ещё раз",
+  "en": "Again",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Взять",
+  "en": "Take",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Задание выбрано: {0}",
+  "en": "Mission chosen: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} · {1} км вверх",
+  "en": "{0} · {1} km up",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} · {1} м",
+  "en": "{0} · {1} m",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} — твой",
+  "en": "{0} — yours",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Задание",
+  "en": "Mission",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Заданий сейчас нет",
+  "en": "No missions right now",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Все задания · {0}",
+  "en": "All missions · {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Как читать карту",
+  "en": "How to read the map",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Кружок — начало задания: нажми на него, появится путь. Серый — пока недоступно. Колесо мыши — ближе и дальше, приблизив, карту можно двигать. Белая стрелка — ты. Пунктирное кольцо — остров в воздухе. ◆ — место для ныряния. ▲ — карьер. ⚓ — причал: там торгуют с воды.",
+  "en": "A circle is the start of a mission: click it and the route appears. Gray means not available yet. The mouse wheel zooms in and out; zoomed in, the map can be dragged. The white arrow is you. A dashed ring is an island in the air. ◆ is a diving spot. ▲ is a quarry. ⚓ is a pier: trade from the water there.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сменить аппарат сейчас нельзя: {0}.",
+  "en": "You cannot change craft right now: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "в ангаре",
+  "en": "in the hangar",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "по карточке {0} мин",
+  "en": "key card {0} min",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Скорость",
+  "en": "Speed",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "до {0} км/ч",
+  "en": "up to {0} km/h",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Груз",
+  "en": "Cargo",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} кг",
+  "en": "{0} kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "сейчас летаешь на нём",
+  "en": "you are flying it now",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Купить",
+  "en": "Buy",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Не хватает монет",
+  "en": "Not enough coins",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Куплено: {0}",
+  "en": "Bought: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Выбрать",
+  "en": "Choose",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Ты на ближайшем аэродроме, аппарат: {0}",
+  "en": "You are at the nearest airfield, craft: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "максимум",
+  "en": "maximum",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Улучшение установлено: {0}",
+  "en": "Upgrade fitted: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Пулемёт нужен против пиратов и для заданий-охот. Покупается один раз и переставляется на любой аппарат. Огонь — клавиша Q (держать).",
+  "en": "A machine gun is needed against pirates and for hunt missions. It is bought once and can be moved to any craft. Fire with the Q key (hold).",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "оружие",
+  "en": "weapon",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "куплено",
+  "en": "bought",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Темп",
+  "en": "Rate",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} в секунду",
+  "en": "{0} per second",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Урон",
+  "en": "Damage",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Дальность",
+  "en": "Range",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "установлено",
+  "en": "mounted",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Установить",
+  "en": "Mount",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Установлено: {0}",
+  "en": "Mounted: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Куплено и установлено: {0}",
+  "en": "Bought and mounted: {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": ",",
+  "en": ".",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "здесь дёшево",
+  "en": "cheap here",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "здесь дорого",
+  "en": "dear here",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Трюм",
+  "en": "Hold",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} / {1} кг",
+  "en": "{0} / {1} kg",
+  "where": [
+   "packages/client/src/ui/menu.js",
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "{0} {1} кг",
+  "en": "{0} {1} kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "груз задания {0} кг",
+  "en": "mission cargo {0} kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Трюм пуст.",
+  "en": "The hold is empty.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Ты не на рынке",
+  "en": "You are not at a market",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Покупай, что здесь дёшево, и вези туда, где это дорого. Продашь много сразу — цена просядет и потом вернётся.",
+  "en": "Buy what is cheap here and take it where it is dear. Sell a lot at once and the price sags, then comes back.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Торговать можно, стоя на аэродроме острова или на воде у причала (⚓ на карте): сядь или подойди и остановись. Ниже — цены везде.",
+  "en": "You can trade standing at an island's airfield or on the water by a pier (⚓ on the map): land or sail up and stop. Below are the prices everywhere.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0}: ты здесь {1}.",
+  "en": "{0}: your standing here: {1}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Тебе продают на {0} дешевле и платят на {0} больше — цены ниже уже твои.",
+  "en": "They sell to you {0} cheaper and pay you {0} more: the prices below are already yours.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Цены для тебя обычные. Со ступени «{0}» будут лучше (вкладка «Острова»).",
+  "en": "Prices are the usual ones for you. From the rank \"{0}\" they get better (the Islands tab).",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Цены для тебя обычные.",
+  "en": "Prices are the usual ones for you.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Склад: {0} — {1} кг ({2}). Твоя руда, грузится бесплатно.",
+  "en": "Store: {0} — {1} kg ({2}). Your ore, loaded for free.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Погрузить",
+  "en": "Load",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Руда в трюме. Вези туда, где она дорога.",
+  "en": "The ore is in the hold. Take it where it is dear.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Товар",
+  "en": "Goods",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Купить, за кг",
+  "en": "Buy, per kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Продать, за кг",
+  "en": "Sell, per kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "В трюме",
+  "en": "In the hold",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "дешевле всего: {0}, около {1}",
+  "en": "cheapest: {0}, about {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "дороже всего: {0}, около {1}",
+  "en": "dearest: {0}, about {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Куплено: {0}, 10 кг",
+  "en": "Bought: {0}, 10 kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Макс",
+  "en": "Max",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Куплено: {0}, сколько влезло и на сколько хватило монет",
+  "en": "Bought: {0}, as much as fit and as the coins allowed",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Продано: {0}, 10 кг",
+  "en": "Sold: {0}, 10 kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Всё",
+  "en": "All",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Продано: {0}, всё",
+  "en": "Sold: {0}, all of it",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} кг по {1}",
+  "en": "{0} kg at {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Цены на всех островах — за сколько там купят килограмм",
+  "en": "Prices on all the islands: what a kilogram sells for there",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Зелёное — там товар делают, он дёшев: покупай. Жёлтое — там он нужен: вези продавать. Точка — там им не торгуют.",
+  "en": "Green: the good is made there and is cheap, buy. Yellow: it is needed there, take it there to sell. A dot: not traded there.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Соседи-торговцы — они возят товар сами, и цены от этого тоже меняются",
+  "en": "The neighbor traders: they carry goods themselves, and that moves the prices too",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} — стоит на рынке: {1}. Наторговал {2} монет.",
+  "en": "{0} — at the market: {1}. Earned {2} coins so far.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} — везёт {1} кг, {2}: {3} → {4}. Наторговал {5} монет.",
+  "en": "{0} — carrying {1} kg of {2}: {3} → {4}. Earned {5} coins so far.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} — идёт порожняком: {1} → {2}. Наторговал {3} монет.",
+  "en": "{0} — traveling empty: {1} → {2}. Earned {3} coins so far.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Последние сделки соседей",
+  "en": "The neighbors' latest deals",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "только что",
+  "en": "just now",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} мин назад",
+  "en": "{0} min ago",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1} кг, {2} — {3}, выручил {4} монет · {5}",
+  "en": "{0}: {1} kg of {2} — {3}, made {4} coins · {5}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель заводит мотор.",
+  "en": "The driver is starting the engine.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель сгребает руду.",
+  "en": "The driver is scraping up ore.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель везёт руду на склад.",
+  "en": "The driver is hauling ore to the store.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель ждёт: склад полон, вывези руду.",
+  "en": "The driver is waiting: the store is full, fly the ore out.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель ждёт: нечем заплатить за ходку.",
+  "en": "The driver is waiting: nothing to pay him for the load with.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель пласт выработан, отдыхает.",
+  "en": "The layer is worked out, the driver is resting.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель ждёт, пока ты за рулём.",
+  "en": "The driver is waiting while you are at the wheel.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Пять способов заработать. Ни один не обязателен — можно просто летать.",
+  "en": "Five ways to earn. None is a must: you can simply fly.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "путь",
+  "en": "way",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "принёс {0} монет",
+  "en": "brought {0} coins",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Доставки, трассы на время, сброс груза. Монеты сразу, вкладывать ничего не нужно.",
+  "en": "Deliveries, timed courses, cargo drops. Coins at once, nothing to invest.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сейчас доступно: {0}.",
+  "en": "Available now: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Карта заданий",
+  "en": "Mission map",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1} → {2}, около +{3} за кг",
+  "en": "{0}: {1} → {2}, about +{3} per kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Торговля",
+  "en": "Trade",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Купил, где дёшево, — продал, где дорого. Чем больше трюм, тем больше прибыль с рейса.",
+  "en": "Buy where it is cheap, sell where it is dear. The bigger the hold, the bigger the profit of a trip.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сейчас выгодно:",
+  "en": "Worth it now:",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Рынок и цены",
+  "en": "Market and prices",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Добыча",
+  "en": "Mining",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Купи карьер, сгреби руду грузовиком, свези на склад, вывези самолётом и продай. Копать можно самому — тогда весь доход твой — или нанять водителя за долю.",
+  "en": "Buy a quarry, scrape up the ore with the truck, take it to the store, fly it out and sell it. You can dig yourself, and then all the income is yours, or hire a driver for a share.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Твоих карьеров: {0}.",
+  "en": "Your quarries: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Карьеров у тебя пока нет — они ниже.",
+  "en": "You have no quarries yet: they are below.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Цены на руду",
+  "en": "Ore prices",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Охота на пиратов",
+  "en": "Pirate hunting",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Награда за каждого сбитого и за задания-охоты. Нужен пулемёт.",
+  "en": "A bounty for every pirate shot down and for hunt missions. You need a machine gun.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Рыбалка",
+  "en": "Fishing",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сядь на воду или подойди на лодке, остановись и жми E. Поплавок дёрнулся — снова E. Улов идёт в трюм, продаётся на рынках; за редкую рыбу платят сразу.",
+  "en": "Land on the water or come by boat, stop and press E. When the float twitches, E again. The catch goes into the hold and sells at the markets; a rare fish is paid for at once.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Поймано {0} кг, видов {1} из {2}. В открытом море берегись акул.",
+  "en": "Caught {0} kg, {1} of {2} kinds. Beware of sharks in the open sea.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Где рыба дорога",
+  "en": "Where fish is dear",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Карьеры",
+  "en": "Quarries",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "твой",
+  "en": "yours",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "куплен агентом",
+  "en": "bought by an agent",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Этот карьер купил ИИ-агент «{0}». В земле {1} кг, на складе {2} кг.",
+  "en": "This quarry was bought by the AI agent \"{0}\". {1} kg in the ground, {2} kg in the store.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Пласт {0}/{1}",
+  "en": "Layer {0}/{1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "В земле {0} кг · на складе {1} кг",
+  "en": "{0} kg in the ground · {1} kg in the store",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Пласт выработан. Глубже руды больше.",
+  "en": "The layer is worked out. Deeper there is more ore.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Привёз {0} кг за {1} ходок, получил {2} монет.",
+  "en": "Brought {0} kg in {1} loads, was paid {2} coins.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водителя нет. Наёмный копает и возит сам, берёт {0}% цены руды: около {1} монет за полный кузов.",
+  "en": "No driver. A hired one digs and hauls by himself and takes {0}% of the ore's price: about {1} coins for a full truck.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Руды в первом пласте: {0} кг",
+  "en": "Ore in the first layer: {0} kg",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Если продать всю там, где она дороже всего, выйдет около {0} монет. Глубже — ещё два пласта.",
+  "en": "Sold where it is dearest, all of it would bring about {0} coins. Deeper there are two more layers.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "выработан",
+  "en": "worked out",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Рассчитать водителя",
+  "en": "Pay the driver off",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Нанять водителя",
+  "en": "Hire a driver",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель рассчитан. Грузовик ждёт тебя.",
+  "en": "The driver is paid off. The truck is waiting for you.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Водитель нанят: {0}. Он копает и возит на склад, платишь за каждую ходку.",
+  "en": "Driver hired: {0}. He digs and hauls to the store, and you pay for every load.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Карьер твой: {0}. Лети на остров и садись в грузовик.",
+  "en": "The quarry is yours: {0}. Fly to the island and get in the truck.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Следующий пласт · {0}",
+  "en": "Next layer · {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Новый пласт открыт.",
+  "en": "A new layer is open.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Вернуться в самолёт",
+  "en": "Back to the plane",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сесть в грузовик",
+  "en": "Get in the truck",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сядь и остановись на аэродроме этого острова",
+  "en": "Land and stop at this island's airfield",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "задание",
+  "en": "a mission",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "товар",
+  "en": "goods",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "находка",
+  "en": "a find",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "кубический мир",
+  "en": "a cube world",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "сбитый пират",
+  "en": "a pirate shot down",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "пожар",
+  "en": "a fire",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "потерянный груз",
+  "en": "lost cargo",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "авария на полосе",
+  "en": "a crash on the runway",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "На каждом острове свой народ, и у каждого своя память. Имя зарабатывают делом: довёз груз, привёз нужный товар, сбил пирата, потушил пожар, нашёл что-то рядом. Потерял их груз или разбился на их полосе — имя падает. Чем выше имя, тем лучше цены на рынке острова и награда за задания, которые там начинаются; за каждую новую ступень дарят монеты.",
+  "en": "Every island has its own people, and each people has its own memory. Standing is earned by deeds: deliver a cargo, bring goods they need, shoot down a pirate, put out a fire, find something nearby. Lose their cargo or crash on their runway and your standing falls. The higher it is, the better the prices at the island's market and the reward for missions that start there; every new rank comes with a gift of coins.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "до «{0}»",
+  "en": "to \"{0}\"",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "имя",
+  "en": "standing",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} из {1}",
+  "en": "{0} of {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} из 100",
+  "en": "{0} of 100",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Ценят: {0}.",
+  "en": "They value: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Особенно ждут: {0}.",
+  "en": "They wait most for: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Мало ценят: {0}.",
+  "en": "They care little for: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "цены на рынке лучше на {0}",
+  "en": "market prices better by {0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "цены на рынке обычные",
+  "en": "market prices are the usual ones",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "рынка здесь нет",
+  "en": "no market here",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "награда за задания отсюда +{0}",
+  "en": "reward for missions from here +{0}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "награда за задания обычная",
+  "en": "the usual reward for missions",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Сейчас: {0}.",
+  "en": "Now: {0}.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "За ступень «{0}» подарят {1} монет.",
+  "en": "The rank \"{0}\" comes with a gift of {1} coins.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Выше имени не бывает.",
+  "en": "There is no higher standing.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "последнее: {0}, {1}",
+  "en": "latest: {0}, {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "В архипелаге спрятано {0} вещей: места, существа, чьи-то следы. Найдено {1}, это принесло {2} монет. Подлети поближе, сядь рядом или нырни — и находка попадёт сюда.",
+  "en": "{0} things are hidden in the archipelago: places, creatures, somebody's traces. Found: {1}, which brought {2} coins. Fly up close, land beside it or dive, and the find lands here.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0}: {1} из {2}",
+  "en": "{0}: {1} of {2}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "За {0} находок мир чем-то ответит (осталось {1}).",
+  "en": "At {0} finds the world will answer with something ({1} to go).",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "найдено",
+  "en": "found",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "не найдено",
+  "en": "not found",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "только ночью",
+  "en": "only at night",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Кубические миры — маленькие игры внутри игры. У некоторых аэродромов стоят ворота из кубов: сядь, остановись и входи. Внутри ты идёшь пешком по полосе препятствий над лавой до ворот в конце. На время, с медалями; в каждом мире спрятаны три кристалла.",
+  "en": "Cube worlds are little games inside the game. Gates made of cubes stand by some airfields: land, stop and walk in. Inside you go on foot along an obstacle course over lava to the gate at the end. It is timed, with medals; three crystals are hidden in every world.",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "{0} · сложность {1}",
+  "en": "{0} · difficulty {1}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "пройден",
+  "en": "completed",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Медали: золото до {0} · серебро до {1} · бронза до {2}",
+  "en": "Medals: gold under {0} · silver under {1} · bronze under {2}",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Твоё лучшее время {0} — {1} · кристаллы {2} из 3",
+  "en": "Your best time {0} — {1} · crystals {2} of 3",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Кристаллы {0} из 3",
+  "en": "Crystals {0} of 3",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Пройти ещё раз",
+  "en": "Run it again",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Войти",
+  "en": "Enter",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ },
+ {
+  "ru": "Шаг 1 · лётное ядро",
+  "en": "Step 1 · the flight core",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Строю остров…",
+  "en": "Building the island…",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Лететь",
+  "en": "Fly",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Продолжить",
+  "en": "Continue",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Управление",
+  "en": "Controls",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Геймпад: левый стик — ручка, правый стик — педали, курки — газ, A — тормоза, крестовина вверх и вниз — закрылки.",
+  "en": "Gamepad: left stick is the stick, right stick the pedals, triggers the throttle, A the brakes, D-pad up and down the flaps.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Посадка: закрылки 30° (F три раза), 120 км/ч на прямой, над полосой убери газ и плавно тяни ручку на себя.",
+  "en": "Landing: flaps 30° (F three times), 120 km/h on final, over the runway cut the throttle and gently pull the stick back.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Рейсы: остановись в светящемся круге, дождись погрузки, отвези груз в зелёный круг и остановись в нём.",
+  "en": "Flights: stop in the glowing circle, wait for the loading, take the cargo to the green circle and stop in it.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "H — закрыть",
+  "en": "H — close",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Заново (R)",
+  "en": "Again (R)",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Загрузить сохранение (L)",
+  "en": "Load the save (L)",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Авария",
+  "en": "Crash",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Выработано",
+  "en": "Worked out",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Кузов",
+  "en": "Truck",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "W S или ↑ ↓ — ход · A D или ← → — руль · пробел — тормоз · E — вернуться в самолёт",
+  "en": "W S or ↑ ↓ — drive · A D or ← → — steer · space — brake · E — back to the plane",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Находка",
+  "en": "A find",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "W A S D или стрелки — идти и поворачивать · пробел — прыжок · Shift — бег · мышь — оглядеться · R — заново · E — выйти",
+  "en": "W A S D or the arrows — walk and turn · space — jump · Shift — run · mouse — look around · R — again · E — leave",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Мир пройден",
+  "en": "World completed",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Enter или E — к самолёту · R — пройти ещё раз",
+  "en": "Enter or E — to the plane · R — run it again",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Золотая медаль",
+  "en": "Gold medal",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Серебряная медаль",
+  "en": "Silver medal",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Бронзовая медаль",
+  "en": "Bronze medal",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Без медали",
+  "en": "No medal",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Delete — без подсказок",
+  "en": "Delete — no hints",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "лёгкий и быстрый",
+  "en": "light and fast",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "как настоящая Cessna 172",
+  "en": "like a real Cessna 172",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Катер: W — ход, S — сбавить, стрелки ← → — руль. Не летает и не ныряет. Торгует у причалов: остановись у пирса и открой рынок (O).",
+  "en": "Motorboat: W — go, S — slow down, arrows ← → — steer. It does not fly or dive. It trades at piers: stop by a pier and open the market (O).",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Лодка: W — ход, стрелки ← → — руль, ↑ — нырять (нос вниз), ↓ — всплывать. Отпустил — держит глубину. У дна сбавляй ход.",
+  "en": "Boat: W — go, arrows ← → — steer, ↑ — dive (nose down), ↓ — surface. Let go and it holds its depth. Slow down near the bottom.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Ракета: W — вверх, S — вниз и торможение, X — висеть. Стрелки — наклон. Луна в 30 км над морем: облетай её сбоку и садись сверху, под ней сплошной камень.",
+  "en": "Rocket: W — up, S — down and braking, X — hover. Arrows — tilt. The Moon is 30 km above the sea: fly around its side and land on top, under it is solid rock.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Вертолёт: W — вверх, S — вниз, отпустил посередине — висит. Стрелки — наклон: куда наклонил, туда и летит; отпустил — остановится.",
+  "en": "Helicopter: W — up, S — down, let go in the middle and it hovers. Arrows — tilt: it flies where you tilt it; let go and it stops.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Взлёт: сними стояночный тормоз (B), дай полный газ (W), на {0} км/ч потяни ручку на себя (↓). Набирай на {1} км/ч, заходи на посадку на {2} км/ч.",
+  "en": "Takeoff: release the parking brake (B), full throttle (W), at {0} km/h pull the stick back (↓). Climb at {1} km/h, fly the approach at {2} km/h.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Готово.",
+  "en": "Ready.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "{0}% · осталось {1} кг",
+  "en": "{0}% · {1} kg left",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Находка {0} из {1}",
+  "en": "Find {0} of {1}",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "+{0} монет · все находки — в меню, вкладка «Находки»",
+  "en": "+{0} coins · all finds are in the menu, the Finds tab",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "{0} · идёт бот",
+  "en": "{0} · a bot is walking",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "площадка {0} из {1} · кристаллы {2} из 3 · падений {3}",
+  "en": "platform {0} of {1} · crystals {2} of 3 · falls {3}",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Первое прохождение: +{0} монет.",
+  "en": "First run: +{0} coins.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Новый личный рекорд.",
+  "en": "A new personal best.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Падений: {0}. Кристаллы: {1} из 3.",
+  "en": "Falls: {0}. Crystals: {1} of 3.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Золото — до {0}, серебро — до {1}, бронза — до {2}.",
+  "en": "Gold under {0}, silver under {1}, bronze under {2}.",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Первый полёт · шаг {0} из {1}",
+  "en": "First flight · step {0} of {1}",
+  "where": [
+   "packages/client/src/ui/overlays.js"
+  ]
+ },
+ {
+  "ru": "Сними стояночный тормоз — клавиша B.",
+  "en": "Release the parking brake: the B key.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "Дай полный газ — держи W, пока полоска «ГАЗ» не дойдёт до конца.",
+  "en": "Give it full throttle: hold W until the \"THROTTLE\" bar is full.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "Самолёт разгоняется сам. На {0} км/ч плавно потяни на себя — стрелка ↓ — и держи, пока не оторвёшься.",
+  "en": "The plane speeds up by itself. At {0} km/h gently pull back — the ↓ arrow — and hold until you lift off.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "Летишь! Отпусти стрелку и набери {0} метров — высота справа.",
+  "en": "You are flying! Let go of the arrow and climb to {0} meters: the altitude is on the right.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "Теперь поверни: держи ← или →. Самолёт накренится и пойдёт ровным кругом. Сделай четверть круга и отпусти стрелку — он выровняется сам.",
+  "en": "Now turn: hold ← or →. The plane will bank and fly a steady circle. Make a quarter of a circle and let go of the arrow: it levels out by itself.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "Убавь газ примерно до половины — клавиша S. На полном газу летают только на взлёте.",
+  "en": "Cut the throttle to about half: the S key. Full throttle is only for takeoff.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "Дальше — куда хочешь. Жёлтый столб света — задание (J — карта и список). Строка «✦ рядом что-то необычное» ведёт к спрятанным находкам. У полосы стоят ворота в кубический мир. Посадка: закрылки F, газ убрать, над полосой плавно на себя. H — все клавиши.",
+  "en": "From here, go where you like. The yellow pillar of light is a mission (J — the map and the list). The line \"✦ Something unusual is near\" leads to hidden finds. A gate to a cube world stands by the runway. Landing: flaps F, throttle off, over the runway gently pull back. H — all the keys.",
+  "where": [
+   "packages/game-core/src/coach.js"
+  ]
+ },
+ {
+  "ru": "водитель уже работает",
+  "en": "a driver is already working here",
+  "where": [
+   "packages/game-core/src/crew.js"
+  ]
+ },
+ {
+  "ru": "водителя здесь нет",
+  "en": "there is no driver here",
+  "where": [
+   "packages/game-core/src/crew.js"
+  ]
+ },
+ {
+  "ru": "Где-то в мире. Смотри по сторонам.",
+  "en": "Somewhere in the world. Look around.",
+  "where": [
+   "packages/game-core/src/discoveries.js"
+  ]
+ },
+ {
+  "ru": "здесь этим не торгуют",
+  "en": "this is not traded here",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "нечего покупать",
+  "en": "nothing to buy",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "в трюм влезет ещё {0} кг",
+  "en": "the hold has room for {0} kg more",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "не хватает {0} монет",
+  "en": "you are {0} coins short",
+  "where": [
+   "packages/game-core/src/economy.js",
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "здесь это не покупают",
+  "en": "they do not buy this here",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "нечего продавать",
+  "en": "nothing to sell",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "такого карьера нет",
+  "en": "there is no such quarry",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "карьер уже твой",
+  "en": "the quarry is already yours",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "карьер уже куплен другим",
+  "en": "the quarry is already bought by someone else",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "сначала выработай этот пласт",
+  "en": "work this layer out first",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "глубже копать некуда: карьер выработан полностью",
+  "en": "no deeper to dig: the quarry is worked out for good",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "склад карьера пуст",
+  "en": "the quarry's store is empty",
+  "where": [
+   "packages/game-core/src/economy.js"
+  ]
+ },
+ {
+  "ru": "на воде",
+  "en": "on the water",
+  "where": [
+   "packages/game-core/src/missions.js"
+  ]
+ },
+ {
+  "ru": "площадка",
+  "en": "pad",
+  "where": [
+   "packages/game-core/src/missions.js"
+  ]
+ },
+ {
+  "ru": "район охоты",
+  "en": "hunting area",
+  "where": [
+   "packages/game-core/src/missions.js"
+  ]
+ },
+ {
+  "ru": "кольцо {0} из {1}",
+  "en": "ring {0} of {1}",
+  "where": [
+   "packages/game-core/src/missions.js"
+  ]
+ },
+ {
+  "ru": "{0} колец",
+  "en": "{0} rings",
+  "where": [
+   "packages/game-core/src/missions.js"
+  ]
+ },
+ {
+  "ru": "вода из моря",
+  "en": "water from the sea",
+  "where": [
+   "packages/game-core/src/missions.js"
+  ]
+ },
+ {
+  "ru": "сохранение повреждено",
+  "en": "the save is damaged",
+  "where": [
+   "packages/game-core/src/savegame.js"
+  ]
+ },
+ {
+  "ru": "сохранение сделано в другой версии игры",
+  "en": "the save was made in another version of the game",
+  "where": [
+   "packages/game-core/src/savegame.js"
+  ]
+ },
+ {
+  "ru": "в сохранении самолёт, которого больше нет",
+  "en": "the save has a plane that no longer exists",
+  "where": [
+   "packages/game-core/src/savegame.js"
+  ]
+ },
+ {
+  "ru": "{0} (груз на борту)",
+  "en": "{0} (cargo on board)",
+  "where": [
+   "packages/game-core/src/savegame.js"
+  ]
+ },
+ {
+  "ru": "удочка уже заброшена",
+  "en": "the line is already cast",
+  "where": [
+   "packages/game-core/src/sealife.js"
+  ]
+ },
+ {
+  "ru": "рыбачат с воды: сядь на воду или подойди на лодке",
+  "en": "you fish from the water: land on the water or come by boat",
+  "where": [
+   "packages/game-core/src/sealife.js"
+  ]
+ },
+ {
+  "ru": "сначала остановись",
+  "en": "stop first",
+  "where": [
+   "packages/game-core/src/sealife.js"
+  ]
+ },
+ {
+  "ru": "здесь слишком мелко",
+  "en": "too shallow here",
+  "where": [
+   "packages/game-core/src/sealife.js"
+  ]
+ },
+ {
+  "ru": "такого оружия нет",
+  "en": "there is no such weapon",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "уже куплено",
+  "en": "already bought",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "это оружие не куплено",
+  "en": "this weapon is not bought",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "уже куплен",
+  "en": "already bought",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "сначала купи аппарат",
+  "en": "buy the craft first",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "улучшение уже на максимуме",
+  "en": "the upgrade is already at its maximum",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "аппарат не куплен",
+  "en": "you do not own the craft",
+  "where": [
+   "packages/game-core/src/shop.js"
+  ]
+ },
+ {
+  "ru": "«{0}»",
+  "en": "\"{0}\"",
+  "where": [
+   "packages/client/src/ui/menu.js"
+  ]
+ }
+]
