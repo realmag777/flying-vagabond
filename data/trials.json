@@ -1,7 +1,14 @@
 {
   "id": "trials",
-  "notes": "Worlds made of cubes: obstacle courses to get through on foot. Rules and the generator: packages/game-core/src/voxel.js. A level is built from its seed and the list of its sections; `airfield` is where its gate stands (the craft has to be parked there to go in). Medal times are the time of the bot that knows the way, multiplied.",
-  "config": { "medals": { "gold": 1.5, "silver": 2.2, "bronze": 3.5 }, "crystalReward": 60 },
+  "notes": "Worlds made of cubes: obstacle courses to get through on foot. Rules and the generator: packages/game-core/src/voxel.js. A level is built from its seed and the list of its sections; `airfield` is where its gate stands (the craft has to be parked there to go in). Medal times are the time of the bot that knows the way, multiplied. An entry with `kind: \"maze\"` is a maze of `size` cells instead of a course of sections. `walker` overrides the walker of that world (the Moon has weak gravity).",
+  "config": {
+    "medals": {
+      "gold": 1.5,
+      "silver": 2.2,
+      "bronze": 3.5
+    },
+    "crystalReward": 60
+  },
   "trials": [
     {
       "id": "green-path",
@@ -35,6 +42,56 @@
       "reward": 1000,
       "sections": ["gaps", "climb", "pillars", "blink", "beam", "gaps", "climb", "zigzag", "blink", "pillars", "drop", "gaps"],
       "text": "Самая трудная: провалы в три кубика берутся только с разбега (Shift), столбы далеко друг от друга."
+    },
+    {
+      "id": "ice-steps",
+      "name": "Ледяные ступени",
+      "airfield": "frost",
+      "theme": "ice",
+      "seed": 53,
+      "difficulty": 2,
+      "reward": 700,
+      "sections": ["stairs", "beam", "gaps", "pillars", "blink", "zigzag", "climb", "drop", "beam", "gaps"],
+      "text": "Над чёрной водой Инея. Узкие ледяные доски и мигающие льдины: не спеши на них."
+    },
+    {
+      "id": "dune-ruins",
+      "name": "Руины в песках",
+      "airfield": "dunes",
+      "theme": "sand",
+      "seed": 71,
+      "difficulty": 2,
+      "reward": 700,
+      "sections": ["walk", "pillars", "zigzag", "gaps", "climb", "blink", "drop", "pillars", "beam", "gaps"],
+      "text": "Обломки старых колонн на Дюнах. Столбы стоят неровно — смотри, куда прыгаешь."
+    },
+    {
+      "id": "moon-hop",
+      "name": "Лунные прыжки",
+      "airfield": "moon",
+      "theme": "moon",
+      "seed": 91,
+      "difficulty": 3,
+      "reward": 1500,
+      "walker": {
+        "gravity": 9,
+        "airAccel": 6
+      },
+      "sections": ["leap", "pillars", "leap", "climb", "zigzag", "leap", "drop", "leap"],
+      "text": "На Луне всё весит втрое меньше: прыжок уносит на шесть кубиков. Провалы здесь такие, что на Земле их не взять."
+    },
+    {
+      "id": "hedge-maze",
+      "name": "Зелёный лабиринт",
+      "airfield": "crown",
+      "theme": "hedge",
+      "kind": "maze",
+      "seed": 5,
+      "size": [8, 8],
+      "difficulty": 2,
+      "reward": 800,
+      "sections": [],
+      "text": "Не полоса препятствий, а лабиринт из живой изгороди на Короне. Найди выход; три кристалла спрятаны в тупиках."
     }
   ]
 }

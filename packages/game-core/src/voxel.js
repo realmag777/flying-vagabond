@@ -37,9 +37,147 @@ function mulberry(seed) {
   };
 }
 
-// Builds a level. def: { id, seed, difficulty (1..3), sections: [names] } - an entry of data/trials.json.
+// A second kind of level: a maze. def: { id, seed, size: [cells across, cells deep] }. Every cell is two
+// blocks wide with walls one block thick and three high (a jump does not clear them); the way in is in
+// the middle of the near side, the way out somewhere on the far side, and three crystals wait in dead
+// ends. The waypoints are the shortest way through, cell by cell - for the bot and for the medal times.
+function generateMaze(def) {
+  const rnd = mulberry(def.seed || 1);
+  const w = Math.max(3, Math.min(14, def.size?.[0] || 7));
+  const h = Math.max(3, Math.min(14, def.size?.[1] || 7));
+  const blocks = new Map();
+  const set = (x, y, z, id) => blocks.set(`${x},${y},${z}`, id);
+  const y = 12;
+  const cell = (i, j) => i + j * w;
+  // carve: a walk that never crosses itself, backing up when it is stuck
+  const open = new Set(); // "a|b": no wall between the cells a and b (a < b)
+  const seen = new Uint8Array(w * h);
+  const start = cell(Math.floor(w / 2), 0);
+  const stack = [start];
+  seen[start] = 1;
+  while (stack.length) {
+    const at = stack[stack.length - 1];
+    const i = at % w;
+    const j = Math.floor(at / w);
+    const ways = [];
+    if (i > 0 && !seen[at - 1]) ways.push(at - 1);
+    if (i < w - 1 && !seen[at + 1]) ways.push(at + 1);
+    if (j > 0 && !seen[at - w]) ways.push(at - w);
+    if (j < h - 1 && !seen[at + w]) ways.push(at + w);
+    if (!ways.length) {
+      stack.pop();
+      continue;
+    }
+    const next = ways[Math.floor(rnd() * ways.length)];
+    open.add(`${Math.min(at, next)}|${Math.max(at, next)}`);
+    seen[next] = 1;
+    stack.push(next);
+  }
+  const joined = (a, b) => open.has(`${Math.min(a, b)}|${Math.max(a, b)}`);
+  const neighbours = (at) => {
+    const i = at % w;
+    const j = Math.floor(at / w);
+    const list = [];
+    if (i > 0 && joined(at, at - 1)) list.push(at - 1);
+    if (i < w - 1 && joined(at, at + 1)) list.push(at + 1);
+    if (j > 0 && joined(at, at - w)) list.push(at - w);
+    if (j < h - 1 && joined(at, at + w)) list.push(at + w);
+    return list;
+  };
+  // the way out: the cell of the far side that is the longest walk from the start
+  const from = new Int32Array(w * h).fill(-1);
+  const steps = new Int32Array(w * h).fill(-1);
+  const queue = [start];
+  steps[start] = 0;
+  for (let k = 0; k < queue.length; k++)
+    for (const n of neighbours(queue[k]))
+      if (steps[n] < 0) {
+        steps[n] = steps[queue[k]] + 1;
+        from[n] = queue[k];
+        queue.push(n);
+      }
+  let exit = cell(0, h - 1);
+  for (let i = 0; i < w; i++) if (steps[cell(i, h - 1)] > steps[exit]) exit = cell(i, h - 1);
+  const path = [];
+  for (let at = exit; at >= 0; at = from[at]) path.unshift(at);
+  // the floor, the walls
+  for (let x = 0; x <= 3 * w; x++)
+    for (let z = 0; z >= -3 * h; z--) {
+      set(x, y, z, BLOCK.top);
+      if (x % 3 === 0 || z % 3 === 0) for (let k = 1; k <= 3; k++) set(x, y + k, z, BLOCK.stone);
+    }
+  const clear = (x, z) => {
+    for (let k = 1; k <= 3; k++) blocks.delete(`${x},${y + k},${z}`);
+  };
+  for (const key of open) {
+    const [a, b] = key.split('|').map(Number);
+    const i = a % w;
+    const j = Math.floor(a / w);
+    if (b === a + 1) {
+      clear(3 * (i + 1), -(3 * j + 1));
+      clear(3 * (i + 1), -(3 * j + 2));
+    } else {
+      clear(3 * i + 1, -3 * (j + 1));
+      clear(3 * i + 2, -3 * (j + 1));
+    }
+  }
+  const centre = (at) => ({ x: 3 * (at % w) + 2, y: y + 1, z: -(3 * Math.floor(at / w) + 1) });
+  const floor = (at, id) => {
+    const i = at % w;
+    const j = Math.floor(at / w);
+    for (const x of [3 * i + 1, 3 * i + 2]) for (const z of [-(3 * j + 1), -(3 * j + 2)]) set(x, y, z, id);
+  };
+  floor(start, BLOCK.checkpoint);
+  floor(exit, BLOCK.finish);
+  // a gate over the way out, in the outer wall
+  const ei = exit % w;
+  for (let k = 1; k <= 3; k++) {
+    set(3 * ei, y + k, -3 * h, BLOCK.frame);
+    set(3 * ei + 3, y + k, -3 * h, BLOCK.frame);
+  }
+  for (let x = 3 * ei; x <= 3 * ei + 3; x++) set(x, y + 4, -3 * h, BLOCK.frame);
+  const waypoints = path.map((at) => ({ ...centre(at), sprint: false, blink: 0 }));
+  // crystals: in dead ends off the way, the far ones first
+  const onPath = new Set(path);
+  const ends = [];
+  for (let at = 0; at < w * h; at++) if (!onPath.has(at) && neighbours(at).length === 1) ends.push(at);
+  ends.sort((a, b) => steps[b] - steps[a] || a - b);
+  const picked = [];
+  for (const at of ends) {
+    // not two crystals in the same corner of the maze
+    if (picked.every((p) => Math.abs((p % w) - (at % w)) + Math.abs(Math.floor(p / w) - Math.floor(at / w)) >= 3)) picked.push(at);
+    if (picked.length === 3) break;
+  }
+  for (const at of ends) if (picked.length < 3 && !picked.includes(at)) picked.push(at);
+  for (let at = 0; picked.length < 3 && at < w * h; at++) if (!onPath.has(at) && !picked.includes(at)) picked.push(at);
+  const crystals = picked.slice(0, 3).map((at) => {
+    const c = centre(at);
+    return { x: c.x, y: c.y + 1.1, z: c.z };
+  });
+  const lava = y - 7;
+  return {
+    id: def.id,
+    kind: 'maze',
+    blocks,
+    waypoints,
+    checkpoints: [{ ...centre(start), waypoint: 0 }],
+    crystals,
+    finish: waypoints[waypoints.length - 1],
+    killY: lava + 1.2,
+    lava,
+    min: { x: 0, y: lava, z: -3 * h },
+    max: { x: 3 * w, y: y + 4, z: 0 },
+    sections: 1,
+    cells: [w, h],
+    way: path.length,
+  };
+}
+
+// Builds a level. def: { id, seed, difficulty (1..3), sections: [names] } - an entry of data/trials.json
+// (or { kind: 'maze', seed, size } - see generateMaze).
 // Returns { blocks: Map("x,y,z" -> id), waypoints, checkpoints, crystals, finish, killY, min, max }.
 export function generateLevel(def) {
+  if (def.kind === 'maze') return generateMaze(def);
   const rnd = mulberry(def.seed || 1);
   const d = Math.max(1, Math.min(3, def.difficulty || 1));
   const blocks = new Map();
@@ -158,6 +296,17 @@ export function generateLevel(def) {
         z -= 2;
         if (k === 3) crystalOver(p, 1.1);
       }
+    } else if (name === 'leap') {
+      // wide gaps for a world with weak gravity: far too wide for a jump anywhere else
+      for (let k = 0; k < 3; k++) {
+        const gap = 4 + Math.floor(rnd() * 3);
+        z -= gap;
+        if (k === 1) y += 1;
+        const p = pad(cx, y, z, 3, 3, BLOCK.stone);
+        support(cx, y - 1, z - 1);
+        z -= 3;
+        if (k === 1) crystalOver(p, 3.2);
+      }
     } else if (name === 'drop') {
       z -= 1;
       y -= 3;
@@ -226,7 +375,8 @@ export class VoxelTrial {
   // def: an entry of data/trials.json.
   constructor(def, config = {}) {
     this.def = def;
-    this.config = { ...DEFAULT_VOXEL_CONFIG, ...config };
+    // (a world may have a walker of its own: `walker` in its entry, e.g. the weak gravity of the Moon)
+    this.config = { ...DEFAULT_VOXEL_CONFIG, ...config, ...(def.walker || {}) };
     this.level = generateLevel(def);
     const { min, max } = this.level;
     // the blocks as a grid for the collisions
@@ -319,13 +469,15 @@ export class VoxelTrial {
     return this.state;
   }
 
-  // Advances the game by `dt` seconds in fixed steps.
-  advance(dt) {
+  // Advances the game by `dt` seconds in fixed steps. think(): called before every step - a walker
+  // steered by a program decides there, not once a picture (on a slow machine that is too seldom).
+  advance(dt, think = null) {
     const step = this.config.step;
     this._time = (this._time || 0) + dt;
     let n = 0;
     while (this._time >= step && n < 60) {
       this._time -= step;
+      if (think) think();
       this.step(step);
       n++;
     }

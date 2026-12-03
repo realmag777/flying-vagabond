@@ -312,3 +312,10 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The raiders stand upright** like the lander they are drawn from, also when they fly sideways. Found, not done.
 - **Pirate boats have no wake and no gun flash**, and nothing shows the boarding itself: the message says it. Found, not done.
 - **"Far from the ports" means 1.5 km from a runway**; the piers and the town on the water are not counted separately. Found, not done.
+
+## After the new cube worlds (3 Dec, tag `voxel-v2`)
+
+- **Nobody has walked the maze or the Moon course by hand**: whether the maze is fun without a map, and whether a jump of six blocks in weak gravity can be aimed by a person, is not known. Not verified.
+- **The maze has no map, no compass and no trail of where the walker has been.** Found, not done.
+- **A fall is impossible in the maze**, so its only measure is time; the medal times come from the bot that knows the way (32 s), which may be far too strict for a person who has to search. Not verified.
+- **The gates of the four new worlds beside their airfields were not looked at** (the scenario was run with the direct entry). Not verified.

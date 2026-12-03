@@ -1234,7 +1234,9 @@ export class Game {
     if (!force && !this.trialInfo(id).canEnter) return this.trialInfo(id).hint;
     if (this.trial) this.leaveTrial(true);
     const game = new VoxelTrial(def);
-    game.config = this.voxelConfig; // the levers of the developer panel act at once
+    // the levers of the developer panel act at once; what a world sets for its own walker (the weak
+    // gravity of the Moon) stays on top of them
+    game.config = def.walker ? Object.assign(Object.create(this.voxelConfig), def.walker) : this.voxelConfig;
     const view = createVoxelView(game, def.theme);
     this.trial = { def, game, view, yaw: 0, pitch: 0, bot: this.trialBot ? {} : null, result: null, input: {} };
     this.input.throttle = 0;
@@ -1302,7 +1304,15 @@ export class Game {
       input.pitch = tr.pitch;
     }
     tr.game.setInput(input);
-    if (!this.paused) tr.game.advance(realDt * this.timeScale);
+    // (the bot thinks before every step of the rules: once a picture is too seldom for a long jump)
+    const think =
+      tr.bot && !tr.game.state.finished
+        ? () => {
+            voxelBot(tr.game, tr.bot, input);
+            tr.game.setInput(input);
+          }
+        : null;
+    if (!this.paused) tr.game.advance(realDt * this.timeScale, think);
     const s = tr.game.state;
     for (const event of tr.game.events) {
       if (event === 'land') this.audio.thump(0.2);

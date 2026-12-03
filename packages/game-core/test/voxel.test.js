@@ -14,7 +14,8 @@ test('the cube worlds of the file: each has a gate at a real airfield, a level w
     assert.ok(airfields.has(t.airfield), `${t.id}: the airfield "${t.airfield}" exists`);
     assert.ok(t.name && t.text && t.reward > 0);
     const level = generateLevel(t);
-    assert.equal(level.checkpoints.length, t.sections.length, `${t.id}: a checkpoint before every section`);
+    if (t.kind === 'maze') assert.equal(level.checkpoints.length, 1, `${t.id}: a maze has only its start`);
+    else assert.equal(level.checkpoints.length, t.sections.length, `${t.id}: a checkpoint before every section`);
     assert.equal(level.crystals.length, 3, `${t.id}: three crystals`);
     assert.ok(level.blocks.size > 300 && level.blocks.size < 4000, `${t.id}: ${level.blocks.size} blocks`);
     assert.ok([...level.blocks.values()].includes(BLOCK.finish), `${t.id} has a finish`);
@@ -159,4 +160,82 @@ test('the records: a reward for the first finish only, crystals pay once, medals
   copy.restore(JSON.parse(JSON.stringify(trials.serialize())));
   assert.deepEqual(copy.serialize(), trials.serialize());
   assert.equal(copy.collect(id, 1), 0);
+});
+
+test('a maze: walls that a jump does not clear, one way through, crystals in dead ends off that way', () => {
+  const maze = def.trials.find((t) => t.kind === 'maze');
+  assert.ok(maze, 'there is a maze among the worlds');
+  const level = generateLevel(maze);
+  const [w, h] = level.cells;
+  assert.deepEqual(level.cells, maze.size);
+  // every step of the way goes to a cell next door, and there is no wall between them
+  assert.ok(level.way >= w + h - 2, `the way is ${level.way} cells long`);
+  for (let i = 1; i < level.waypoints.length; i++) {
+    const a = level.waypoints[i - 1];
+    const b = level.waypoints[i];
+    assert.equal(Math.abs(a.x - b.x) + Math.abs(a.z - b.z), 3, 'a neighbour cell');
+    const mx = Math.floor((a.x + b.x) / 2 - 0.5);
+    const mz = Math.floor((a.z + b.z) / 2 - 0.5);
+    for (let k = 1; k <= 3; k++) assert.ok(!level.blocks.has(`${mx},${13 + k - 1},${mz}`), 'no wall on the way');
+  }
+  // the crystals are not on the way, and each stands in a cell with one way in
+  const onWay = new Set(level.waypoints.map((p) => `${p.x},${p.z}`));
+  for (const c of level.crystals) {
+    assert.ok(!onWay.has(`${c.x},${c.z}`), 'a crystal is off the way');
+    let openSides = 0;
+    for (const [dx, dz] of [
+      [-2, -0.5],
+      [1, -0.5],
+      [-0.5, -2],
+      [-0.5, 1],
+    ])
+      if (!level.blocks.has(`${Math.floor(c.x + dx)},13,${Math.floor(c.z + dz)}`)) openSides++;
+    assert.equal(openSides, 1, 'a dead end');
+  }
+  // the walker cannot jump over a wall: it runs at the side wall of the first cell and jumps
+  const trial = new VoxelTrial(maze);
+  const start = { ...trial.state };
+  for (let i = 0; i < 600; i++) {
+    trial.setInput({ forward: 1, yaw: Math.PI / 2, jump: i % 40 === 0 });
+    trial.step(1 / 120);
+  }
+  assert.ok(Math.abs(trial.state.x - start.x) < 1.5, `stopped by the wall: moved ${(trial.state.x - start.x).toFixed(2)} blocks`);
+  assert.ok(trial.state.y < start.y + 2.1, 'never on top of the wall');
+  // the same seed builds the same maze, another seed another one
+  assert.deepEqual([...generateLevel(maze).blocks], [...level.blocks]);
+  assert.notDeepEqual([...generateLevel({ ...maze, seed: maze.seed + 1 }).blocks.keys()], [...level.blocks.keys()]);
+  // a small and a big one are passable too
+  for (const size of [
+    [3, 3],
+    [12, 10],
+  ]) {
+    const run = voxelBotRun({ ...maze, size, seed: 77 });
+    assert.ok(run.finished && run.deaths === 0, `${size.join(' x ')}: ${run.finished}`);
+  }
+});
+
+test('a world may have a walker of its own: on the Moon a jump carries several times further', () => {
+  const moon = def.trials.find((t) => t.walker);
+  assert.ok(moon && moon.walker.gravity < 26);
+  const jump = (t) => {
+    const trial = new VoxelTrial(t);
+    const z0 = trial.state.z;
+    trial.setInput({ forward: 1, jump: true });
+    trial.step(1 / 120);
+    trial.setInput({ forward: 1, jump: false });
+    let air = 0;
+    for (let i = 0; i < 2000 && (!trial.state.onGround || i < 3); i++) {
+      trial.step(1 / 120);
+      air += 1 / 120;
+    }
+    return { air, far: z0 - trial.state.z };
+  };
+  const earth = jump({ ...moon, walker: undefined, sections: ['walk'] });
+  const light = jump({ ...moon, sections: ['walk'] });
+  assert.ok(light.air > earth.air * 2.5, `in the air ${light.air.toFixed(2)} s against ${earth.air.toFixed(2)} s`);
+  // the developer's levers do not undo the Moon
+  assert.equal(new VoxelTrial(moon, { gravity: 26 }).config.gravity, moon.walker.gravity);
+  // and its gaps cannot be jumped with the walker of the other worlds
+  const heavy = voxelBotRun({ ...moon, walker: undefined }, {}, 120);
+  assert.ok(!heavy.finished || heavy.deaths > 0, 'with normal gravity the Moon course is not passable');
 });

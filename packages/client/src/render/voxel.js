@@ -37,6 +37,46 @@ export const VOXEL_THEMES = {
     lavaHot: [255, 255, 255],
     crust: 0.9, // not lava here: a sea of mist under the sky islands
   },
+  ice: {
+    top: [228, 240, 250],
+    soil: [170, 198, 224],
+    stone: [142, 178, 216],
+    plank: [112, 146, 190],
+    sky: 0xa9d6f5,
+    lava: [36, 86, 150],
+    lavaHot: [130, 196, 240],
+    crust: 0.78, // black water with floes
+  },
+  sand: {
+    top: [226, 196, 128],
+    soil: [190, 150, 96],
+    stone: [206, 172, 112],
+    plank: [150, 104, 62],
+    sky: 0xf2d9a0,
+    lava: [255, 140, 40],
+    lavaHot: [255, 220, 110],
+    crust: 0.5,
+  },
+  moon: {
+    top: [152, 152, 158],
+    soil: [112, 112, 120],
+    stone: [126, 126, 134],
+    plank: [204, 204, 214],
+    sky: 0x05060c,
+    lava: [34, 34, 46],
+    lavaHot: [96, 96, 128],
+    crust: 0.7, // the dark between the rocks
+  },
+  hedge: {
+    top: [150, 176, 110],
+    soil: [124, 96, 66],
+    stone: [58, 118, 52], // the walls of the maze are clipped hedges
+    plank: [176, 140, 90],
+    sky: 0x9fd4ff,
+    lava: [70, 150, 70],
+    lavaHot: [150, 210, 120],
+    crust: 0.8,
+  },
 };
 
 const TILE = 16;
