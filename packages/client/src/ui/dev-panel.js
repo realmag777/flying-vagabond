@@ -766,6 +766,7 @@ export function createDevPanel(game, root) {
       lever('Дно цены при затоваривании (доля)', 0.1, 1, 0.05, 'floor'),
       lever('Потолок цены при скупке (доля)', 1, 3, 0.05, 'ceiling'),
       lever('Возврат цен, с', 30, 3600, 30, 'recoverSeconds'),
+      lever('Узость рынка дорогих товаров (0 — все товары одинаково)', 0, 1.5, 0.05, 'valueDepth'),
     ];
     const mining = [
       lever('Кузов грузовика, кг', 50, 2000, 50, 'truckCapacity'),

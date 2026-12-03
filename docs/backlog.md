@@ -371,3 +371,10 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The menu tabs were narrowed to fit a ninth one.** At 1600 x 900 the scenario measured that the tabs, the coins and the cross fit. Narrower windows were not tried; whether the coins and the cross were cut off with eight tabs of the old width was not checked on the old build. Not verified.
 - **The scenario `trade` of `shot.mjs` stops with `?nodev`** (its default address): a newcomer has no coins, nothing is bought, and the click on a disabled button times out. It passes without `nodev`. Seen on this branch; the build before it was not run. Found, not done.
 - **Not run after this work**: the screenshot scenarios other than `reputation` and `trade`, and Linux with Node 22 (Docker was not started). The browser flight test was run and passed. Not verified.
+
+## After the narrow market for dear goods (3 Dec, tag `balance-v1`)
+
+- **The yardsticks of the earlier games are of the old rule**: the plain trader's 6813 in two hours is 4479 now, and the scores of the models in `tools/agent/stats.jsonl` before 3 Dec cannot be compared with later ones. Found, not done: a column for the rule in the page of statistics.
+- **`loops.mjs` buys as much as the coins and the hold allow**, not the best quantity; for a dear good the best quantity is smaller, so its "profit" in the table is a lower bound. Found, not done.
+- **Medicine and fuel are hardly worth carrying now** (117 and 35 a trip). Their market levels were set for the old rule. Found, not done.
+- **Mission rewards, the wage of drivers and the prices of quarries were not touched**; whether a quarry now pays back in a sensible time against trade was computed for one hold only, not played. Not verified.

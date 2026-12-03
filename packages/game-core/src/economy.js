@@ -15,6 +15,13 @@ export const DEFAULT_ECONOMY_CONFIG = {
   priceFactor: 1, // multiplier of every price
   spread: 0.12, // buying costs this much more than selling brings
   depth: 400, // kilograms sold at once that push the price most of the way down
+  // A market does not take a hold full of pearls as easily as a hold full of fish: the depth for a
+  // good is the depth above times (depthPrice / its price) to the power valueDepth, kept between
+  // depthMin and depthMax. With valueDepth 0 every good has the same depth in kilograms.
+  valueDepth: 0,
+  depthPrice: 2, // the price per kg of a good whose depth is exactly `depth`
+  depthMin: 0.15,
+  depthMax: 1.5,
   floor: 0.5, // the price never falls below this share of the normal one
   ceiling: 1.6, // ... and never rises above this one
   recoverSeconds: 600, // time for a pushed price to come most of the way back
@@ -100,8 +107,19 @@ export class Economy {
 
   // ----- prices -----
 
-  _depth(market) {
-    return market.depth || this.config.depth;
+  _depth(market, goodId) {
+    const c = this.config;
+    const base = market.depth || c.depth;
+    if (!(c.valueDepth > 0) || goodId === undefined) return base;
+    const price = this.goodById.get(goodId)?.price;
+    if (!(price > 0)) return base;
+    return base * Math.max(c.depthMin, Math.min(c.depthMax, Math.pow(c.depthPrice / price, c.valueDepth)));
+  }
+
+  // How many kilograms of a good a market takes before its price has given most of the way.
+  depthOf(marketId, goodId) {
+    const market = this.marketById.get(marketId);
+    return market ? this._depth(market, goodId) : 0;
   }
 
   // The glut factor and its integral (so that selling in one go or in pieces brings the same).
@@ -128,7 +146,7 @@ export class Economy {
     const market = this.marketById.get(marketId);
     const nominal = market ? this._nominal(market, goodId) : null;
     if (nominal === null) return null;
-    return nominal * this._factor(this.glut[`${marketId}:${goodId}`] || 0, this._depth(market));
+    return nominal * this._factor(this.glut[`${marketId}:${goodId}`] || 0, this._depth(market, goodId));
   }
 
   buyPrice(marketId, goodId) {
@@ -148,13 +166,13 @@ export class Economy {
   // Coins for selling `kg` at once (not rounded).
   _revenue(market, goodId, kg) {
     const g = this.glut[`${market.id}:${goodId}`] || 0;
-    const d = this._depth(market);
+    const d = this._depth(market, goodId);
     return this._nominal(market, goodId) * (this._integral(g + kg, d) - this._integral(g, d));
   }
 
   _cost(market, goodId, kg) {
     const g = this.glut[`${market.id}:${goodId}`] || 0;
-    const d = this._depth(market);
+    const d = this._depth(market, goodId);
     return this._nominal(market, goodId) * (1 + this.config.spread) * (this._integral(g, d) - this._integral(g - kg, d));
   }
 
@@ -169,7 +187,7 @@ export class Economy {
     const market = this.marketById.get(marketId);
     if (!market || this._nominal(market, goodId) === null) return null;
     const g = (this.glut[`${marketId}:${goodId}`] || 0) + ahead;
-    const d = this._depth(market);
+    const d = this._depth(market, goodId);
     return this._nominal(market, goodId) * (this._integral(g + kg, d) - this._integral(g, d));
   }
 
@@ -327,7 +345,7 @@ export class Economy {
           sell: this.price(marketId, g.id),
           buy: this.buyPrice(marketId, g.id),
           kind: level <= 0.85 ? 'cheap' : level >= 1.3 ? 'dear' : 'normal',
-          moved: (this.glut[`${marketId}:${g.id}`] || 0) / this._depth(market), // > 0: the player has pushed the price down
+          moved: (this.glut[`${marketId}:${g.id}`] || 0) / this._depth(market, g.id), // > 0: the player has pushed the price down
           inHold: item ? item.kg : 0,
           paidPerKg: item && item.kg > 0 ? item.paid / item.kg : 0,
           best: best && best.level > level ? { name: best.name, price: g.price * best.level * this.config.priceFactor } : null,

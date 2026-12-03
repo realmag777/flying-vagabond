@@ -213,3 +213,40 @@ test('the price table and the market screen name the good routes', () => {
   assert.ok(fish.best && fish.best.price > fish.buy, 'fish from home sells dearer somewhere');
   assert.equal(quote.find((x) => x.good === 'moonstone').cheapest.name, def.markets.find((m) => m.id === 'moon').name);
 });
+
+test('a market takes less of a dear good than of a cheap one before its price gives way', async () => {
+  const { bestTrips, oreRuns } = await import('../../../tools/economy/loops.mjs');
+  const def = readJson('data/economy.json');
+  assert.ok(def.config.valueDepth > 0, 'the game uses it');
+  const eco = new Economy(def, { coins: 100000 });
+  assert.ok(eco.depthOf('lagoon', 'pearls') < eco.depthOf('lagoon', 'fish') / 2, 'pearls are a narrow market, fish a wide one');
+  assert.ok(
+    eco.depthOf('lagoon', 'fish') <= eco.marketById.get('lagoon').depth * eco.config.depthMax ||
+      eco.depthOf('lagoon', 'fish') <= eco.config.depth * eco.config.depthMax,
+  );
+  // the same number of kilograms moves the price of the dear good further
+  const rise = (good) => {
+    const e = new Economy(def, { coins: 100000 });
+    const before = e.buyPrice('lagoon', good);
+    assert.equal(e.buy('lagoon', good, 150, 400), '');
+    return e.buyPrice('lagoon', good) / before;
+  };
+  assert.ok(rise('pearls') > rise('fish') + 0.1, `150 kg: pearls x${rise('pearls').toFixed(2)}, fish x${rise('fish').toFixed(2)}`);
+  // with the lever at zero every good has the same depth, as before
+  const flat = new Economy({ ...def, config: { ...def.config, valueDepth: 0 } }, { coins: 0 });
+  assert.equal(flat.depthOf('lagoon', 'pearls'), flat.depthOf('lagoon', 'fish'));
+  // what it is for: no single good is worth several times the next best trip, and a hold of ore is
+  // worth about as much as the best trade
+  const trips = bestTrips(def, { capacity: 400, coins: 1500 });
+  const best = {};
+  for (const t of trips) if (!(t.good in best)) best[t.good] = t.profit;
+  const ranked = Object.values(best).sort((a, b) => b - a);
+  assert.ok(ranked[0] < ranked[1] * 1.8, `the best good brings ${ranked[0]}, the next ${ranked[1]}`);
+  const old = bestTrips({ ...def, config: { ...def.config, valueDepth: 0 } }, { capacity: 400, coins: 6000 });
+  assert.ok(old[0].good === 'pearls' && old[0].profit > trips[0].profit * 2, 'without it a hold of pearls beat everything');
+  const iron = oreRuns(def).find((o) => o.good === 'iron');
+  assert.ok(
+    iron.best.coins * 0.7 > ranked[0] * 0.6,
+    `a hold of iron after the wage brings ${Math.round(iron.best.coins * 0.7)}, the best trade ${ranked[0]}`,
+  );
+});

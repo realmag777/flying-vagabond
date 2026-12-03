@@ -141,3 +141,11 @@ What takes from it (multiplied by the lever "loss", not by the weights): the car
 - One of us on Dunes is paid 312 coins instead of 260 for the mission "Tools to Ember".
 
 **Not done:** see `docs/backlog.md`, "After cultures and reputation". The numbers have not been played by a human.
+
+## 9. A narrow market for dear goods (3 Dec 2026)
+
+A market's price for a good gives way as the good is bought or sold there. How fast is the market's *depth* for that good, in kilograms. Until 3 December the depth was the same for every good, so a hold of pearls (14 coins a kilogram) moved its price as little as a hold of fish (1 coin a kilogram), and pearls were worth several times any other trade.
+
+Now the depth for a good is `depth × (depthPrice / price) ^ valueDepth`, kept between `depthMin` and `depthMax` of the market's depth. With the game's numbers (`valueDepth` 0.5, `depthPrice` 2) a market with a depth of 400 kg takes about 150 kg of pearls, 250 kg of spice, 400 kg of fuel and 570 kg of fish before the price has gone most of the way. A dear good is still the best cargo per kilogram, but a small part of the hold is enough of it; the rest is for something else.
+
+`node tools/economy/loops.mjs` prints the best trips and what a hold of ore brings; `--valueDepth=0` shows the old rule.

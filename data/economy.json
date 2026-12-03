@@ -13,7 +13,11 @@
     "oreFactor": 1,
     "layerBonus": 300,
     "layerRichness": 1.35,
-    "layerPriceFactor": 0.6
+    "layerPriceFactor": 0.6,
+    "valueDepth": 0.5,
+    "depthPrice": 2,
+    "depthMin": 0.15,
+    "depthMax": 1.5
   },
   "goods": [
     {
