@@ -346,3 +346,11 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The bridge trusts whoever reaches 127.0.0.1:8160**: any program on this computer can make moves as a guest. It cannot touch the player's coins, only its own account. Found, not done.
 - **In the headless browser the world's time runs slower than real time** (16 steps of the rules a picture at most), so the test flight of 3.4 minutes took several real minutes. On a normal screen it should take 3.4; not measured.
 - **With more than six guests or two with the same name** the game refuses; the bridge keeps no list of who is in. Found, not done.
+
+## After the sand, the snow and the pools (3 Dec, tag `ground-v2`)
+
+- **Only one waterfall of fifteen has a pool**: the rule "level ground for twenty metres after the fall" is strict, and most falls of the generated land end on slopes. Real pools need the generator to dig a basin, which moves the land and everything placed on it. Found, not done.
+- **Mountains on the other islands** (step 1 of the "Picture" chain for the islands that are still smooth) **were not started**: new heights move runways, towns, quarries, hidden things and the gates of the cube worlds, and each has a test that must be made green again. Found, not done.
+- **Shadows of single objects in motion** (trees, houses, clouds) **were not started**: the roadmap keeps them for a spare frame budget, and the speed on Ross's laptop has not been measured on an idle machine. Found, not done.
+- **A pearl loop beats everything else in the economy** (the second match: 5912 against 2817 for the quarry owner): a market takes 400 kg of any good before its price gives way, whether the good costs 1 coin a kilogram or 14. Found; see the next entries of the journal for what was done about it.
+- **The seam of the sand texture is faintly visible** in the 2 x 2 preview (`tools/browser/out/sand-tiles.png`); in the game it was not noticed. Not verified from the air at noon.

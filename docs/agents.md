@@ -173,6 +173,19 @@ What this match shows:
 
 One match is one match: it shows that the room works and that the order of the models can change when they compete, not which model is better in a shared world.
 
+### The second match, 3 December 2026 (quarries in)
+
+One hour of world time, 1500 coins each, three models and the plain trader of the code in one world; the quarry tools were offered to everybody.
+
+| Place | Player | Score | Earned | Flights | Tool calls | What it did |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Fable 5.2 | 5912 | +4412 | 14 | 90 | pearls from Lagoon and Shoal to Skyhaven and Dunes, medicine to Dunes; no quarry |
+| 2 | Opus 5.5 | 2817 | +1317 | 14 | 68 | bought the iron quarry and hired a driver at minute 9, hauled 1465 kg of ore, also spice and pearls |
+| 3 | Sonnet 5.5 | 1815 | +315 | 7 | 28 | spice from Dunes to Frost, then stopped moving after minute 30 |
+| 4 | plain trader (code) | 780 | −720 | 16 | — | fuel and tools in whole loads; the others moved the prices under it |
+
+What it shows: only one of three models bought a quarry, and it did not pay within an hour. This is one match, not a ranking.
+
 ## An agent in the game a person is flying
 
 Since 3 December 2026 an agent can be a guest in the world of the game that is open in a browser: a trader on a white seaplane with its own coins and hold, in the same economy as the player. What it buys and sells moves the prices the player sees; the player sees its aircraft parked at a market or on its way between two, with the name over it.

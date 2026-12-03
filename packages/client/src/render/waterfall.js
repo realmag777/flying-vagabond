@@ -105,7 +105,11 @@ export function createWaterfall(stream, island, width = 14) {
   // spray at the foot of every fall: soft puffs that swell, drift and fade, each on its own clock
   const falls = fallsOf(stream).map((f) => {
     const p = pts[f.to];
-    return { position: new THREE.Vector3(island.east + p.east, base + p.height, -(island.north + p.north)), height: f.height };
+    // is there level ground under the fall for a pool? the stream runs on for twenty metres and loses
+    // little height there (a fall that ends on a ledge, at a rim or in another fall has none)
+    const after = pts[f.to + 4];
+    const level = !!after && p.height - after.height < 3 && !pts.slice(f.to + 1, f.to + 5).some((q) => q.falling);
+    return { position: new THREE.Vector3(island.east + p.east, base + p.height, -(island.north + p.north)), height: f.height, level };
   });
   if (falls.length) {
     const PUFFS = 14;
@@ -165,6 +169,49 @@ export function createWaterfall(stream, island, width = 14) {
     mist.frustumCulled = false;
     group.add(mist);
     group.userData.setViewport = (height) => (mist.material.uniforms.uScale.value = height * 0.9);
+
+    // a pool under every fall of some height: a round sheet of water with rings running out from where
+    // the fall hits it. Only a picture - the land under it is not dug out, so on sloping ground its
+    // uphill side goes into the hill and its edge is soft
+    const poolMaterial = new THREE.ShaderMaterial({
+      uniforms: commonUniforms(),
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorld;
+        varying vec2 vDisc;
+        void main() {
+          vDisc = position.xy;
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vWorld = world.xyz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }`,
+      fragmentShader: /* glsl */ `
+        ${COMMON_GLSL}
+        varying vec3 vWorld;
+        varying vec2 vDisc;
+        void main() {
+          float r = length(vDisc);
+          float rings = 0.5 + 0.5 * sin(r * 26.0 - uTime * 3.2);
+          float foam = (1.0 - smoothstep(0.0, 0.3, r)) * (0.6 + 0.4 * valueNoise(vWorld.xz * 0.9 + uTime * 0.8));
+          vec3 water = mix(vec3(0.1, 0.42, 0.46), vec3(0.24, 0.62, 0.62), rings * 0.5);
+          vec3 col = mix(water, vec3(0.93, 0.97, 1.0), foam) * (uAmbient * 0.9 + uSunColor * 0.5);
+          float alpha = (1.0 - smoothstep(0.72, 1.0, r)) * 0.82;
+          gl_FragColor = vec4(applyFog(col, vWorld), alpha);
+        }`,
+    });
+    const disc = new THREE.CircleGeometry(1, 32);
+    for (const f of falls) {
+      if (f.height < 12 || !f.level) continue;
+      const pool = new THREE.Mesh(disc, poolMaterial);
+      const radius = Math.min(20, width * (1.1 + Math.min(1, f.height / 120)));
+      pool.scale.setScalar(radius);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(f.position.x, f.position.y + 0.35, f.position.z);
+      pool.renderOrder = 2;
+      group.add(pool);
+      f.pool = radius;
+    }
   }
   const centre = new THREE.Vector3(island.east + pts[0].east, base + pts[0].height, -(island.north + pts[0].north));
   return { group, falls, centre };

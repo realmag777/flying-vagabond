@@ -1619,6 +1619,57 @@ if (scenario === 'moon') {
     ),
   );
 }
+if (scenario === 'ground') {
+  // the ground from near by: the sand of Dunes and the snow of Frost with their own structure
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g._rigUpdate = g.rig.update.bind(g.rig);
+    g.rig.update = (...args) => {
+      const look = window.__look;
+      if (!look) return g._rigUpdate(...args);
+      const h = g.world.heightAt(look.north, look.east, 6000);
+      g.camera.position.set(look.east, h + look.up, -look.north);
+      g.camera.lookAt(look.east + Math.sin(look.yaw) * 100, h + look.up - look.down, -(look.north + Math.cos(look.yaw) * 100));
+      g.camera.updateMatrixWorld(true);
+    };
+  });
+  for (const [name, look] of [
+    ['ground-sand-near', { north: 6700, east: 13000, up: 3, down: 12, yaw: 0.6 }],
+    ['ground-sand-far', { north: 6700, east: 13000, up: 60, down: 30, yaw: 0.6 }],
+    ['ground-snow-near', { north: 15184, east: -8408, up: 3, down: 12, yaw: 2.2 }],
+    ['ground-snow-far', { north: 15184, east: -8408, up: 80, down: 40, yaw: 2.2 }],
+  ]) {
+    await page.evaluate((l) => (window.__look = l), look);
+    await page.waitForTimeout(1500);
+    await shot(name);
+  }
+  // the pool under the tallest fall of the world, from two sides
+  const pools = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const falls = g.waterfalls.flatMap((w) =>
+      w.falls.map((f) => ({ name: w.name, x: f.position.x, y: f.position.y, z: f.position.z, height: Math.round(f.height), pool: f.pool || 0 })),
+    );
+    falls.sort((p, q) => q.height - p.height);
+    const f = falls.find((x) => x.pool > 0) || falls[0];
+    window.__look = null;
+    let turn = 0.6;
+    g.rig.update = () => {
+      g.camera.position.set(f.x + Math.sin(turn) * 70, f.y + 34, f.z + Math.cos(turn) * 70);
+      g.camera.lookAt(f.x, f.y + 2, f.z);
+      g.camera.updateMatrixWorld(true);
+    };
+    window.__turn = (v) => (turn = v);
+    return { count: falls.length, withPool: falls.filter((x) => x.pool > 0).length, tallest: f };
+  });
+  await page.waitForTimeout(1500);
+  await shot('ground-pool-a');
+  await page.evaluate(() => window.__turn(3.4));
+  await page.waitForTimeout(1200);
+  await shot('ground-pool-b');
+  console.log(JSON.stringify(pools));
+}
 if (scenario === 'agents') {
   // an outside agent as a guest of the game: it comes in through the bridge, buys, flies to another
   // market and sells, while the page shows its aircraft. Start the bridge first

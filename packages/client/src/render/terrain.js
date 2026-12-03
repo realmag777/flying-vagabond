@@ -103,6 +103,8 @@ const FRAGMENT = /* glsl */ `
   uniform sampler2D uDetailTex;
   uniform float uDetailStrength;
   uniform sampler2D uRockTex;
+  uniform sampler2D uSandTex;
+  uniform sampler2D uSnowTex;
   uniform float uMoss; // 1 on a green island: sloping rock is overgrown
   uniform sampler2D uLightTex;
   uniform float uLightStrength;
@@ -155,6 +157,21 @@ const FRAGMENT = /* glsl */ `
     // rock walls: a picture of a cliff laid on from the side, so that it does not stretch down the wall
     float steep = 1.0 - smoothstep(0.58, 0.84, normal.y);
     albedo *= 1.0 + (fine * 1.0 * nearFine + coarse * 0.5 * nearCoarse) * uDetailStrength * (1.0 - steep);
+    // sand and snow have a structure of their own - ripples, wind crust - laid where the ground has
+    // that colour: a small picture close by, the same one much larger for the dunes and the drifts
+    float lightest = min(ground.r, min(ground.g, ground.b));
+    float snowy = smoothstep(0.6, 0.78, lightest);
+    float sandy = smoothstep(0.1, 0.2, ground.r - ground.b) * smoothstep(0.5, 0.64, ground.r) * step(ground.g, ground.r + 0.02) * (1.0 - snowy);
+    if (sandy > 0.01) {
+      float ripple = texture2D(uSandTex, vLocal * 0.085).r - 0.5;
+      float dune = texture2D(uSandTex, vLocal.yx * 0.011 + 0.21).r - 0.5;
+      albedo *= 1.0 + (ripple * 0.55 * nearFine + dune * 0.36 * nearCoarse) * sandy * (1.0 - steep) * uDetailStrength;
+    }
+    if (snowy > 0.01) {
+      float crust = texture2D(uSnowTex, vLocal * 0.06).r - 0.5;
+      float drift = texture2D(uSnowTex, vLocal.yx * 0.009 + 0.43).r - 0.5;
+      albedo *= 1.0 + (crust * 0.34 * nearFine + drift * 0.22 * nearCoarse) * snowy * (1.0 - steep) * uDetailStrength;
+    }
     if (steep > 0.01) {
       // a wall facing east or west is mapped by (north, height), one facing north or south by (east, height)
       float ex = normal.x * normal.x;
@@ -292,6 +309,8 @@ export class TerrainRenderer {
         uDetailTex: textures.uDetailTex,
         uDetailStrength: textures.uDetailStrength,
         uRockTex: textures.uRockTex,
+        uSandTex: textures.uSandTex,
+        uSnowTex: textures.uSnowTex,
         uMoss: { value: ['green', 'floating', 'atoll', 'volcano'].includes(island.look || island.type) ? 1 : 0 },
         uLightTex: this.lightUniform,
         uLightStrength: textures.uLightStrength,

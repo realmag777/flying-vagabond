@@ -152,6 +152,8 @@ export const textures = {
   uDetailTex: { value: grey }, // fine structure of the ground, grey, tiles seamlessly
   uDetailStrength: { value: 1 }, // lever: 0 switches the structure off
   uRockTex: { value: grey }, // a cliff face seen from the front, grey, tiles seamlessly
+  uSandTex: { value: grey }, // sand with wind ripples seen from above, grey, tiles seamlessly
+  uSnowTex: { value: grey }, // wind-packed snow seen from above, grey, tiles seamlessly
   uShoreLook: { value: 1 }, // lever: clear turquoise shallows and surf (0 - the old opaque sea)
   uLightStrength: { value: 1 }, // lever: how much of the baked light (shadows of the mountains) is used
   uWallTex: { value: grey }, // a plastered wall, grey, tiles seamlessly
@@ -164,7 +166,15 @@ export const textures = {
 
 // base: folder of the pictures as the page sees it (the build copies assets/textures there).
 export function loadTextures(base = 'textures/', anisotropy = 4) {
-  const files = { uDetailTex: 'ground-detail', uRockTex: 'rock', uWallTex: 'wall', uRoofTex: 'roof', uPlankTex: 'planks' };
+  const files = {
+    uDetailTex: 'ground-detail',
+    uRockTex: 'rock',
+    uSandTex: 'sand',
+    uSnowTex: 'snow',
+    uWallTex: 'wall',
+    uRoofTex: 'roof',
+    uPlankTex: 'planks',
+  };
   for (const [key, file] of Object.entries(files))
     new THREE.TextureLoader().load(base + file + '.webp', (texture) => {
       texture.wrapS = THREE.RepeatWrapping;

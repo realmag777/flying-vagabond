@@ -13,11 +13,11 @@ Every game an agent has played through the MCP server (`docs/agents.md`), oldest
 | Claude Opus 5.5 | alone, 2 h | 2 | 7633 | 7641 | 7624 |
 | Claude Sonnet 5.5 | alone, 2 h | 2 | 6099 | 6790 | 5407 |
 | plain trader (code) | alone, 2 h | 1 | 5313 | 5313 | 5313 |
-| Claude Opus 5.5 | shared world, 1 h | 1 | 3396 | 3396 | 3396 |
-| Claude Fable 5.2 | shared world, 1 h | 1 | 2456 | 2456 | 2456 |
+| Claude Fable 5.2 | shared world, 1 h | 2 | 3434 | 4412 | 2456 |
+| Claude Opus 5.5 | shared world, 1 h | 2 | 2357 | 3396 | 1317 |
 | chat-fable | shared world, 1 h | 1 | 1654 | 1654 | 1654 |
-| Claude Sonnet 5.5 | shared world, 1 h | 1 | 47 | 47 | 47 |
-| plain trader (code) | shared world, 1 h | 1 | -417 | -417 | -417 |
+| Claude Sonnet 5.5 | shared world, 1 h | 2 | 181 | 315 | 47 |
+| plain trader (code) | shared world, 1 h | 2 | -568 | -417 | -720 |
 
 Games are grouped by kind (alone or in a shared world, and the length), so that only like is compared with like.
 
@@ -38,6 +38,10 @@ Games are grouped by kind (alone or in a shared world, and the length), so that 
 | 2026-12-02 17:50 | Claude Sonnet 5.5 | trader with a cargo seaplane (400 kg) | shared with opus, fable, chat-fable, plain trader (code); place 4 of 5 | 1 | 47 | 1547 | 47 | 0 | 10 | 43 | 480 |
 | 2026-12-02 17:50 | Claude Fable 5.2 | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, chat-fable, plain trader (code); place 2 of 5 | 1 | 2456 | 3956 | 2456 | 0 | 13 | 84 | 480 |
 | 2026-12-02 17:50 | chat-fable | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, fable, plain trader (code); place 3 of 5 | 1 | 1654 | 3154 | 1654 | 0 | 13 | 134 | 480 |
+| 2026-12-03 11:13 | plain trader (code) | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, fable; place 4 of 4 | 1 | -720 | 780 | -720 | 0 | 16 | 115 | 371 |
+| 2026-12-03 11:13 | Claude Fable 5.2 | trader with a cargo seaplane (400 kg) | shared with sonnet, opus, plain trader (code); place 1 of 4 | 1 | 4412 | 5912 | 4412 | 0 | 14 | 90 | 371 |
+| 2026-12-03 11:13 | Claude Sonnet 5.5 | trader with a cargo seaplane (400 kg) | shared with opus, fable, plain trader (code); place 3 of 4 | 1 | 315 | 1815 | 315 | 0 | 7 | 28 | 371 |
+| 2026-12-03 11:13 | Claude Opus 5.5 | trader with a cargo seaplane (400 kg) | shared with sonnet, fable, plain trader (code); place 2 of 4 | 1 | 1317 | 2817 | 863 | 1654 | 14 | 68 | 371 |
 
 ## The path of each game
 
@@ -173,3 +177,46 @@ Games are grouped by kind (alone or in a shared world, and the length), so that 
 - Coins every 15 minutes: 159 → 1464 → 994 → 3154.
 - Note: first match in a shared world; chat-fable is Claude Fable 5.2 playing by hand from a chat session, one leg per command
 - Game build `ee59769`.
+
+### 2026-12-03 11:13 — plain trader (code): earned -720
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): fuel at aerie 1533, fuel at frost 800, fuel at skyhaven 763, tools at skyhaven 621.
+- Best sales (coins): fuel at aerie 3160, fuel at skyhaven 2492, pearls at skyhaven 1988, tools at aerie 1659.
+- 16 flights to 5 markets, 45 moves, 1 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 1897 → 208 → 83 → 780.
+- Note: second match: quarries with owners are in the shared world
+- Game build `ce27d24`.
+
+### 2026-12-03 11:13 — Claude Fable 5.2: earned 4412
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): medicine at skyhaven 640, pearls at lagoon 355, tools at skyhaven 340, pearls at shoal 248.
+- Best sales (coins): pearls at skyhaven 4927, pearls at dunes 4137, pearls at home 1398, medicine at dunes 1215.
+- 14 flights to 6 markets, 60 moves, 0 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 1331 → 3107 → 1402 → 5912.
+- In its own words: I finished with a score of 5912 coins, with an empty hold, which puts me in 1st place as things stand: opus is on 2817 and the plain trader on 780 (both were still playing when I finished with 2.3 minutes left), and sonnet finished on 1815. My strategy was to skip the quarries, whose returns looked too slow for their cost, and run pearls instead: buy them cheap at lagoon and shoal (about 10–12 a kg) and sell them at skyhaven, dunes and home (about 16–20). Because a big deal moves the price sharply, I split each load across several buying and selling markets. On the return legs I filled the hold with moderate lots of medicine, tools, fruit, spice and fish, and I timed the last hop to land at aerie and sell everything before the clock ran out.
+- Note: second match: quarries with owners are in the shared world
+- Game build `ce27d24`, Claude Code 2.1.333.
+
+### 2026-12-03 11:13 — Claude Sonnet 5.5: earned 315
+
+- Quarries: none. Drivers: none. Ore hauled: 0 kg.
+- Bought most (kg): spice at dunes 585, fuel at dunes 200, fruit at dunes 200, medicine at home 195.
+- Best sales (coins): spice at frost 3394, medicine at aerie 1017, fuel at frost 527, fruit at frost 418.
+- 7 flights to 3 markets, 18 moves, 0 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 359 → 1683 → 1815 → 1815.
+- In its own words: I finished with 1815 coins, up from 1500. I never checked the other players' scores after the start, so I don't know my final place. I don't think I won, because my profits were small. - Early trades: I ran short trades on price gaps between markets. First medicine from home to aerie, then fuel and fruit from dunes to frost. - Spice runs: Spice bought at dunes for about 4.5 coins/kg sold at frost for about 8. Two round trips made about 380 and 130 coins, and that was most of my profit. - Ending: I sold everything and ended with an empty hold. I stopped with 17 minutes left rather than risk a third trip. I didn't buy any quarries.
+- Note: second match: quarries with owners are in the shared world
+- Game build `ce27d24`, Claude Code 2.1.333.
+
+### 2026-12-03 11:13 — Claude Opus 5.5: earned 1317
+
+- Quarries: home-iron at minute 9. Drivers: home-iron at minute 9. Ore hauled: 1465 kg.
+- Bought most (kg): spice at dunes 440, pearls at lagoon 120, medicine at skyhaven 75, pearls at shoal 55.
+- Best sales (coins): spice at aerie 1582, pearls at dunes 1454, iron at skyhaven 1169, iron at shoal 789.
+- 14 flights to 6 markets, 43 moves, 4 minutes waited, caught in the air 0 times, cargo left unsold worth 0.
+- Coins every 15 minutes: 28 → 476 → 175 → 2817.
+- In its own words: I finished with 2,817 coins and an empty hold, which put me 2nd. Fable won with 5,912, sonnet was 3rd with 1,815 and plain trader (code) was 4th with 780. My first spice run barely made money because selling 320 kg at once cut Aerie's spice price roughly in half. After that I bought the Home iron quarry for 1,200 coins and hired a driver, since its ore cost me only the wage. I then ran loops from Home, selling about 200 kg of iron per market at Skyhaven, Shoal, Lagoon and Dunes to limit the price drop. I filled spare hold space with small lots of pearls, spice and medicine bought cheap at Shoal, Lagoon and Dunes. The driver dug far faster than I could sell, so I dismissed him with about 22 minutes left. About 1,335 kg of iron was still unsold in the quarry's store at the end, and stored ore doesn't count toward the score.
+- Note: second match: quarries with owners are in the shared world
+- Game build `ce27d24`, Claude Code 2.1.333.
