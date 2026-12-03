@@ -75,6 +75,14 @@ export class Hud {
       c.fillRect(bx + 10 * scale, by + 27 * scale, bw - 20 * scale, 7 * scale);
       c.fillStyle = cb.armour > 0.5 ? '#6fd08c' : cb.armour > 0.25 ? '#e0b03c' : '#e0563c';
       c.fillRect(bx + 10 * scale, by + 27 * scale, (bw - 20 * scale) * Math.max(0, cb.armour), 7 * scale);
+      // what to do this second, in big letters under the box
+      const cue = cb.downed ? '' : cb.underFire ? 'ПОД ОГНЁМ — ВИЛЯЙ' : cb.target && cb.gun ? 'ПИРАТ ВПЕРЕДИ — ОГОНЬ, Q' : '';
+      if (cue && Math.floor(performance.now() / 280) % 2 === 0) {
+        c.font = `bold ${15 * scale}px system-ui, sans-serif`;
+        c.textAlign = 'left';
+        c.fillStyle = cb.underFire ? '#ff6a4a' : '#ffd34a';
+        c.fillText(cue, bx + 2 * scale, by + 64 * scale);
+      }
       // a hit: the edge of the screen flashes red
       if (cb.hit > 0) {
         c.strokeStyle = `rgba(255, 60, 40, ${(0.55 * cb.hit).toFixed(3)})`;

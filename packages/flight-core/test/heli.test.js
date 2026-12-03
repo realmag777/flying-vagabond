@@ -170,3 +170,44 @@ test('the rocket lander keeps its nose where it was: full thrust, a climb and a 
   assert.ok(Math.abs(s.heading) < 0.2, `heading drift ${((s.heading * 180) / Math.PI).toFixed(1)} deg`);
   assert.ok(Math.abs(s.angularVelocity[2]) < 0.02, 'no yaw rate left');
 });
+
+test('a dead engine: the helicopter comes down in autorotation, and a flare just above the ground makes it a landing', () => {
+  const level = (st) => ({ pitch: -3 * st.pitch - 0.8 * st.angularVelocity[1], roll: -3 * st.roll - 0.6 * st.angularVelocity[0] });
+  const dead = () => {
+    const h = setup({ realism: 100, height: 400 });
+    h.sim.powerLimit = 0;
+    return h;
+  };
+  // the lever lowered: a steady descent, not a fall, and the air from below keeps the rotor turning
+  const h = dead();
+  let s = fly(h, 14, (st) => ({ throttle: 0.2, ...level(st) }));
+  assert.equal(s.crashed, false);
+  const sink = -s.verticalSpeed;
+  assert.ok(sink > 5 && sink < 14, `a steady descent: ${sink.toFixed(1)} m/s`);
+  assert.equal(h.sim.rotorReserve, 1, 'the rotor is full of energy');
+  s = fly(h, 3, (st) => ({ throttle: 0.2, ...level(st) }));
+  assert.ok(Math.abs(-s.verticalSpeed - sink) < 0.5, `steady: ${(-s.verticalSpeed).toFixed(1)} m/s three seconds later`);
+  // the lever held where it was in the hover: what the rotor had stored is spent high up for nothing
+  const careless = dead();
+  fly(careless, 14, (st) => ({ throttle: 0.56, ...level(st) }));
+  assert.ok(careless.sim.rotorReserve < 0.01, 'nothing is left in the rotor');
+  // down to the ground like that: too hard
+  s = fly(careless, 120, (st) => ({ throttle: 0.56, ...level(st) }));
+  assert.equal(s.crashed, true, 'no flare: it hits the ground');
+  assert.equal(s.crashReason, 'hard_landing');
+  // the right way: the lever low on the way down, then up just above the ground - as much as it
+  // takes to come down at a walking pace
+  const pilot = dead();
+  s = fly(pilot, 120, (st) => {
+    if (st.wheelsOnGround >= 4) return { throttle: 0 };
+    const lever = st.agl > 10 ? 0.2 : Math.max(0, Math.min(1, 0.56 + 0.3 * (-st.verticalSpeed - 2)));
+    return { throttle: lever, ...level(st) };
+  });
+  assert.equal(s.crashed, false, s.crashReason);
+  assert.equal(s.wheelsOnGround, 4, `on its skids (agl ${s.agl.toFixed(1)} m, ${s.verticalSpeed.toFixed(1)} m/s)`);
+  // a working engine is not touched by any of this
+  const fine = setup({ realism: 100, height: 60 });
+  fly(fine, 6, (st) => ({ throttle: 0.56, ...level(st) }));
+  assert.equal(fine.sim.rotorReserve, 1);
+  assert.equal(fine.sim.rotorDraw, 0);
+});

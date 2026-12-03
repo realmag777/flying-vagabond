@@ -268,6 +268,9 @@ export class FlightSim {
     this.crash = CRASH_NONE;
     this.crashPoint = -1;
     this.powerLimit = 1; // share of the engine that is left after damage, 0..1 (set by the game)
+    this.rotorReserve = 1; // energy stored in a turning rotor, 0..1: what a dead engine leaves for a flare
+    this.rotorDraw = 0; // how much of it is being taken now (in shares of the weight)
+    this.rotorAuto = 0; // how well the air from below turns the rotor now, 0..1
     this._zeroOutputs();
     this._updateRotation();
   }
@@ -395,8 +398,11 @@ export class FlightSim {
     this.da = approach(this.da, daTarget, ac.daRate * dt);
     this.dr = approach(this.dr, drTarget, ac.drRate * dt);
     this.flapDeg = approach(this.flapDeg, ac.flapsDeg[this.cFlap], ac.flapRate * dt);
-    // a damaged engine gives only a part of what the lever asks for (0: it is dead)
-    this.throttleAct = approach(this.throttleAct, this.cThrottle * this.powerLimit, ac.throttleRate * dt);
+    // a damaged engine gives only a part of what the lever asks for (0: it is dead); the lever of a
+    // helicopter is the pitch of the blades, which still moves - what the rotor can give is decided
+    // in _rotorForces
+    const left = ac.rotor && !ac.rotor.vacuum ? 1 : this.powerLimit;
+    this.throttleAct = approach(this.throttleAct, this.cThrottle * left, ac.throttleRate * dt);
   }
 
   // Simplified Dryden gusts (MIL-F-8785C low-altitude form), applied in body axes.
@@ -937,7 +943,10 @@ export class FlightSim {
   // with it the thrust; the disc also tilts back with forward speed (flap-back) and lags behind the
   // body when it rotates, which damps pitch and roll. Tail rotor: balances the torque of the main
   // rotor in the hover, the pedals change it. Fuselage: drag along each axis, a fin and a stabiliser.
-  // Not modelled: blade stall, vortex ring state, autorotation with a dead engine, rotor speed droop.
+  // With a dead engine (powerLimit below 1) the rotor is turned by the air that flows up through it
+  // in a descent (autorotation): it carries the weight at a sink of about 1.3 induced velocities,
+  // and the energy stored in the turning blades pays for a few seconds of more - the flare before
+  // the ground. Not modelled: blade stall, vortex ring state, rotor speed droop.
   _rotorForces(out, ua, va, wa, rho) {
     const ac = this.ac;
     const rot = ac.rotor;
@@ -960,6 +969,17 @@ export class FlightSim {
     const hubAgl = this.agl + rot.hubHeight;
     const near = 1 - hubAgl / (2 * rot.radius);
     if (near > 0) thrust *= 1 + rot.groundEffect * near * near;
+    this.rotorDraw = 0;
+    this.rotorAuto = 0;
+    if (this.powerLimit < 1 && !rot.vacuum) {
+      const auto = clamp(Math.max(0, wa) / ((rot.autoSink ?? 1.3) * vHover), 0, 1.05);
+      const free = this.powerLimit + (1 - this.powerLimit) * auto; // share of the weight the rotor carries for nothing
+      const asked = thrust / weight;
+      const given = this.rotorReserve > 0 ? asked : Math.min(asked, free);
+      this.rotorDraw = Math.max(0, given - free);
+      this.rotorAuto = auto;
+      thrust = weight * given;
+    }
     // disc tilt: stick (with trim), flap-back with speed, lag behind the rotating body
     const lon = clamp(this.cPitch + this.cTrim * ac.trimAuthority, -1, 1);
     const a1 = rot.maxTilt * lon + rot.flapback * ua - rot.rateTilt * this.q; // positive: tilted back
@@ -1040,6 +1060,11 @@ export class FlightSim {
     this._updateTurbulence(dt);
     this.evaluate(true, dt);
     if (this.crash !== CRASH_NONE) return;
+    if (this.powerLimit < 1 && this.ac.rotor) {
+      // a flare empties the rotor in about five seconds; a steady descent spins it up again in six
+      const gain = this.rotorDraw > 0 ? -this.rotorDraw / 5 : this.rotorAuto > 0.5 ? 1 / 6 : 0;
+      this.rotorReserve = clamp(this.rotorReserve + gain * dt, 0, 1);
+    } else this.rotorReserve = 1;
     this.accelerations();
     // Linear velocity is integrated in world axes and turned back into body axes with the new
     // attitude. Integrating it in the rotating body frame would feed energy in through the
@@ -1189,6 +1214,7 @@ export class FlightSim {
     for (const key of SERIAL_FIELDS) this[key] = data[key];
     if (!(this.payload >= 0)) this.payload = 0; // states saved before cargo existed
     if (!(this.powerLimit >= 0)) this.powerLimit = 1; // and before an engine could be shot dead
+    if (!(this.rotorReserve >= 0)) this.rotorReserve = 1;
     if (!(this.gravity > 0)) {
       this.gravity = 1; // states saved before gravity could vary
       this.g = G0;
@@ -1206,6 +1232,7 @@ export class FlightSim {
 const SERIAL_FIELDS = [
   'payload',
   'powerLimit',
+  'rotorReserve',
   't',
   'steps',
   'pn',

@@ -83,7 +83,7 @@ test('flying straight under fire gets the aircraft shot down: the engine is dead
   const combat = new Combat({}, shop.weapons);
   const view = player({ speed: 55 });
   combat.spawn(view, 1);
-  const types = run(combat, view, 90);
+  const types = run(combat, view, 200);
   assert.ok(types.includes('hit'), `events: ${[...new Set(types)].join(',')}`);
   assert.equal(types.filter((t) => t === 'shotDown').length, 1);
   assert.ok(!types.includes('robbed'), 'nobody is robbed in the air any more');
@@ -109,10 +109,10 @@ test('flying straight under fire gets the aircraft shot down: the engine is dead
 
 test('a manoeuvre saves: the same pirate hits an aircraft that weaves many times less often than one that flies straight', () => {
   const fight = (steer) => {
-    const combat = new Combat({ armour: 1e9 }, shop.weapons);
+    const combat = new Combat({ armour: 1e9, enabled: false }, shop.weapons);
     const view = player({ speed: 55 });
     combat.spawn(view, 1);
-    const types = run(combat, view, 200, steer);
+    const types = run(combat, view, 400, steer);
     assert.equal(combat.fired, combat.config.pirateAmmo, 'the pirate spent all its rounds');
     assert.equal(types.filter((t) => t === 'gaveUp').length, 1, 'and left');
     assert.equal(combat.pirates.length, 0);
@@ -123,10 +123,10 @@ test('a manoeuvre saves: the same pirate hits an aircraft that weaves many times
   const rate = (9.81 * Math.tan((50 * Math.PI) / 180)) / 55;
   const weaving = fight((t) => (Math.floor(t / 3) % 2 ? rate : -rate));
   // a steady climb and dive is a manoeuvre too
-  const combat = new Combat({ armour: 1e9 }, shop.weapons);
+  const combat = new Combat({ armour: 1e9, enabled: false }, shop.weapons);
   const view = player({ speed: 55 });
   combat.spawn(view, 1);
-  for (let t = 0; t < 200; t += 0.05) {
+  for (let t = 0; t < 400; t += 0.05) {
     view.vd = Math.floor(t / 3) % 2 ? 7 : -7;
     view.altitude -= view.vd * 0.05;
     view.north += view.speed * 0.05;
@@ -195,11 +195,11 @@ test('with "lethal" off the pirates only rob, as before; the armour comes back o
 test('speed alone does not save: the pirates keep up with any aircraft, and only a manoeuvre gets it away', () => {
   for (const speed of [55, 130, 250]) {
     // straight ahead, however fast, and climbing as well: caught and shot down
-    const combat = new Combat({}, shop.weapons);
+    const combat = new Combat({ enabled: false }, shop.weapons);
     const view = player({ speed, altitude: 1500, agl: 1500 });
     combat.spawn(view, 1);
     let types = [];
-    for (let t = 0; t < 200 && !combat.downed; t += 0.05) {
+    for (let t = 0; t < 400 && !combat.downed; t += 0.05) {
       view.vn = speed;
       view.vd = -20;
       view.north += speed * 0.05;
@@ -209,14 +209,15 @@ test('speed alone does not save: the pirates keep up with any aircraft, and only
     assert.ok(combat.downed, `${speed} m/s straight: shot down (events: ${[...new Set(types)].join(',')})`);
     assert.ok(!types.includes('gaveUp'));
     // the same aircraft weaving: the pirate spends its rounds and leaves
-    const dodge = new Combat({}, shop.weapons);
+    const dodge = new Combat({ enabled: false }, shop.weapons);
     const weaving = player({ speed, altitude: 1500, agl: 1500 });
     dodge.spawn(weaving, 1);
     const rate = (9.81 * Math.tan((50 * Math.PI) / 180)) / speed;
-    const seen = run(dodge, weaving, 200, (t) => (Math.floor(t / 3) % 2 ? rate : -rate));
+    const seen = run(dodge, weaving, 500, (t) => (Math.floor(t / 3) % 2 ? rate : -rate));
     assert.equal(dodge.downed, false, `${speed} m/s weaving: ${dodge.hits} hits of ${dodge.fired}`);
-    assert.equal(dodge.fired, dodge.config.pirateAmmo);
-    assert.ok(seen.includes('gaveUp'));
+    assert.ok(dodge.fired > 40, 'it did shoot');
+    assert.ok(seen.includes('gaveUp'), 'out of rounds or out of patience');
+    assert.equal(dodge.pirates.length, 0);
   }
   // with the lever at zero a pirate is only as fast as it is, and a fast aircraft leaves it behind
   const combat = new Combat({ pirateEdge: 0 }, shop.weapons);
@@ -226,6 +227,69 @@ test('speed alone does not save: the pirates keep up with any aircraft, and only
   assert.ok(types.includes('gaveUp'), `events: ${types.join(',')}`);
   assert.equal(combat.active().length, 0);
   assert.equal(combat.armour, combat.config.armour, 'never in their range');
+});
+
+test('a pirate can be fought: after its bursts from behind it overshoots and flies in front of the nose', () => {
+  for (const speed of [50, 110, 250]) {
+    // the player flies straight and holds the trigger of the cheapest gun
+    const combat = new Combat({ enabled: false }, shop.weapons);
+    const view = player({ speed, altitude: 1500, agl: 1500 });
+    combat.spawn(view, 1);
+    const gun = shop.weapons[0];
+    let passes = 0;
+    let inFront = 0; // seconds the pirate was in front, in range and not shooting
+    let firedInPass = 0;
+    for (let t = 0; t < 300 && combat.pirates.some((p) => p.down < 0) && !combat.downed; t += 0.05) {
+      view.vn = speed;
+      view.north += speed * 0.05;
+      const before = combat.fired;
+      const passing = combat.pirates[0].mode === 'pass';
+      for (const e of combat.update(view, 0.05)) if (e.type === 'pass') passes++;
+      if (passing) firedInPass += combat.fired - before;
+      const p = combat.pirates[0];
+      if (p && p.down < 0 && p.mode === 'pass') {
+        const ahead = p.north - view.north;
+        if (ahead > 60 && ahead < gun.range && Math.abs(p.east - view.east) < 15) inFront += 0.05;
+      }
+      combat.fire(view, gun.id);
+    }
+    assert.equal(passes, 1, `${speed} m/s: it overshot`);
+    assert.equal(firedInPass, 0, 'a pirate in front of the player does not shoot');
+    assert.ok(inFront >= 1, `${speed} m/s: in the sights for ${inFront.toFixed(1)} s`);
+    assert.equal(combat.kills, 1, `${speed} m/s: shot down with the ${gun.id}`);
+    assert.equal(combat.downed, false);
+    assert.ok(combat.armour < combat.config.armour && combat.armour > 0, 'not for free: it had fired its bursts first');
+  }
+  // without the overshoot (the lever at zero) the pirate never leaves the tail
+  const combat = new Combat({ passSeconds: 0, armour: 1e9 }, shop.weapons);
+  const view = player({ speed: 55 });
+  combat.spawn(view, 1);
+  assert.ok(!run(combat, view, 150).includes('pass'));
+});
+
+test('giving in: the pirates take the cargo, or coins from an empty hold, and leave without another shot', () => {
+  const combat = new Combat({ enabled: false }, shop.weapons);
+  const view = player({ speed: 55 });
+  assert.equal(combat.surrender(view), null, 'nobody to give in to');
+  combat.spawn(view, 3);
+  run(combat, view, 20);
+  assert.deepEqual(combat.surrender(view), { cargo: true, coins: 0 });
+  assert.equal(combat.fighting().length, 0);
+  assert.equal(combat.active().length, 3, 'they are still seen flying away');
+  const fired = combat.fired;
+  const types = run(combat, view, 60);
+  assert.equal(combat.fired, fired);
+  assert.equal(combat.pirates.length, 0);
+  assert.ok(!types.includes('gaveUp'), 'they did not give up: they got what they came for');
+  assert.equal(combat.surrender(view), null);
+  // an empty hold: they take coins, not more than the limit
+  const poor = new Combat({ enabled: false }, shop.weapons);
+  const empty = player({ speed: 55, loaded: false, coins: 1000 });
+  poor.spawn(empty, 1);
+  assert.deepEqual(poor.surrender(empty), { cargo: false, coins: 150 });
+  const rich = new Combat({ enabled: false }, shop.weapons);
+  rich.spawn(empty, 1);
+  assert.equal(rich.surrender({ ...empty, coins: 1e6 }).coins, rich.config.robMax);
 });
 
 test('landing ends the shooting: pirates do not fire at an aircraft on the ground', () => {

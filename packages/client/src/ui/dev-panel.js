@@ -621,6 +621,22 @@ export function createDevPanel(game, root) {
         (v) => (cc.shotSpread = v),
       ),
       slider(
+        'Очередей за заход (потом пират проскакивает вперёд)',
+        1,
+        6,
+        1,
+        () => cc.burstsPerRun,
+        (v) => (cc.burstsPerRun = v),
+      ),
+      slider(
+        'Сколько секунд пират держится перед носом (0 — не проскакивает)',
+        0,
+        12,
+        0.5,
+        () => cc.passSeconds,
+        (v) => (cc.passSeconds = v),
+      ),
+      slider(
         'Патронов у пирата',
         5,
         400,

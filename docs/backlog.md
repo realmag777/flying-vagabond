@@ -297,3 +297,10 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **A pirate is still a chase model, not an aircraft**: it turns 28 degrees a second at any speed (about 9 g at 250 m/s), attacks only from behind, and never collides with anything. Found, not done.
 - **In the "shoot down" mode nothing is robbed**: a player who lands with a dead engine keeps the cargo and the coins. A demand "drop the cargo and we leave" would give a choice. Found, not done.
 - **The player's own tracer** was not seen on any screenshot of the old scenario; it lives 0.09 s, so this may be chance. It is now drawn after the sea and the sky like the pirates' bullets. Not verified.
+
+## After the fight that can be won (3 Dec, tag `dogfight-v2`)
+
+- **The duel was flown by a script that holds the trigger**; whether a person keeps the nose on the pirate for the second it takes is not known. Not verified.
+- **A pirate in front flies exactly on the line of the player's nose** and follows it when the player turns: easy to hit, not very lifelike. Found, not done.
+- **The autorotation landing has a narrow window** (flare between 8 and 12 m with the lever at 20% on the way down; 5 m is too late, 18 m too early at zero lever) and no assist of the easy presets helps with it. Not verified with the "lever sets the vertical speed" assist. Found, not done.
+- **In the last browser run the aircraft was in a 30 degree bank** during the duel (no hits of 14 shots): something of the scenario left it turning. The straight-flight numbers come from the rules, not from this run. Not verified.

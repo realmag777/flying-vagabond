@@ -1668,6 +1668,50 @@ if (scenario === 'pirates-look') {
   });
   await page.waitForTimeout(3500);
   await shot('pirate-smoke');
+  // a duel: the player flies straight with the trigger held; the pirate fires its bursts from behind,
+  // overshoots into the sights and is shot down
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.reset('cruise');
+    g.combat.config.enabled = false;
+    g.combat.config.shotDamage = 3.5;
+    g.missions.coins = Math.max(g.missions.coins, 3000);
+    if (!g.hangar.weapon) g.buyWeapon('rattle');
+    else g.mountWeapon('rattle');
+    g.input.setLevers({ throttle: 0.45 });
+    const s = g.sim.getState();
+    g.combat.kills = 0;
+    g.combat.hits = 0;
+    g.combat.fired = 0;
+    g.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, 1, 450);
+  });
+  await page.keyboard.press('Digit1');
+  await page.keyboard.down('KeyQ');
+  const ahead = await page
+    .waitForFunction(() => window.__fv.game.combat.pirates.some((p) => p.mode === 'pass' && p.aheadT > 1.2 && p.down < 0), null, { timeout: 90000 })
+    .then(() => true)
+    .catch(() => false);
+  await page.evaluate(() => (window.__fv.game.paused = true));
+  await page.waitForTimeout(400);
+  await shot('pirate-pass');
+  await page.evaluate(() => (window.__fv.game.paused = false));
+  result.duel = await page.evaluate(async (wasAhead) => {
+    const g = window.__fv.game;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 60000 && g.combat.kills === 0 && !g.combat.downed) await new Promise((r) => setTimeout(r, 100));
+    const s = g.sim.getState();
+    return {
+      overshot: wasAhead,
+      kills: g.combat.kills,
+      gun: g.hangar.weapon,
+      kmh: Math.round(s.groundSpeed * 3.6),
+      hitsTaken: g.combat.hits,
+      firedAtMe: g.combat.fired,
+      armour: Math.round(g.combat.armour),
+      downed: g.combat.downed,
+    };
+  }, ahead);
+  await page.keyboard.up('KeyQ');
   console.log(JSON.stringify(result));
 }
 if (scenario === 'pirates') {
@@ -1756,7 +1800,7 @@ if (scenario === 'pirates') {
       };
     });
   await behind(1, 500);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 16; i++) {
     const key = i % 2 ? 'ArrowLeft' : 'ArrowRight';
     await page.keyboard.down(key);
     await page.waitForTimeout(i ? 2600 : 1300);
@@ -1766,14 +1810,14 @@ if (scenario === 'pirates') {
   result.weaving = await tally();
   // the same pirate behind an aircraft that flies straight
   await behind(1, 500);
-  await page.waitForTimeout(70000);
+  await page.waitForTimeout(150000);
   result.straight = await tally();
   // a pack of three behind an aircraft that flies straight: shot down, the engine is dead
   await behind(3, 500);
   result.shotDown = await page.evaluate(async () => {
     const g = window.__fv.game;
     const t0 = performance.now();
-    while (performance.now() - t0 < 60000 && !g.combat.downed && !g.sim.getState().crashed) await new Promise((r) => setTimeout(r, 100));
+    while (performance.now() - t0 < 120000 && !g.combat.downed && !g.sim.getState().crashed) await new Promise((r) => setTimeout(r, 100));
     const seconds = Math.round((performance.now() - t0) / 100) / 10;
     const rig = g.rig;
     rig.setMode('orbit');

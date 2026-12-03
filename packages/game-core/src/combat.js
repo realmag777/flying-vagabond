@@ -16,6 +16,11 @@
 // leave the gun with the speed of the pirate added. So the player can dodge until their rounds
 // are gone, land (they do not attack an aircraft on the ground), or fight - once a gun has been
 // bought.
+//
+// A pirate attacks in runs, so that it can be fought: it comes up from behind and fires a couple of
+// bursts ('run'), then overshoots and flies for a few seconds in front of the player's nose
+// ('pass' - this is when the player shoots), then turns away, flies back past the player ('back')
+// and comes round for the next run.
 
 const DEG = Math.PI / 180;
 
@@ -29,7 +34,12 @@ export const DEFAULT_COMBAT_CONFIG = {
   quietSeconds: 150, // at least this long between two attacks
   pirateSpeed: 105, // a pirate flies at least this fast, m/s (about 205 kt)
   pirateEdge: 1.25, // and at least this many times faster than the player flies and climbs (0: no such help)
-  pirateTurn: 28, // deg/s
+  pirateTurn: 28, // deg/s, at most
+  pirateG: 5, // and no tighter than this many g at its speed
+  burstsPerRun: 2, // bursts a pirate fires from behind before it overshoots
+  passSeconds: 5, // how long it then stays in front of the player's nose
+  passAhead: 240, // how far in front, m
+  passSpeed: 45, // how much faster than the player it overshoots, m/s
   pirateClimb: 18, // m/s (at least)
   pirateHealth: 60,
   pirateRange: 380, // they open fire within this distance, m
@@ -51,7 +61,7 @@ export const DEFAULT_COMBAT_CONFIG = {
   robMax: 400,
   bounty: 60, // coins for a pirate shot down
   giveUpDistance: 6000, // a pirate left this far behind gives up, m
-  giveUpSeconds: 240, // and so does one that has chased for this long
+  giveUpSeconds: 360, // and so does one that has chased for this long
 };
 
 // A small deterministic generator (the state is one number in the saved game).
@@ -134,6 +144,10 @@ export class Combat {
         ave: 0,
         avu: 0,
         leaving: -1, // seconds since it turned away, or -1
+        mode: 'run', // 'run' (attacks from behind), 'pass' (in front of the nose), 'back' (comes round)
+        modeT: 0, // seconds in this mode
+        runBursts: 0, // bursts fired in this run
+        aheadT: 0, // seconds spent in front of the nose in this pass
       });
     }
     this.quiet = this.config.quietSeconds;
@@ -191,7 +205,7 @@ export class Combat {
   //   vn, ve, vd - velocity in the world, m/s (left out: taken from the heading and the speed)
   // dt: simulated seconds. Returns the events of this call (the same array every time):
   //   'attack' ({ count }), 'hit' ({ count }), 'shotDown', 'repaired', 'robbed' ({ coins, cargo }),
-  //   'gaveUp' ({ reason: 'lost' or 'ammo' }).
+  //   'gaveUp' ({ reason: 'lost' or 'ammo' }), 'pass' ({ pirate }) - a pirate overshoots.
   update(view, dt) {
     const events = this.events;
     events.length = 0;
@@ -258,9 +272,10 @@ export class Combat {
     }
 
     // ----- the pirates fly -----
-    const turn = cfg.pirateTurn * DEG * dt;
     // a pirate keeps up with whatever it chases
     const top = Math.max(cfg.pirateSpeed, view.speed * cfg.pirateEdge);
+    const ch = Math.cos(view.heading);
+    const sh = Math.sin(view.heading);
     const climb = Math.max(cfg.pirateClimb, Math.abs(vu) * cfg.pirateEdge);
     const push = Math.max(18, top * 0.18); // how fast it gains speed, m/s per second
     const perBurst = Math.max(1, Math.round(cfg.shotRate * cfg.burstSeconds));
@@ -280,6 +295,8 @@ export class Combat {
       const dn = view.north - p.north;
       const de = view.east - p.east;
       const distance = Math.hypot(dn, de, view.altitude - p.altitude);
+      // it cannot turn tighter than its speed allows
+      const turn = Math.min(cfg.pirateTurn * DEG, (cfg.pirateG * 9.81) / Math.max(30, p.speed)) * dt;
       if (p.leaving >= 0) {
         // nothing more to do here: away from the player, climbing
         p.leaving += dt;
@@ -303,6 +320,51 @@ export class Combat {
         p.avn += (vn - p.avn) * lag;
         p.ave += (ve - p.ave) * lag;
         p.avu += (vu - p.avu) * lag;
+      }
+      if (p.mode === 'pass' || p.mode === 'back') {
+        p.modeT += dt;
+        p.firing = false;
+        if (p.heat > 0) p.heat -= dt;
+        const sideSign = p.slot % 2 ? 1 : -1;
+        const along = -(dn * ch + de * sh); // how far in front of the player it is, m
+        let want;
+        let wantSpeed;
+        let wantHeight;
+        if (p.mode === 'pass') {
+          // past the player's side and on to a place in front of its nose, where it holds
+          const beside = along < 60;
+          const far = beside ? 120 : cfg.passAhead + 60;
+          const off = sideSign * (beside ? 35 : 6);
+          want = Math.atan2(view.east + sh * far + ch * off - p.east, view.north + ch * far - sh * off - p.north);
+          wantSpeed =
+            along < cfg.passAhead - 60 ? view.speed + cfg.passSpeed : view.speed + Math.max(-12, Math.min(6, (cfg.passAhead - along) * 0.2));
+          wantHeight = view.altitude + Math.sin(view.pitch || 0) * Math.max(0, along);
+          if (along > 80) p.aheadT += dt;
+          if (p.aheadT >= cfg.passSeconds || p.modeT > cfg.passSeconds + 12) {
+            p.mode = 'back';
+            p.modeT = 0;
+          }
+        } else {
+          // away to its side and back past the player, to come round behind it
+          want = wrap(view.heading + Math.PI - sideSign * 0.35);
+          wantSpeed = top * 0.85;
+          wantHeight = view.altitude + 30;
+          if (along < -220 || p.modeT > 20) {
+            p.mode = 'run';
+            p.modeT = 0;
+            p.runBursts = 0;
+          }
+        }
+        const off = wrap(want - p.heading);
+        p.heading = wrap(p.heading + Math.max(-turn, Math.min(turn, off)));
+        p.speed += Math.max(-push * 1.4 * dt, Math.min(push * dt, Math.max(35, wantSpeed) - p.speed));
+        p.north += Math.cos(p.heading) * p.speed * dt;
+        p.east += Math.sin(p.heading) * p.speed * dt;
+        const rise = Math.max(-climb * dt, Math.min(climb * dt, wantHeight - p.altitude));
+        p.altitude += rise;
+        p.vu = dt > 0 ? rise / dt : 0;
+        if (distance > cfg.giveUpDistance || p.age > cfg.giveUpSeconds) p.gone = true;
+        continue;
       }
       // aim at a place behind the player, each member of a pack at its own
       const back = 140 + p.slot * 70;
@@ -336,6 +398,13 @@ export class Combat {
         if (p.burst >= perBurst) {
           p.burst = 0;
           p.heat = cfg.pauseSeconds;
+          // enough from behind: it overshoots (the members of a pack not all at the same moment)
+          if (++p.runBursts >= cfg.burstsPerRun + (p.slot % 2) && cfg.passSeconds > 0) {
+            p.mode = 'pass';
+            p.modeT = 0;
+            p.aheadT = 0;
+            events.push({ type: 'pass', pirate: p.id });
+          }
         } else p.heat = 1 / cfg.shotRate;
         if (p.ammo <= 0) {
           p.leaving = 0;
@@ -373,6 +442,19 @@ export class Combat {
       }
     }
     return events;
+  }
+
+  // The player gives in: the pirates take the cargo - or, with an empty hold, a share of the coins -
+  // and leave. view as in update(). Returns null (nobody to give in to, or already shot down) or
+  // { cargo, coins }: what was taken.
+  surrender(view) {
+    if (this.downed || !this.fighting().length) return null;
+    const cargo = !!view.loaded;
+    const coins = cargo ? 0 : Math.min(this.config.robMax, Math.round((view.coins || 0) * this.config.robShare));
+    for (const p of this.pirates) if (p.down < 0 && !(p.leaving >= 0)) p.leaving = 0;
+    this.robbed++;
+    this.quiet = Math.max(this.quiet, this.config.quietSeconds);
+    return { cargo, coins };
   }
 
   // The player pulls the trigger. view as in update(), plus `pitch`. weaponId: the gun mounted.
@@ -445,6 +527,10 @@ export class Combat {
       ave: 0,
       avu: 0,
       leaving: -1,
+      mode: 'run',
+      modeT: 0,
+      runBursts: 0,
+      aheadT: 0,
       ...p,
     }));
     this.shots = (data.shots || []).map((b) => ({ ...b }));

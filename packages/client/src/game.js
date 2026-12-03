@@ -1697,6 +1697,15 @@ export class Game {
     info.armour = combat.armour / combat.config.armour;
     info.downed = combat.downed;
     info.hit = glow;
+    // somebody behind has the player in its sights; somebody is in front of the player's nose
+    info.underFire = false;
+    info.target = false;
+    for (let i = 0; i < combat.pirates.length; i++) {
+      const p = combat.pirates[i];
+      if (p.down >= 0) continue;
+      if (p.firing) info.underFire = true;
+      if (p.mode === 'pass' && p.aheadT > 0) info.target = true;
+    }
     info.gun = this.hangar.weapon ? combat.weapon(this.hangar.weapon).name : '';
     info.list = combat.pirates;
     return info;
@@ -1889,18 +1898,31 @@ export class Game {
       const e = events[i];
       if (e.type === 'attack') {
         this.audio.alarm();
-        const gun = this.hangar.weapon ? 'Огонь — Q.' : 'Оружия нет: садись или мотай их, пока не кончатся патроны.';
+        this._passSaid = false;
+        const gun = this.hangar.weapon
+          ? 'После очередей пират проскакивает вперёд — тогда бей, Q.'
+          : 'Оружия нет: садись, мотай их, пока не кончатся патроны, или сдайся — Backspace.';
         this.ui.toast(
           `${e.count > 1 ? `Пираты! Стая из ${e.count}.` : 'Пират на хвосте!'} На скорости не уйти — виляй, меняй высоту. ${gun}`,
           'warn',
         );
+      } else if (e.type === 'pass') {
+        if (this.hangar.weapon && !this._passSaid) {
+          this._passSaid = true;
+          this.ui.toast('Пират проскочил вперёд — он перед носом. Огонь — Q!', 'info');
+        }
       } else if (e.type === 'hit') {
         this.audio.thump(0.3);
         this._hitAt = performance.now();
       } else if (e.type === 'shotDown') {
         this.audio.alarm();
         this.audio.thump(0.9);
-        this.ui.toast('Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.', 'warn');
+        this.ui.toast(
+          this.sim.ac.rotor && !this.sim.ac.rotor.vacuum
+            ? 'Подбит! Двигатель встал. Рычаг шага вниз — несущий винт раскрутится; у самой земли рычаг вверх.'
+            : 'Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.',
+          'warn',
+        );
       } else if (e.type === 'repaired') {
         this.audio.chime(false);
         this.ui.toast('Починился: двигатель снова работает.', 'good');
@@ -1948,6 +1970,22 @@ export class Game {
       this.ui.toast('Пираты ушли. Вернись в район, чтобы начать охоту заново.', 'info');
     // their fire is drawn bullet by bullet, where each bullet really is
     this.pirateView.update(combat.pirates, this.sim.t, dt, combat.shots);
+  }
+
+  // The player gives in to the pirates (Backspace): they take the cargo, or coins from an empty hold.
+  surrender() {
+    const deal = this._combatView ? this.combat.surrender(this._combatView) : null;
+    if (!deal) return false;
+    const ms = this.missions;
+    if (deal.cargo) {
+      ms.abandon();
+      this.economy.rob();
+      this.sim.payload = this._payload();
+    }
+    ms.coins = Math.max(0, ms.coins - deal.coins);
+    this.audio.thump(0.5);
+    this.ui.toast(deal.cargo ? 'Сдался: пираты забрали груз и уходят.' : `Сдался: откупился, ${deal.coins} монет. Пираты уходят.`, 'warn');
+    return true;
   }
 
   // The hangar sells guns too.
@@ -2134,6 +2172,9 @@ export class Game {
         case 'Enter':
           // a load to drop comes first; otherwise the key is the fishing rod
           if (!this.releaseLoad()) this.fishKey();
+          break;
+        case 'Backspace':
+          this.surrender();
           break;
         case 'KeyU':
           this.hud.metric = !this.hud.metric;
