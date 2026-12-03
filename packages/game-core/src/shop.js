@@ -5,6 +5,8 @@
 // compiles it (engine thrust or power, brake force, landing gear strength, cargo capacity).
 
 // What a craft can do, taken from its file: { floats, vtol, capacity (kg), dive, space }.
+import { t } from './text.js';
+
 export function kitOf(json) {
   const game = json.game || {};
   return {
@@ -128,9 +130,9 @@ export class Hangar {
 
   buyWeapon(id) {
     const w = this.guns.find((x) => x.id === id);
-    if (!w) return 'такого оружия нет';
-    if (this.weapons[id]) return 'уже куплено';
-    if (this.wallet.coins < w.price) return `не хватает ${w.price - this.wallet.coins} монет`;
+    if (!w) return t('такого оружия нет');
+    if (this.weapons[id]) return t('уже куплено');
+    if (this.wallet.coins < w.price) return t('не хватает {0} монет', w.price - this.wallet.coins);
     this.wallet.coins -= w.price;
     this.weapons[id] = true;
     this.weapon = id; // a new gun is mounted at once
@@ -138,7 +140,7 @@ export class Hangar {
   }
 
   mountWeapon(id) {
-    if (!this.weapons[id]) return 'это оружие не куплено';
+    if (!this.weapons[id]) return t('это оружие не куплено');
     this.weapon = id;
     return '';
   }
@@ -176,27 +178,27 @@ export class Hangar {
 
   buy(id) {
     const item = this.byId.get(id);
-    if (!item) return 'такого аппарата нет';
-    if (this.owns(id)) return 'уже куплен';
-    if (this.wallet.coins < item.price) return `не хватает ${item.price - this.wallet.coins} монет`;
+    if (!item) return t('такого аппарата нет');
+    if (this.owns(id)) return t('уже куплен');
+    if (this.wallet.coins < item.price) return t('не хватает {0} монет', item.price - this.wallet.coins);
     this.wallet.coins -= item.price;
     this.owned[id] = { levels: {} };
     return '';
   }
 
   buyUpgrade(id, upgradeId) {
-    if (!this.owns(id)) return 'сначала купи аппарат';
+    if (!this.owns(id)) return t('сначала купи аппарат');
     const price = this.upgradePrice(id, upgradeId);
-    if (price === null) return 'улучшение уже на максимуме';
-    if (this.wallet.coins < price) return `не хватает ${price - this.wallet.coins} монет`;
+    if (price === null) return t('улучшение уже на максимуме');
+    if (this.wallet.coins < price) return t('не хватает {0} монет', price - this.wallet.coins);
     this.wallet.coins -= price;
     this.owned[id].levels[upgradeId] = this.level(id, upgradeId) + 1;
     return '';
   }
 
   select(id) {
-    if (!this.byId.has(id)) return 'такого аппарата нет';
-    if (!this.usable(id)) return 'аппарат не куплен';
+    if (!this.byId.has(id)) return t('такого аппарата нет');
+    if (!this.usable(id)) return t('аппарат не куплен');
     this.current = id;
     return '';
   }

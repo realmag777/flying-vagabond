@@ -1,6 +1,7 @@
 // The game: owns the simulation, the world, the renderer, input, instruments and sound, and runs the
 // frame loop. Physics advances in fixed steps; the picture is interpolated between two physics states.
 
+import { t, sentences, decimal } from './i18n.js';
 import * as THREE from 'three';
 import {
   FlightSim,
@@ -97,12 +98,12 @@ const SAVE_KEY = (slot) => 'fv.save.' + slot;
 const TRUCK_KEYS = new Set(['KeyJ', 'KeyG', 'KeyO', 'KeyI', 'KeyH', 'KeyP', 'KeyK', 'KeyZ', 'F2']);
 
 const CRASH_TEXT = {
-  hard_landing: 'Слишком жёсткая посадка',
-  structure_strike: 'Удар о землю крылом, хвостом или фюзеляжем',
-  prop_strike: 'Винт задел землю',
-  gear_collapse: 'Шасси не выдержало удара',
-  water: 'Приводнение: этот самолёт на воду не садится',
-  overstress: 'Перегрузка разрушила самолёт',
+  hard_landing: t('Слишком жёсткая посадка'),
+  structure_strike: t('Удар о землю крылом, хвостом или фюзеляжем'),
+  prop_strike: t('Винт задел землю'),
+  gear_collapse: t('Шасси не выдержало удара'),
+  water: t('Приводнение: этот самолёт на воду не садится'),
+  overstress: t('Перегрузка разрушила самолёт'),
 };
 
 export class Game {
@@ -209,7 +210,7 @@ export class Game {
     );
     this.agentBridge = this.agentBridge || null; // (the door may have been opened before the world was built)
     this.truck = null; // the truck the player drives now (it belongs to the crew)
-    // the hints of the first flight (main.js decides whether this player still needs them)
+    // the hints of the first flight (app.js decides whether this player still needs them)
     this.coach = new Coach();
     this._coachView = {};
     // the worlds made of cubes: games inside the game, entered through the gates beside some airfields
@@ -594,7 +595,7 @@ export class Game {
   // Switches to another aircraft file and puts it on the runway.
   // `grant` (developer panel) gives the craft for free.
   setAircraft(id, { grant = false } = {}) {
-    if (!this.data.aircraftList.some((a) => a.id === id)) return 'такого аппарата нет';
+    if (!this.data.aircraftList.some((a) => a.id === id)) return t('такого аппарата нет');
     if (grant && !this.hangar.owns(id)) this.hangar.owned[id] = { levels: {} };
     const problem = this.hangar.select(id);
     if (problem) return problem;
@@ -647,7 +648,7 @@ export class Game {
 
   // ----- the hangar: buying and changing craft, upgrades -----
 
-  // Development mode (see main.js): every craft and gun is owned, and there are coins for upgrades.
+  // Development mode (see app.js): every craft and gun is owned, and there are coins for upgrades.
   _devUnlock() {
     const dev = this.data.dev;
     if (!dev || !dev.unlockAll) return;
@@ -664,7 +665,7 @@ export class Game {
     const s = this.sim.getState();
     if (s.crashed) return '';
     const parked = ((s.floatsInWater || 0) >= 6 || s.wheelsOnGround >= 3) && s.groundSpeed < 2;
-    return parked ? '' : 'сначала сядь и остановись';
+    return parked ? '' : t('сначала сядь и остановись');
   }
 
   buyAircraft(id) {
@@ -914,9 +915,9 @@ export class Game {
   // Saves the whole game. Returns '' or the reason why it cannot be saved now.
   saveGame(slot = 'quick') {
     const s = this.sim.getState();
-    if (!this.started) return 'игра ещё не начата';
-    if (s.crashed) return 'после аварии сохраниться нельзя';
-    if (this.recorder.mode === 'playing') return 'идёт проигрывание записи';
+    if (!this.started) return t('игра ещё не начата');
+    if (s.crashed) return t('после аварии сохраниться нельзя');
+    if (this.recorder.mode === 'playing') return t('идёт проигрывание записи');
     const input = this.input;
     const save = makeSave({
       sim: this.sim,
@@ -940,7 +941,7 @@ export class Game {
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
     } catch {
-      return 'браузер не дал записать сохранение';
+      return t('браузер не дал записать сохранение');
     }
     this._emit('save', slot);
     return '';
@@ -948,7 +949,7 @@ export class Game {
 
   // Loads a saved game (the newest one if the slot is not given). Returns '' or the reason of the failure.
   loadGame(slot) {
-    if (!this.worldReady) return 'острова ещё строятся, подожди пару секунд';
+    if (!this.worldReady) return t('острова ещё строятся, подожди пару секунд');
     let save;
     if (slot) {
       try {
@@ -959,7 +960,7 @@ export class Game {
     } else {
       save = this.latestSave()?.save || null;
     }
-    if (!save) return 'сохранений нет';
+    if (!save) return t('сохранений нет');
     const problem = saveProblem(
       save,
       this.data.aircraftList.map((a) => a.id),
@@ -989,7 +990,7 @@ export class Game {
       applySave(save, { sim: this.sim, assists: this.assists, missions: this.missions });
     } catch {
       this.reset('runway');
-      return 'сохранение не подходит к этой версии игры';
+      return t('сохранение не подходит к этой версии игры');
     }
     this._devUnlock();
     this._kitChanged();
@@ -1032,10 +1033,10 @@ export class Game {
   // Buying and selling: '' or the reason of the refusal. kg may be Infinity ("as much as possible").
   buyGoods(good, kg) {
     const market = this.marketHere();
-    if (!market) return 'сядь и остановись на аэродроме острова';
+    if (!market) return t('сядь и остановись на аэродроме острова');
     const capacity = this.holdCapacity();
     if (!Number.isFinite(kg)) kg = this.economy.affordable(market.id, good, capacity);
-    if (kg <= 0) return this.economy.holdMass() >= capacity - 0.5 ? 'трюм полон' : 'не хватает монет';
+    if (kg <= 0) return this.economy.holdMass() >= capacity - 0.5 ? t('трюм полон') : t('не хватает монет');
     const problem = this.economy.buy(market.id, good, kg, capacity);
     this.sim.payload = this._payload();
     return problem;
@@ -1043,16 +1044,14 @@ export class Game {
 
   sellGoods(good, kg) {
     const market = this.marketHere();
-    if (!market) return 'сядь и остановись на аэродроме острова';
+    if (!market) return t('сядь и остановись на аэродроме острова');
     const problem = this.economy.sell(market.id, good, kg);
     this.sim.payload = this._payload();
     if (!problem) {
       // goods the island needs add to the player's name there
       const sale = this.economy.lastSale;
       const moved = this.reputation.goodsSold(market.id, good, sale.revenue, sale.profit);
-      this._reputeNews(
-        moved >= 0.05 ? `${this._islandName(this.reputation.islandOfMarket(market.id))}: имя +${moved.toFixed(1).replace('.', ',')}.` : '',
-      );
+      this._reputeNews(moved >= 0.05 ? t('{0}: имя +{1}.', this._islandName(this.reputation.islandOfMarket(market.id)), decimal(moved)) : '');
     }
     return problem;
   }
@@ -1061,7 +1060,7 @@ export class Game {
   loadOre(quarryId) {
     const market = this.marketHere();
     const quarry = this.economy.quarryById.get(quarryId);
-    if (!market || !quarry || quarry.market !== market.id) return 'склад этого карьера на другом острове';
+    if (!market || !quarry || quarry.market !== market.id) return t('склад этого карьера на другом острове');
     const problem = this.economy.loadFromStore(quarryId, Infinity, this.holdCapacity());
     this.sim.payload = this._payload();
     return problem;
@@ -1098,7 +1097,7 @@ export class Game {
     if (this.sealife.phase === 'idle') {
       const problem = this.sealife.cast(view);
       // in the air the key is just the rudder: no nagging there
-      if (problem && view.afloat) this.ui.toast('Рыбалка: ' + problem + '.', 'warn');
+      if (problem && view.afloat) this.ui.toast(t('Рыбалка: {0}.', problem), 'warn');
       return;
     }
     this.sealife.strike();
@@ -1112,24 +1111,24 @@ export class Game {
       const e = events[i];
       switch (e.type) {
         case 'cast':
-          this.ui.toast('Удочка заброшена. Жди, пока поплавок дёрнется, и жми E.', 'info');
+          this.ui.toast(t('Удочка заброшена. Жди, пока поплавок дёрнется, и жми E.'), 'info');
           break;
         case 'bite':
           this.audio.chime(false);
-          this.ui.toast('Клюёт! Жми E!', 'warn');
+          this.ui.toast(t('Клюёт! Жми E!'), 'warn');
           break;
         case 'early':
-          this.ui.toast('Рано: рыба ушла. Жди поклёвки.', 'info');
+          this.ui.toast(t('Рано: рыба ушла. Жди поклёвки.'), 'info');
           break;
         case 'missed':
-          this.ui.toast('Сорвалась. E — забросить снова.', 'info');
+          this.ui.toast(t('Сорвалась. E — забросить снова.'), 'info');
           break;
         case 'lineLost':
-          this.ui.toast('Леска оборвалась: рыбачат стоя на месте.', 'warn');
+          this.ui.toast(t('Леска оборвалась: рыбачат стоя на месте.'), 'warn');
           break;
         case 'catch': {
           if (e.junk) {
-            this.ui.toast(`${e.name}. Бывает. E — забросить снова.`, 'info');
+            this.ui.toast(t('{0}. Бывает. E — забросить снова.', e.name), 'info');
             break;
           }
           const stored = this.economy.addCatch(e.kg, this.holdCapacity());
@@ -1140,21 +1139,21 @@ export class Game {
           }
           this.audio.chime(!!e.trophy);
           this.ui.toast(
-            `Поймал: ${e.name}, ${e.kg} кг` +
-              (e.best ? ' — твой рекорд' : '') +
-              (e.trophy ? `. Трофей! +${e.trophy} монет` : '') +
-              (stored < e.kg - 0.05 ? '. Трюм полон: лишнее отпущено' : '') +
-              '.',
+            sentences(
+              e.best ? t('Поймал: {0}, {1} кг — твой рекорд.', e.name, e.kg) : t('Поймал: {0}, {1} кг.', e.name, e.kg),
+              e.trophy ? t('Трофей! +{0} монет.', e.trophy) : '',
+              stored < e.kg - 0.05 ? t('Трюм полон: лишнее отпущено.') : '',
+            ),
             'good',
           );
           break;
         }
         case 'shark':
           this.audio.alarm();
-          this.ui.toast(`Акула! Плавник в ${e.distance} м. Уходи: дай ход или взлетай.`, 'warn');
+          this.ui.toast(t('Акула! Плавник в {0} м. Уходи: дай ход или взлетай.', e.distance), 'warn');
           break;
         case 'sharkAttack':
-          this.ui.toast('Акула идёт на тебя!', 'warn');
+          this.ui.toast(t('Акула идёт на тебя!'), 'warn');
           break;
         case 'sharkBite': {
           this.audio.thump(1);
@@ -1162,11 +1161,16 @@ export class Game {
           this.sim.payload = this._payload();
           const repair = Math.min(this.missions.coins, sea.config.repairCost);
           this.missions.coins -= repair;
-          this.ui.toast(`Акула ударила! Ремонт −${repair} монет` + (lost > 0.05 ? `, утащила ${Math.round(lost)} кг рыбы` : '') + '. Уходи!', 'warn');
+          this.ui.toast(
+            lost > 0.05
+              ? t('Акула ударила! Ремонт −{0} монет, утащила {1} кг рыбы. Уходи!', repair, Math.round(lost))
+              : t('Акула ударила! Ремонт −{0} монет. Уходи!', repair),
+            'warn',
+          );
           break;
         }
         case 'sharkGone':
-          this.ui.toast('Акула ушла.', 'good');
+          this.ui.toast(t('Акула ушла.'), 'good');
           break;
         default:
       }
@@ -1180,11 +1184,11 @@ export class Game {
     line.east = view.east + Math.sin(s.heading + 1.1) * 8;
     this.ui.showFishing?.(
       line.bite
-        ? 'КЛЮЁТ! Жми E!'
+        ? t('КЛЮЁТ! Жми E!')
         : line.out
-          ? 'Рыбалка: жди, пока поплавок дёрнется (справа от тебя), потом E.'
+          ? t('Рыбалка: жди, пока поплавок дёрнется (справа от тебя), потом E.')
           : sea.sharks.length
-            ? 'Акула рядом: дай ход или взлетай.'
+            ? t('Акула рядом: дай ход или взлетай.')
             : '',
       line.bite || sea.sharks.length > 0,
     );
@@ -1200,10 +1204,10 @@ export class Game {
       if (same) return '';
     }
     const entry = this.quarrySites.get(quarryId);
-    if (!entry) return 'остров этого карьера ещё строится';
+    if (!entry) return t('остров этого карьера ещё строится');
     const truck = this.crew.truck(quarryId);
-    if (!truck) return 'карьер не куплен';
-    if (this.marketHere()?.id !== entry.quarry.market) return 'сядь и остановись на аэродроме острова, где карьер';
+    if (!truck) return t('карьер не куплен');
+    if (this.marketHere()?.id !== entry.quarry.market) return t('сядь и остановись на аэродроме острова, где карьер');
     const hired = this.crew.info(quarryId).hired;
     this.truck = truck;
     this.crew.setDriven(quarryId);
@@ -1214,8 +1218,10 @@ export class Game {
     this._truckView.time = 0;
     this.economy.events.length = 0;
     this.ui.toast(
-      'Ты в грузовике. Наезжай отвалом на кучи руды, полный кузов вези на склад — синий круг у навеса.' +
-        (hired ? ' Наёмный водитель подождёт, пока ты за рулём.' : ''),
+      sentences(
+        t('Ты в грузовике. Наезжай отвалом на кучи руды, полный кузов вези на склад — синий круг у навеса.'),
+        hired ? t('Наёмный водитель подождёт, пока ты за рулём.') : '',
+      ),
       'info',
     );
     return '';
@@ -1230,7 +1236,8 @@ export class Game {
     if (this.truck) this.truck.speed = 0;
     this.truck = null;
     this.ui.hideMining?.();
-    if (!quiet) this.ui.toast('Ты снова в самолёте. Руду со склада грузят на рынке — O.' + (hired ? ' Водитель вернулся за руль.' : ''), 'info');
+    if (!quiet)
+      this.ui.toast(sentences(t('Ты снова в самолёте. Руду со склада грузят на рынке — O.'), hired ? t('Водитель вернулся за руль.') : ''), 'info');
   }
 
   // Hiring and paying off the driver of a quarry: '' or the reason of the refusal.
@@ -1259,16 +1266,18 @@ export class Game {
     return {
       place: airfield?.name || def.airfield,
       canEnter: here,
-      hint: here ? 'Ворота рядом: можно входить.' : `Сядь и остановись на аэродроме «${airfield?.name || def.airfield}»: ворота стоят у полосы.`,
+      hint: here
+        ? t('Ворота рядом: можно входить.')
+        : t('Сядь и остановись на аэродроме «{0}»: ворота стоят у полосы.', airfield?.name || def.airfield),
     };
   }
 
   // Into a cube world. force: from anywhere (the developer panel). '' or the reason of the refusal.
   enterTrial(id, force = false) {
     const def = this.trials.byId.get(id);
-    if (!def) return 'такого мира нет';
-    if (this.driving) return 'сначала выйди из грузовика';
-    if (this.sim.getState().crashed) return 'после аварии не до игр';
+    if (!def) return t('такого мира нет');
+    if (this.driving) return t('сначала выйди из грузовика');
+    if (this.sim.getState().crashed) return t('после аварии не до игр');
     if (!force && !this.trialInfo(id).canEnter) return this.trialInfo(id).hint;
     if (this.trial) this.leaveTrial(true);
     const game = new VoxelTrial(def);
@@ -1284,7 +1293,7 @@ export class Game {
     this.input.lookDY = 0;
     this.hud.clear();
     this.ui.showSense?.('');
-    this.ui.toast(`${def.name}. Дойди до ворот в конце. Щёлкни мышью, чтобы оглядываться.`, 'info');
+    this.ui.toast(t('{0}. Дойди до ворот в конце. Щёлкни мышью, чтобы оглядываться.', def.name), 'info');
     return '';
   }
 
@@ -1298,7 +1307,7 @@ export class Game {
     document.exitPointerLock?.();
     this.ui.hideTrial?.();
     this.lastFrame = 0;
-    if (!quiet) this.ui.toast('Ты снова у самолёта.', 'info');
+    if (!quiet) this.ui.toast(t('Ты снова у самолёта.'), 'info');
   }
 
   // One frame inside a cube world: the big world stands still meanwhile.
@@ -1356,13 +1365,13 @@ export class Game {
       if (event === 'land') this.audio.thump(0.2);
       else if (event === 'death') {
         this.audio.thump(0.7);
-        this.ui.toast('Упал. Начинай с последней золотой площадки.', 'warn');
+        this.ui.toast(t('Упал. Начинай с последней золотой площадки.'), 'warn');
       } else if (event === 'checkpoint') this.audio.chime(false);
       else if (event === 'crystal') {
         this.audio.chime(false);
         let coins = 0;
         s.crystals.forEach((taken, i) => (coins += taken ? this.trials.collect(tr.def.id, i) : 0));
-        this.ui.toast(coins ? `Кристалл! +${coins} монет.` : 'Кристалл (этот у тебя уже есть).', 'good');
+        this.ui.toast(coins ? t('Кристалл! +{0} монет.', coins) : t('Кристалл (этот у тебя уже есть).'), 'good');
       } else if (event === 'finish') {
         tr.result = { ...this.trials.finish(tr.def.id, s.t), deaths: s.deaths, crystals: s.crystals.filter(Boolean).length, bot: !!tr.bot };
         // the people of the island respect whoever got through their world (the bot of the developer does not count)
@@ -1469,9 +1478,10 @@ export class Game {
           this.ui.showFind?.({ title: e.secret.name, text: e.secret.text, reward: e.reward, count: e.count, of: e.of });
           const p = finds.place(e.secret, this.sim.t, this._findAt || (this._findAt = {}));
           this.reputation.thingFound(e.secret.id, p.north, p.east, p.altitude);
-        } else if (e.type === 'ladder') this.ui.toast(`Мир отвечает на твои находки: ${e.rung.name.toLowerCase()}. ${e.rung.text}`, 'good');
-        else if (e.type === 'set') this.ui.toast(`Собрано всё из набора «${e.name}» (${e.size}). Премия +${e.reward} монет.`, 'good');
-        else if (e.type === 'all') this.ui.toast(`Ты нашёл всё, что спрятано в архипелаге. Премия +${e.reward} монет. Настоящий бродяга.`, 'good');
+        } else if (e.type === 'ladder') this.ui.toast(t('Мир отвечает на твои находки: {0}. {1}', e.rung.name.toLowerCase(), e.rung.text), 'good');
+        else if (e.type === 'set') this.ui.toast(t('Собрано всё из набора «{0}» ({1}). Премия +{2} монет.', e.name, e.size, e.reward), 'good');
+        else if (e.type === 'all')
+          this.ui.toast(t('Ты нашёл всё, что спрятано в архипелаге. Премия +{0} монет. Настоящий бродяга.', e.reward), 'good');
       }
       finds.events.length = 0;
       this._reputeNews();
@@ -1482,23 +1492,31 @@ export class Game {
     if (this._senseTime <= 0) {
       this._senseTime = 0.5;
       const d = this.driving ? Infinity : finds.sense(c, this.sim.t);
-      this.ui.showSense?.(d === Infinity ? '' : `✦ Рядом что-то необычное — ${d < 150 ? 'совсем близко' : Math.round(d / 50) * 50 + ' м'}`);
+      this.ui.showSense?.(
+        d === Infinity
+          ? ''
+          : d < 150
+            ? t('✦ Рядом что-то необычное — совсем близко')
+            : t('✦ Рядом что-то необычное — {0} м', Math.round(d / 50) * 50),
+      );
     }
   }
 
   // What the hired drivers did while the player was busy with something else.
   _crewNews() {
     for (const e of this.crew.events) {
-      const name = this.economy.quarryById.get(e.quarry)?.name || 'Карьер';
+      const name = this.economy.quarryById.get(e.quarry)?.name || t('Карьер');
       if (e.type === 'layer') {
         this.audio.chime(true);
         this.ui.toast(
-          `${name}: водитель выработал пласт. Премия +${e.bonus} монет.` +
-            (e.last ? ' Карьер выработан полностью.' : ' Следующий пласт — в меню «Дело» (I).'),
+          sentences(
+            t('{0}: водитель выработал пласт. Премия +{1} монет.', name, e.bonus),
+            e.last ? t('Карьер выработан полностью.') : t('Следующий пласт — в меню «Дело» (I).'),
+          ),
           'good',
         );
-      } else if (e.type === 'unpaid') this.ui.toast(`${name}: водителю нечем заплатить за ходку — он ждёт с полным кузовом.`, 'warn');
-      else if (e.type === 'full') this.ui.toast(`${name}: склад полон, водитель ждёт. Вывези руду самолётом.`, 'warn');
+      } else if (e.type === 'unpaid') this.ui.toast(t('{0}: водителю нечем заплатить за ходку — он ждёт с полным кузовом.', name), 'warn');
+      else if (e.type === 'full') this.ui.toast(t('{0}: склад полон, водитель ждёт. Вывези руду самолётом.', name), 'warn');
     }
     this.crew.events.length = 0;
   }
@@ -1529,7 +1547,7 @@ export class Game {
         const out = mineStep(this.truck, eco, d.id, d.layout, STEP, auto ? auto.drive : drive, auto ? auto.steer : steer, this._mine);
         if (out.unloaded > 0) {
           this.audio.thump(0.5);
-          this.ui.toast(`На склад: +${Math.round(out.unloaded)} кг.`, 'good');
+          this.ui.toast(t('На склад: +{0} кг.', Math.round(out.unloaded)), 'good');
         }
       }
       if (view.time > 0.5) view.time = 0;
@@ -1537,11 +1555,14 @@ export class Game {
         if (e.type === 'heap') this.audio.chime(false);
         else if (e.type === 'truckFull' && !this._truckFullSaid) {
           this._truckFullSaid = true;
-          this.ui.toast('Кузов полон. Вези на склад: синий круг у навеса.', 'warn');
+          this.ui.toast(t('Кузов полон. Вези на склад: синий круг у навеса.'), 'warn');
         } else if (e.type === 'layer') {
           this.audio.chime(true);
           this.ui.toast(
-            `Пласт выработан! Премия +${e.bonus} монет.` + (e.last ? ' Карьер выработан полностью.' : ' Следующий пласт — в меню «Дело» (I).'),
+            sentences(
+              t('Пласт выработан! Премия +{0} монет.', e.bonus),
+              e.last ? t('Карьер выработан полностью.') : t('Следующий пласт — в меню «Дело» (I).'),
+            ),
             'good',
           );
           this.saveGame('auto');
@@ -1554,18 +1575,18 @@ export class Game {
     const load = eco.truckLoad(d.id);
     const full = load >= eco.config.truckCapacity - 0.5;
     this.ui.showMining?.({
-      title: `${q.name} · пласт ${q.layer} из ${q.layers} · на складе ${Math.round(q.store)} кг`,
+      title: t('{0} · пласт {1} из {2} · на складе {3} кг', q.name, q.layer, q.layers, Math.round(q.store)),
       progress: q.progress,
       left: q.left,
       load,
       capacity: eco.config.truckCapacity,
       hint: full
-        ? 'Кузов полон. Вези на склад: синий круг у навеса с оранжевой крышей.'
+        ? t('Кузов полон. Вези на склад: синий круг у навеса с оранжевой крышей.')
         : q.done
           ? load > 0
-            ? 'Последняя ходка: довези руду до склада.'
-            : 'Пласт выработан, руда на складе. E — в самолёт, потом рынок (O): погрузить и везти продавать.'
-          : 'Наезжай отвалом на кучи: руда сыплется в кузов. Кузов заполнится — вези на склад.',
+            ? t('Последняя ходка: довези руду до склада.')
+            : t('Пласт выработан, руда на складе. E — в самолёт, потом рынок (O): погрузить и везти продавать.')
+          : t('Наезжай отвалом на кучи: руда сыплется в кузов. Кузов заполнится — вези на склад.'),
     });
   }
 
@@ -1682,7 +1703,7 @@ export class Game {
       canDrive: here && this.quarrySites.has(quarryId),
       inTruck: this.driving?.id === quarryId,
       driver: this.crew.info(quarryId),
-      hint: here ? 'Ты на острове карьера: садись в грузовик.' : 'Копать можно, прилетев на остров карьера.',
+      hint: here ? t('Ты на острове карьера: садись в грузовик.') : t('Копать можно, прилетев на остров карьера.'),
     };
   }
 
@@ -1710,8 +1731,8 @@ export class Game {
           this.audio.chime(false);
           this.ui.toast(
             m.kind === 'drop'
-              ? `На борту: ${m.cargo}, ${m.cargoMass} кг. Цель: ${m.to.name}. Сброс — E.`
-              : `Груз на борту: ${m.cargo}, ${m.cargoMass} кг. Вези: ${m.to.name}.`,
+              ? t('На борту: {0}, {1} кг. Цель: {2}. Сброс — E.', m.cargo, m.cargoMass, m.to.name)
+              : t('Груз на борту: {0}, {1} кг. Вези: {2}.', m.cargo, m.cargoMass, m.to.name),
             'good',
           );
           this.saveGame('auto');
@@ -1722,29 +1743,29 @@ export class Game {
         case 'huntStarted':
           this.combat.spawn({ north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading }, e.count, 1900);
           this.audio.alarm();
-          this.ui.toast(e.count > 1 ? `Пираты: стая из ${e.count}. Огонь — Q.` : 'Пират! Огонь — Q.', 'warn');
+          this.ui.toast(e.count > 1 ? t('Пираты: стая из {0}. Огонь — Q.', e.count) : t('Пират! Огонь — Q.'), 'warn');
           break;
         case 'courseStarted':
           this.audio.chime(false);
-          this.ui.toast(`${m.title}: время пошло.`, 'info');
+          this.ui.toast(t('{0}: время пошло.', m.title), 'info');
           break;
         case 'gate':
           this.audio.chime(false);
           break;
         case 'failed':
           this.sim.payload = this._payload();
-          if (e.reason === 'timeout') this.ui.toast('Слишком медленно: трасса прервана. Начни с первого кольца.', 'warn');
-          else this.crashNote = e.cargoLost ? `Груз потерян: ${m.cargo}.` : '';
+          if (e.reason === 'timeout') this.ui.toast(t('Слишком медленно: трасса прервана. Начни с первого кольца.'), 'warn');
+          else this.crashNote = e.cargoLost ? t('Груз потерян: {0}.', m.cargo) : '';
           if (e.cargoLost && !m.scoop) {
-            if (this.reputation.cargoLost(m) < 0) this.crashNote += ' Острова, что его отправили и ждали, это запомнят.';
+            if (this.reputation.cargoLost(m) < 0) this.crashNote = sentences(this.crashNote, t('Острова, что его отправили и ждали, это запомнят.'));
             this._reputeNews();
           }
           break;
         case 'loadingStopped':
-          this.ui.toast('Погрузка прервана: остановись в круге и не двигайся.', 'warn');
+          this.ui.toast(t('Погрузка прервана: остановись в круге и не двигайся.'), 'warn');
           break;
         case 'unloadingStopped':
-          this.ui.toast('Разгрузка прервана: остановись в круге и не двигайся.', 'warn');
+          this.ui.toast(t('Разгрузка прервана: остановись в круге и не двигайся.'), 'warn');
           break;
         default:
       }
@@ -1805,9 +1826,11 @@ export class Game {
         target: false,
         delivery: false,
         card: 0,
+        flyBy: false,
       });
     info.coins = ms.coins;
     info.active = !!m;
+    info.flyBy = false; // the target is flown through or over (a ring, a drop), not stopped in
     info.payload = this.sim.payload;
     info.card = this.hangar.owns(this.aircraftId) ? 0 : this.hangar.cardLeft(this.aircraftId);
     info.target = false;
@@ -1820,7 +1843,7 @@ export class Game {
       this.gates.update(null, this.camera);
       this.fire.update(null, time);
       info.title = '';
-      info.line = 'Для этого аппарата заданий сейчас нет. Ангар — G.';
+      info.line = t('Для этого аппарата заданий сейчас нет. Ангар — G.');
       return info;
     }
     info.title = m.title;
@@ -1867,11 +1890,12 @@ export class Game {
         });
       }
       this.gates.update(list, this.camera);
+      info.flyBy = true;
       const dh = Math.round(point.elevation - s.position.altitude);
-      const height = Math.abs(dh) < 25 ? 'высота в самый раз' : dh > 0 ? `выше на ${dh} м` : `ниже на ${-dh} м`;
+      const height = Math.abs(dh) < 25 ? t('высота в самый раз') : dh > 0 ? t('выше на {0} м', dh) : t('ниже на {0} м', -dh);
       if (ms.phase === 'course')
-        info.line = `Кольцо ${ms.gate + 1} из ${m.gates.length} · ${ms.timer.toFixed(1)} с · золото ${m.medals.gold} с · ${height}`;
-      else info.line = `Пролети через первое кольцо · ${height}`;
+        info.line = t('Кольцо {0} из {1} · {2} с · золото {3} с · {4}', ms.gate + 1, m.gates.length, ms.timer.toFixed(1), m.medals.gold, height);
+      else info.line = t('Пролети через первое кольцо · {0}', height);
       return info;
     }
     this.gates.update(null, this.camera);
@@ -1918,22 +1942,26 @@ export class Game {
     }
 
     if (kind === 'hunt') {
-      info.line = ms.phase === 'hunt' ? `Сбей пиратов: ${ms.drops} из ${m.count} · огонь — Q` : `Лети в район: ${point.name}`;
+      info.line = ms.phase === 'hunt' ? t('Сбей пиратов: {0} из {1} · огонь — Q', ms.drops, m.count) : t('Лети в район: {0}', point.name);
       return info;
     }
     if (kind === 'drop') {
       const left = (m.drops || 1) - ms.drops;
-      if (carrying)
-        info.line = `Сбрось над целью: E (ниже ${m.dropHeight || ms.config.dropHeight} м)${left > 1 ? ` · осталось заходов: ${left}` : ''}`;
-      else if (m.scoop) info.line = ms.phase === 'loading' ? 'Набираю воду: держи скорость на воде' : 'Набери воду: пройди по морю быстрее 40 км/ч';
-      else info.line = ms.phase === 'loading' ? 'Погрузка: ' + m.cargo : 'Забери груз: ' + point.name;
+      if (carrying) {
+        const below = m.dropHeight || ms.config.dropHeight;
+        info.flyBy = true;
+        info.line =
+          left > 1 ? t('Сбрось над целью: E (ниже {0} м) · осталось заходов: {1}', below, left) : t('Сбрось над целью: E (ниже {0} м)', below);
+      } else if (m.scoop)
+        info.line = ms.phase === 'loading' ? t('Набираю воду: держи скорость на воде') : t('Набери воду: пройди по морю быстрее 40 км/ч');
+      else info.line = ms.phase === 'loading' ? t('Погрузка: {0}', m.cargo) : t('Забери груз: {0}', point.name);
       return info;
     }
-    const where = point.water ? `${point.name} (на воде)` : point.name;
-    if (ms.phase === 'loading') info.line = 'Погрузка: ' + m.cargo;
-    else if (ms.phase === 'unloading') info.line = 'Разгрузка: ' + m.cargo;
-    else if (carrying) info.line = 'Вези груз: ' + where;
-    else info.line = 'Забери груз: ' + where;
+    const where = point.water ? t('{0} (на воде)', point.name) : point.name;
+    if (ms.phase === 'loading') info.line = t('Погрузка: {0}', m.cargo);
+    else if (ms.phase === 'unloading') info.line = t('Разгрузка: {0}', m.cargo);
+    else if (carrying) info.line = t('Вези груз: {0}', where);
+    else info.line = t('Забери груз: {0}', where);
     return info;
   }
 
@@ -1970,22 +1998,36 @@ export class Game {
         this.audio.alarm();
         this._passSaid = false;
         const gun = this.hangar.weapon
-          ? 'После очередей пират проскакивает вперёд — тогда бей, Q.'
-          : 'Оружия нет: садись, мотай их, пока не кончатся патроны, или сдайся — Backspace.';
+          ? t('После очередей пират проскакивает вперёд — тогда бей, Q.')
+          : t('Оружия нет: садись, мотай их, пока не кончатся патроны, или сдайся — Backspace.');
         if (e.kind === 'sea')
           this.ui.toast(
-            `${e.count > 1 ? `Пиратские катера: ${e.count}!` : 'Пиратский катер!'} Остановят — ограбят. ${this.hangar.weapon ? 'Огонь — Q.' : 'Взлетай, ныряй или сдайся — Backspace.'}`,
+            sentences(
+              e.count > 1 ? t('Пиратские катера: {0}!', e.count) : t('Пиратский катер!'),
+              t('Остановят — ограбят.'),
+              this.hangar.weapon ? t('Огонь — Q.') : t('Взлетай, ныряй или сдайся — Backspace.'),
+            ),
             'warn',
           );
         else
           this.ui.toast(
-            `${e.kind === 'moon' ? (e.count > 1 ? `Лунные налётчики: ${e.count}!` : 'Лунный налётчик!') : e.count > 1 ? `Пираты! Стая из ${e.count}.` : 'Пират на хвосте!'} На скорости не уйти — виляй, меняй высоту. ${gun}`,
+            sentences(
+              e.kind === 'moon'
+                ? e.count > 1
+                  ? t('Лунные налётчики: {0}!', e.count)
+                  : t('Лунный налётчик!')
+                : e.count > 1
+                  ? t('Пираты! Стая из {0}.', e.count)
+                  : t('Пират на хвосте!'),
+              t('На скорости не уйти — виляй, меняй высоту.'),
+              gun,
+            ),
             'warn',
           );
       } else if (e.type === 'pass') {
         if (this.hangar.weapon && !this._passSaid) {
           this._passSaid = true;
-          this.ui.toast('Пират проскочил вперёд — он перед носом. Огонь — Q!', 'info');
+          this.ui.toast(t('Пират проскочил вперёд — он перед носом. Огонь — Q!'), 'info');
         }
       } else if (e.type === 'hit') {
         this.audio.thump(0.3);
@@ -1995,13 +2037,13 @@ export class Game {
         this.audio.thump(0.9);
         this.ui.toast(
           this.sim.ac.rotor && !this.sim.ac.rotor.vacuum
-            ? 'Подбит! Двигатель встал. Рычаг шага вниз — несущий винт раскрутится; у самой земли рычаг вверх.'
-            : 'Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.',
+            ? t('Подбит! Двигатель встал. Рычаг шага вниз — несущий винт раскрутится; у самой земли рычаг вверх.')
+            : t('Подбит! Двигатель встал. Планируй и садись — на земле или на воде починишься.'),
           'warn',
         );
       } else if (e.type === 'repaired') {
         this.audio.chime(false);
-        this.ui.toast('Починился: двигатель снова работает.', 'good');
+        this.ui.toast(t('Починился: двигатель снова работает.'), 'good');
       } else if (e.type === 'robbed') {
         ms.coins = Math.max(0, ms.coins - e.coins);
         if (e.cargo) {
@@ -2013,13 +2055,21 @@ export class Game {
         this.audio.thump(0.8);
         this.ui.toast(
           e.boarded
-            ? `Взяли на абордаж: забрали ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Мотор разбит — починишься на месте.`
-            : `Ограбили: ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Пулемёт продаётся в ангаре — G.`,
+            ? e.cargo
+              ? t('Взяли на абордаж: забрали груз и {0} монет. Мотор разбит — починишься на месте.', e.coins)
+              : t('Взяли на абордаж: забрали {0} монет. Мотор разбит — починишься на месте.', e.coins)
+            : e.cargo
+              ? t('Ограбили: груз и {0} монет. Пулемёт продаётся в ангаре — G.', e.coins)
+              : t('Ограбили: {0} монет. Пулемёт продаётся в ангаре — G.', e.coins),
           'warn',
         );
       } else if (e.type === 'gaveUp') {
         this.ui.toast(
-          e.reason === 'ammo' ? 'У пиратов кончились патроны — уходят.' : e.reason === 'dive' ? 'Катера потеряли тебя и ушли.' : 'Пираты отстали.',
+          e.reason === 'ammo'
+            ? t('У пиратов кончились патроны — уходят.')
+            : e.reason === 'dive'
+              ? t('Катера потеряли тебя и ушли.')
+              : t('Пираты отстали.'),
           'good',
         );
       }
@@ -2049,12 +2099,12 @@ export class Game {
         this._reputeNews();
         const done = ms.huntKill();
         if (done) this._onDelivered(done);
-        else this.ui.toast(`Пират сбит. +${shot.bounty} монет.`, 'good');
+        else this.ui.toast(t('Пират сбит. +{0} монет.', shot.bounty), 'good');
       }
     }
     // the pirates of a hunt mission are gone without being shot down: the hunt starts over
     if (ms.phase === 'hunt' && !combat.active().length && ms.huntLost())
-      this.ui.toast('Пираты ушли. Вернись в район, чтобы начать охоту заново.', 'info');
+      this.ui.toast(t('Пираты ушли. Вернись в район, чтобы начать охоту заново.'), 'info');
     // their fire is drawn bullet by bullet, where each bullet really is
     this.pirateView.update(combat.pirates, this.sim.t, dt, combat.shots, waveHeight);
   }
@@ -2070,7 +2120,7 @@ export class Game {
   // Opens the door: the game starts asking the bridge on this computer for the agents' moves.
   // url: where the bridge listens. Returns '' or the reason of the refusal.
   letAgentsIn(url = 'http://127.0.0.1:8160') {
-    if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) return 'мост должен быть на этом же компьютере (127.0.0.1)';
+    if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) return t('мост должен быть на этом же компьютере (127.0.0.1)');
     this.agentBridge?.stop();
     this.agentBridge = createAgentBridge(this, url);
     this.agentBridge.start();
@@ -2092,7 +2142,7 @@ export class Game {
     if (this.guests.seats.has(name)) return { ok: true, name, again: true, begun: true };
     if (this.guests.seats.size >= 6) return { ok: false, error: 'this world takes six guests at most' };
     this.guests.join(name);
-    this.ui.toast(`В мир вошёл ИИ-агент «${name}»: торговец на белом гидроплане.`, 'info');
+    this.ui.toast(t('В мир вошёл ИИ-агент «{0}»: торговец на белом гидроплане.', name), 'info');
     return { ok: true, name, begun: true };
   }
 
@@ -2100,22 +2150,29 @@ export class Game {
   guestAct(name, tool, args) {
     const result = this.guests.act(name, tool, args);
     if (tool === 'fly' && result.pending)
-      this.ui.toast(`Агент ${name} вылетел: ${this._marketName(this.guests.seats.get(name).at)} → ${this._marketName(args.market)}.`, 'info');
-    else if (tool === 'buy_quarry' && result.ok) this.ui.toast(`Агент ${name} купил карьер.`, 'warn');
+      this.ui.toast(
+        t('Агент {0} вылетел: {1} → {2}.', name, this._marketName(this.guests.seats.get(name).at), this._marketName(args.market)),
+        'info',
+      );
+    else if (tool === 'buy_quarry' && result.ok) this.ui.toast(t('Агент {0} купил карьер.', name), 'warn');
     return result;
   }
 
   // What the developer panel says about the guests.
   guestInfo() {
     const bridge = this.agentBridge;
-    const state = !bridge ? 'дверь закрыта' : bridge.connected ? 'мост на связи' : 'мост не отвечает (запусти tools/agent/bridge-server.mjs)';
-    const list = this.guests
-      .view()
-      .map(
-        (g) =>
-          `${g.name}: ${g.flying ? this._marketName(g.from) + ' → ' + this._marketName(g.to) : this._marketName(g.at)}, ${Math.round(g.coins)} монет${g.kg >= 1 ? `, везёт ${Math.round(g.kg)} кг` : ''}`,
-      );
-    return state + (list.length ? ' · ' + list.join(' · ') : ' · гостей нет');
+    const state = !bridge
+      ? t('дверь закрыта')
+      : bridge.connected
+        ? t('мост на связи')
+        : t('мост не отвечает (запусти tools/agent/bridge-server.mjs)');
+    const list = this.guests.view().map((g) => {
+      const where = g.flying ? this._marketName(g.from) + ' → ' + this._marketName(g.to) : this._marketName(g.at);
+      return g.kg >= 1
+        ? t('{0}: {1}, {2} монет, везёт {3} кг', g.name, where, Math.round(g.coins), Math.round(g.kg))
+        : t('{0}: {1}, {2} монет', g.name, where, Math.round(g.coins));
+    });
+    return state + ' · ' + (list.length ? list.join(' · ') : t('гостей нет'));
   }
 
   // The player gives in to the pirates (Backspace): they take the cargo, or coins from an empty hold.
@@ -2131,7 +2188,7 @@ export class Game {
     }
     ms.coins = Math.max(0, ms.coins - deal.coins);
     this.audio.thump(0.5);
-    this.ui.toast(deal.cargo ? 'Сдался: пираты забрали груз и уходят.' : `Сдался: откупился, ${deal.coins} монет. Пираты уходят.`, 'warn');
+    this.ui.toast(deal.cargo ? t('Сдался: пираты забрали груз и уходят.') : t('Сдался: откупился, {0} монет. Пираты уходят.', deal.coins), 'warn');
     return true;
   }
 
@@ -2156,18 +2213,27 @@ export class Game {
   // A mission was completed, whatever its kind: coins are already counted by the rules.
   _onDelivered(e) {
     const m = e.mission;
-    const MEDAL = { gold: 'золото', silver: 'серебро', bronze: 'бронза', none: 'без медали' };
+    const MEDAL = { gold: t('золото'), silver: t('серебро'), bronze: t('бронза'), none: t('без медали') };
     this.sim.payload = this._payload();
     this.economy.earned('missions', e.reward);
     this.audio.chime(true);
     if (e.medal)
-      this.ui.toast(`${m.title}: ${e.time.toFixed(1)} с — ${MEDAL[e.medal]}${e.improved ? ', лучший результат' : ''}. +${e.reward} монет.`, 'good');
-    else this.ui.toast(`Выполнено: ${m.title}. +${e.reward} монет${e.repeat ? ' (повторно)' : ''}.`, 'good');
+      this.ui.toast(
+        e.improved
+          ? t('{0}: {1} с — {2}, лучший результат. +{3} монет.', m.title, e.time.toFixed(1), MEDAL[e.medal], e.reward)
+          : t('{0}: {1} с — {2}. +{3} монет.', m.title, e.time.toFixed(1), MEDAL[e.medal], e.reward),
+        'good',
+      );
+    else
+      this.ui.toast(
+        e.repeat ? t('Выполнено: {0}. +{1} монет (повторно).', m.title, e.reward) : t('Выполнено: {0}. +{1} монет.', m.title, e.reward),
+        'good',
+      );
     if (e.card && this.hangar.lend(e.card.aircraft, e.card.minutes * 60)) {
       const name = this.data.aircraftList.find((a) => a.id === e.card.aircraft)?.name || e.card.aircraft;
-      this.ui.toast(`Карточка: «${name}» твой на ${e.card.minutes} минут. Выбери его в ангаре — G.`, 'good');
+      this.ui.toast(t('Карточка: «{0}» твой на {1} минут. Выбери его в ангаре — G.', name, e.card.minutes), 'good');
     }
-    if (e.unlocked.length) this.ui.toast('Открыты задания: ' + e.unlocked.join(', ') + '. Карта заданий — J.', 'info');
+    if (e.unlocked.length) this.ui.toast(t('Открыты задания: {0}. Карта заданий — J.', e.unlocked.join(', ')), 'info');
     // the islands at both ends of the mission remember it; a fire put out is remembered on top of that
     this.reputation.missionDelivered(m, e.reward);
     if (m.fire) this.reputation.fireOut(m.to);
@@ -2191,13 +2257,13 @@ export class Game {
       // the gifts of a new rank come right after the rank itself
       let coins = e.type === 'gift' ? e.coins : 0;
       while (events[i + 1]?.type === 'gift' && events[i + 1].island === e.island) coins += events[++i].coins;
-      const gift = coins ? ` В подарок — ${coins} монет.` : '';
+      const gift = coins ? t('В подарок — {0} монет.', coins) : '';
       const line =
         e.type === 'gift'
-          ? `${e.name}:${gift}`
+          ? sentences(`${e.name}:`, gift)
           : e.up
-            ? `${e.name}: теперь ты здесь ${e.rankName}. «${e.greeting}»${gift}`
-            : `${e.name}: имя пошатнулось — теперь ты здесь ${e.rankName}.`;
+            ? sentences(t('{0}: теперь ты здесь {1}. «{2}»', e.name, e.rankName, e.greeting), gift)
+            : t('{0}: имя пошатнулось — теперь ты здесь {1}.', e.name, e.rankName);
       const good = e.type === 'gift' || e.up;
       if (good) this.audio.chime(true);
       this.ui.toast(line, good ? 'good' : 'warn');
@@ -2212,7 +2278,8 @@ export class Game {
   _cargoGone() {
     const m = this.missions.mission();
     if (!m || m.scoop || !(this.missions.payload() > 0)) return;
-    if (this.reputation.cargoLost(m) < 0) this.ui.toast(`Груз не довезён (${m.cargo}): острова, что его отправили и ждали, это запомнят.`, 'warn');
+    if (this.reputation.cargoLost(m) < 0)
+      this.ui.toast(t('Груз не довезён ({0}): острова, что его отправили и ждали, это запомнят.', m.cargo), 'warn');
     this._reputeNews();
   }
 
@@ -2243,9 +2310,9 @@ export class Game {
     this.dropEffect.start(from, to, e.fall, !!m.scoop, this.sim.t);
     this.audio.thump(0.4);
     if (e.done) this._onDelivered(e.done);
-    else if (e.hit) this.ui.toast(`Попал! Осталось заходов: ${e.left}.`, 'good');
-    else if (e.tooHigh) this.ui.toast(`Слишком высоко (${Math.round(e.height)} м): груз унесло. Возьми новый и зайди ниже.`, 'warn');
-    else this.ui.toast(`Мимо на ${Math.round(e.miss)} м. Возьми новый груз и попробуй ещё.`, 'warn');
+    else if (e.hit) this.ui.toast(t('Попал! Осталось заходов: {0}.', e.left), 'good');
+    else if (e.tooHigh) this.ui.toast(t('Слишком высоко ({0} м): груз унесло. Возьми новый и зайди ниже.', Math.round(e.height)), 'warn');
+    else this.ui.toast(t('Мимо на {0} м. Возьми новый груз и попробуй ещё.', Math.round(e.miss)), 'warn');
     return true;
   }
 
@@ -2350,12 +2417,12 @@ export class Game {
           break;
         case 'KeyK': {
           const problem = this.saveGame('quick');
-          this.ui.toast(problem ? 'Не сохранено: ' + problem : 'Игра сохранена. Загрузить — L.', problem ? 'warn' : 'good');
+          this.ui.toast(problem ? t('Не сохранено: {0}', problem) : t('Игра сохранена. Загрузить — L.'), problem ? 'warn' : 'good');
           break;
         }
         case 'KeyL': {
           const problem = this.loadGame();
-          this.ui.toast(problem ? 'Не загружено: ' + problem : 'Сохранение загружено.', problem ? 'warn' : 'good');
+          this.ui.toast(problem ? t('Не загружено: {0}', problem) : t('Сохранение загружено.'), problem ? 'warn' : 'good');
           break;
         }
         case 'KeyJ':
@@ -2366,7 +2433,7 @@ export class Game {
           break;
         case 'KeyZ':
           this.soundtrack.enabled = !this.soundtrack.enabled;
-          this.ui.toast(this.soundtrack.enabled ? 'Музыка и звуки природы включены.' : 'Музыка и звуки природы выключены.', 'info');
+          this.ui.toast(this.soundtrack.enabled ? t('Музыка и звуки природы включены.') : t('Музыка и звуки природы выключены.'), 'info');
           break;
         case 'KeyO':
           this.ui.menu?.toggle('market');
@@ -2482,7 +2549,7 @@ export class Game {
         const airfield = this._parkedAirfield(s);
         const trial = airfield && this.trials.defs.find((t) => t.airfield === airfield.id);
         if (trial && this._gateSaid !== trial.id && this.worldReady)
-          this.ui.toast(`У полосы стоят ворота в кубический мир «${trial.name}». Меню (J) → вкладка «Миры».`, 'info');
+          this.ui.toast(t('У полосы стоят ворота в кубический мир «{0}». Меню (J) → вкладка «Миры».', trial.name), 'info');
         this._gateSaid = trial ? trial.id : '';
       }
       this._traderWorld.ready = !!this.worldReady;
@@ -2494,14 +2561,14 @@ export class Game {
         for (let i = 0; i < answers.length; i++) {
           const a = answers[i];
           this.agentBridge?.answer(a.name, a.result);
-          if (a.result.at) this.ui.toast(`Агент ${a.name} прилетел: ${this._marketName(a.result.at)}.`, 'info');
+          if (a.result.at) this.ui.toast(t('Агент {0} прилетел: {1}.', a.name, this._marketName(a.result.at)), 'info');
         }
         if (this.worldReady) this.guestView.update(this.guests.view(), this.guests.places, this._guestHeight, sim.t, steps * DT);
       }
-      if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
+      if (this.hangar.tick(steps * DT)) this.ui.toast(t('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.'), 'warn');
       if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
         this.setAircraft(Object.keys(this.hangar.owned)[0]);
-        this.ui.toast('Аппарат по карточке вернулся в ангар. Ты снова на своём.', 'info');
+        this.ui.toast(t('Аппарат по карточке вернулся в ангар. Ты снова на своём.'), 'info');
       }
     }
     if (s.crashed && !this.crashShown) {
@@ -2512,8 +2579,8 @@ export class Game {
       const minded = runway && this.reputation.crashedAt(runway.id) < 0;
       this._reputeNews();
       const note = [
-        this.crashNote || (this.combat.downed ? 'Тебя сбили пираты.' : ''),
-        minded ? `Обломки на полосе: на острове «${this._islandName(this.reputation.islandOfAirfield(runway.id))}» это запомнят.` : '',
+        this.crashNote || (this.combat.downed ? t('Тебя сбили пираты.') : ''),
+        minded ? t('Обломки на полосе: на острове «{0}» это запомнят.', this._islandName(this.reputation.islandOfAirfield(runway.id))) : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -2641,11 +2708,11 @@ export class Game {
           s.controls.flapsDeg < 1 &&
           s.agl < 250 &&
           s.ias > (sim.ac.json.speeds?.approach || 30) * 1.5
-            ? 'Закрылки — F (три раза): сядешь медленнее'
+            ? t('Закрылки — F (три раза): сядешь медленнее')
             : sim.ac.hull && !sim.ac.hull.steerPitch && s.controls.throttle > 0.9
-              ? 'Это судно: оно ходит по воде и не взлетает. Самолёт — в ангаре (G)'
+              ? t('Это судно: оно ходит по воде и не взлетает. Самолёт — в ангаре (G)')
               : '',
-        lever: sim.ac.hull ? 'ХОД' : sim.ac.rotor ? (sim.ac.rotor.vacuum ? 'ТЯГА' : 'ШАГ') : 'ГАЗ',
+        lever: sim.ac.hull ? t('ХОД') : sim.ac.rotor ? (sim.ac.rotor.vacuum ? t('ТЯГА') : t('ШАГ')) : t('ГАЗ'),
         depth: sim.ac.hull ? Math.max(0, waveHeight(s.position.north, s.position.east, sim.t) - s.position.altitude) : -1,
         rpmMax: sim.ac.json.engine.rpmMax,
       });

@@ -4,6 +4,8 @@
 // the aircraft every frame and reacts to the events it returns. The whole state is one plain object,
 // so it can be saved, restored and tested in Node.
 
+import { t } from './text.js';
+
 export const PHASE_NONE = 'none'; // nothing to do (no mission is available)
 export const PHASE_TO_PICKUP = 'toPickup'; // fly to the loading point
 export const PHASE_LOADING = 'loading'; // standing in the circle, the cargo is being loaded
@@ -47,7 +49,7 @@ export function resolvePoint(point, airfields) {
       water: true,
       heading: point.heading || 0,
       elevation: 0,
-      name: point.name || 'на воде',
+      name: point.name || t('на воде'),
       airfield: null,
     };
   }
@@ -60,7 +62,7 @@ export function resolvePoint(point, airfields) {
       pad: true,
       heading: point.heading || 0,
       elevation: null,
-      name: point.name || 'площадка',
+      name: point.name || t('площадка'),
       airfield: null,
     };
   }
@@ -131,13 +133,13 @@ export class MissionSystem {
           heading: 0,
           elevation: 0,
           radius: m.area.radius,
-          name: m.area.name || 'район охоты',
+          name: m.area.name || t('район охоты'),
           airfield: null,
         };
         return { ...m, requires: m.requires || [], from: zone, to: zone, cargoMass: 0, needs: { weapon: true, ...(m.needs || {}) } };
       }
       if (m.kind === 'course') {
-        const gates = m.gates.map((g, i) => gatePoint(g, `кольцо ${i + 1} из ${m.gates.length}`));
+        const gates = m.gates.map((g, i) => gatePoint(g, t('кольцо {0} из {1}', i + 1, m.gates.length)));
         return { ...m, requires: m.requires || [], gates, from: gates[0], to: gates[gates.length - 1], cargoMass: 0 };
       }
       return {
@@ -254,7 +256,7 @@ export class MissionSystem {
       cargo: m.cargo,
       cargoMass: m.cargoMass,
       count: m.count || 0,
-      from: m.kind === 'hunt' ? m.from.name : m.kind === 'course' ? `${m.gates.length} колец` : m.from ? m.from.name : 'вода из моря',
+      from: m.kind === 'hunt' ? m.from.name : m.kind === 'course' ? t('{0} колец', m.gates.length) : m.from ? m.from.name : t('вода из моря'),
       medals: m.medals || null,
       record: this.records[m.id] || null,
       to: m.to.name,

@@ -4,6 +4,7 @@
 // Render space (three.js): x = east, y = up, z = -north. Colours are authored and blended directly
 // in display space (the renderer does no colour conversion); this keeps the shaders cheap.
 
+import { t } from '../i18n.js';
 import * as THREE from 'three';
 
 export const globals = {
@@ -22,11 +23,11 @@ export const globals = {
 // Times of day: where the sun stands and how hazy the air is. The baked shadows of the land are
 // worked out for the same sun (world/terrain-gen.js: bakeLight).
 export const LIGHTS = {
-  morning: { name: 'Утро', elevationDeg: 17, azimuthDeg: 105, haze: 0.00007 },
-  day: { name: 'День', elevationDeg: 38, azimuthDeg: 135, haze: 0.000055 },
-  evening: { name: 'Вечер', elevationDeg: 19, azimuthDeg: 238, haze: 0.000075 },
+  morning: { name: t('Утро'), elevationDeg: 17, azimuthDeg: 105, haze: 0.00007 },
+  day: { name: t('День'), elevationDeg: 38, azimuthDeg: 135, haze: 0.000055 },
+  evening: { name: t('Вечер'), elevationDeg: 19, azimuthDeg: 238, haze: 0.000075 },
   // at night the "sun" is the moon: a dim cool light from the south
-  night: { name: 'Ночь', elevationDeg: 36, azimuthDeg: 165, haze: 0.00005, night: true },
+  night: { name: t('Ночь'), elevationDeg: 36, azimuthDeg: 165, haze: 0.00005, night: true },
 };
 // The order the times of day follow each other in, and the share of the day each takes.
 export const DAY_ORDER = ['morning', 'day', 'evening', 'night'];

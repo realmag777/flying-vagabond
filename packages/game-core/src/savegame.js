@@ -4,6 +4,8 @@
 // the missions and the settings needed to continue exactly where the player was. Where it is kept
 // (browser storage, a file, a server) is not decided here.
 
+import { t } from './text.js';
+
 export const SAVE_VERSION = 1;
 
 // sim, assists, missions: the live objects; extra: { aircraftId, realism, levers, label, savedAt }.
@@ -38,10 +40,10 @@ export function makeSave({
 
 // Why a save cannot be used, or '' if it can.
 export function saveProblem(save, aircraftIds) {
-  if (!save || typeof save !== 'object') return 'сохранение повреждено';
-  if (save.version !== SAVE_VERSION) return 'сохранение сделано в другой версии игры';
-  if (!save.sim || !save.assists || !save.missions) return 'сохранение повреждено';
-  if (aircraftIds && !aircraftIds.includes(save.aircraftId)) return 'в сохранении самолёт, которого больше нет';
+  if (!save || typeof save !== 'object') return t('сохранение повреждено');
+  if (save.version !== SAVE_VERSION) return t('сохранение сделано в другой версии игры');
+  if (!save.sim || !save.assists || !save.missions) return t('сохранение повреждено');
+  if (aircraftIds && !aircraftIds.includes(save.aircraftId)) return t('в сохранении самолёт, которого больше нет');
   return '';
 }
 
@@ -62,7 +64,7 @@ export function describeSave(save, missions) {
   const m = save.missions || {};
   const mission = missions && m.tracked ? missions.byId.get(m.tracked) : null;
   const parts = [];
-  if (mission) parts.push(mission.title + (m.phase === 'carrying' || m.phase === 'unloading' ? ' (груз на борту)' : ''));
-  parts.push(`${m.coins || 0} монет`);
+  if (mission) parts.push(m.phase === 'carrying' || m.phase === 'unloading' ? t('{0} (груз на борту)', mission.title) : mission.title);
+  parts.push(t('{0} монет', m.coins || 0));
   return parts.join(' · ');
 }

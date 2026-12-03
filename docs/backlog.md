@@ -378,3 +378,20 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **`loops.mjs` buys as much as the coins and the hold allow**, not the best quantity; for a dear good the best quantity is smaller, so its "profit" in the table is a lower bound. Found, not done.
 - **Medicine and fuel are hardly worth carrying now** (117 and 35 a trip). Their market levels were set for the old rule. Found, not done.
 - **Mission rewards, the wage of drivers and the prices of quarries were not touched**; whether a quarry now pays back in a sensible time against trade was computed for one hold only, not played. Not verified.
+
+## After the English interface (3 Dec)
+
+- **The English was written by the model that did the work, not by a translator**: the 549 texts of the code and the 76 texts of `data/cultures.json`. Nobody who speaks English as a first language has read them. The 330 older texts of the data came from a translator. Not verified.
+- **Nothing was played in English by a person.** The screens were walked through by a script and the pictures were looked at, at 1600 x 900 only. Narrower windows and phones were not tried. Not verified.
+- **Only the lever of a plane was seen in a picture.** The other names of the first bar of the instruments (`POWER` for a boat, `COLLECTIVE` for a helicopter, `THRUST` for the rocket) were read as text from the canvas; whether `COLLECTIVE` fits before its bar was not looked at. `ATTACK ANGLE` did not fit and became `AOA`. The Russian `УГОЛ АТАКИ` touches its bar too (seen on the Russian picture, it was so before). Found, not done.
+- **A switch of the language in flight loses a flight that is not saved**: the page is loaded again. The menu asks first (a plain browser dialog); it does not save by itself. Found, not done.
+- **A saved game keeps a few names in the language it was written in**: the list of the neighbours' latest deals stores the name of the trader (`residents.js`, `news`). After a change of language the old lines show the old names until they scroll out. Read in the code, not tried in the browser. Not verified.
+- **No plural forms.** English says "+1 coins", as Russian says «+1 монет». The wording was chosen to read well with any number where that was possible ("Passes left: 2"). Found, not done.
+- **The developer panel is half and half in English**: its own words stay Russian (on purpose), the names it takes from the data (craft, goods, islands) are English, and so is the line about guest agents, which is made in `game.js`. Found, not done.
+- **One Russian text reads badly and was kept**: the driver's state «Водитель пласт выработан, отдыхает.» was glued from two pieces and still says the same, because the Russian game was not to change. The English one says "The layer is worked out, the driver is resting." Found, not done.
+- **The check knows one dictionary.** `extract.mjs --check` and the tests look at `en.json` only; a second language needs a loop over `LANGUAGES`. Found, not done.
+- **Outside agents still get the rules in Russian** (`agent-world.js`, `agent-room.js` run in Node, where no translator is plugged in), next to their own English messages. It was so before; a translator could now be plugged in for them. Found, not done.
+- **The names of the times of day** (`LIGHTS` in `render/common.js`) are translated but no screen of the player shows them. Found, not done.
+- **The key help does not fit a window 900 px high** in English: the last lines are reached by scrolling the card. The Russian card was not looked at for this. Not verified.
+- **The game is now loaded by `import('./app.js')` inside one bundle**, so esbuild wraps every module in a function that runs on first use. Speed, old build against new with `compare.mjs`, three rounds: 59.0 / 55.6 / 57.7 frames a second before, 44.2 / 58.1 / 55.5 after. Two rounds are the same within the noise of this machine and one is low; more rounds were not run. Not verified.
+- **Not run after this work**: the screenshot scenarios other than `english`, and Linux with Node 22 (Docker was not started). Not verified.

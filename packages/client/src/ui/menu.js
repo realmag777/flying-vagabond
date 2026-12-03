@@ -2,9 +2,12 @@
 // market, the peoples of the islands, the hangar and the armoury. It replaces the small pop-up windows. While it is open the game is paused.
 //
 // createMenu(root, source, actions):
-//   source()  -> everything the menu shows (see main.js)
+//   source()  -> everything the menu shows (see app.js)
 //   actions   -> { selectMission(id), buyAircraft(id), chooseAircraft(id), buyUpgrade(id), buyWeapon(id), mountWeapon(id) }
 //                each returns '' or the reason of a refusal; onOpen(), onClose()
+
+import { t, sentences, decimal } from '../i18n.js';
+import { createLanguageSwitch } from './language.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -14,28 +17,28 @@ function el(tag, className, text) {
 }
 
 const TABS = [
-  ['map', 'Карта'],
-  ['missions', 'Задания'],
-  ['market', 'Рынок'],
-  ['business', 'Дело'],
-  ['peoples', 'Острова'],
-  ['finds', 'Находки'],
-  ['worlds', 'Миры'],
-  ['hangar', 'Ангар'],
-  ['weapons', 'Оружие'],
+  ['map', t('Карта')],
+  ['missions', t('Задания')],
+  ['market', t('Рынок')],
+  ['business', t('Дело')],
+  ['peoples', t('Острова')],
+  ['finds', t('Находки')],
+  ['worlds', t('Миры')],
+  ['hangar', t('Ангар')],
+  ['weapons', t('Оружие')],
 ];
-const STATUS = { active: 'выполняется', open: 'доступно', done: 'выполнено', locked: 'закрыто', unavailable: 'нужен другой аппарат' };
+const STATUS = { active: t('выполняется'), open: t('доступно'), done: t('выполнено'), locked: t('закрыто'), unavailable: t('нужен другой аппарат') };
 const MISSING = {
-  weapon: 'нужен пулемёт',
-  floats: 'нужен аппарат, который садится на воду',
-  vtol: 'нужен вертолёт',
-  capacity: 'груз слишком тяжёл для этого аппарата',
-  dive: 'нужна ныряющая лодка',
-  space: 'нужна ракета',
+  weapon: t('нужен пулемёт'),
+  floats: t('нужен аппарат, который садится на воду'),
+  vtol: t('нужен вертолёт'),
+  capacity: t('груз слишком тяжёл для этого аппарата'),
+  dive: t('нужна ныряющая лодка'),
+  space: t('нужна ракета'),
 };
-const KIND = { delivery: 'доставка', course: 'трасса на время', drop: 'сброс груза', hunt: 'охота на пиратов' };
+const KIND = { delivery: t('доставка'), course: t('трасса на время'), drop: t('сброс груза'), hunt: t('охота на пиратов') };
 const KIND_COLOR = { delivery: '#ffd23c', course: '#66d9ff', drop: '#ff9a4a', hunt: '#ff5a4a' };
-const MEDAL = { gold: 'золото', silver: 'серебро', bronze: 'бронза', none: 'без медали' };
+const MEDAL = { gold: t('золото'), silver: t('серебро'), bronze: t('бронза'), none: t('без медали') };
 
 export function createMenu(root, source, actions) {
   const overlay = el('div', 'gm gm-hidden');
@@ -47,10 +50,13 @@ export function createMenu(root, source, actions) {
   const close = el('button', 'gm-close', '✕');
   head.append(title, tabs, coins, close);
   const body = el('div', 'gm-body');
-  const foot = el(
-    'div',
-    'gm-foot',
-    'J — карта и задания · O — рынок · I — дело · G — ангар · Esc — закрыть · пока меню открыто, игра стоит на паузе',
+  const foot = el('div', 'gm-foot');
+  foot.append(
+    el('span', '', t('J — карта и задания · O — рынок · I — дело · G — ангар · Esc — закрыть · пока меню открыто, игра стоит на паузе')),
+    // the language: the page is loaded again in it, so a flight that is not saved would be lost
+    createLanguageSwitch('fv-lang-box', () =>
+      window.confirm(t('Страница загрузится заново, несохранённый полёт пропадёт (сохранить — K). Сменить язык?')),
+    ),
   );
   panel.append(head, body, foot);
   overlay.append(panel);
@@ -73,7 +79,7 @@ export function createMenu(root, source, actions) {
   const say = (problem, ok) => {
     // what the action did to the player's name on an island is said in the same note
     const news = actions.takeNews?.() || '';
-    note = problem ? 'Не вышло: ' + problem : ok + (news ? ' · ' + news : '');
+    note = problem ? t('Не вышло: {0}', problem) : ok + (news ? ' · ' + news : '');
     render();
   };
 
@@ -82,16 +88,16 @@ export function createMenu(root, source, actions) {
     const card = el('div', `gm-card gm-mission gm-${m.status}`);
     card.style.setProperty('--accent', KIND_COLOR[m.kind] || '#ffd23c');
     const top = el('div', 'gm-card-top');
-    top.append(el('span', 'gm-kind', KIND[m.kind] || m.kind), el('span', 'gm-reward', `${m.reward} монет`));
+    top.append(el('span', 'gm-kind', KIND[m.kind] || m.kind), el('span', 'gm-reward', t('{0} монет', m.reward)));
     card.append(top, el('div', 'gm-card-title', m.title));
-    let route = `${m.from} → ${m.to}`;
-    if (m.kind === 'course') route = `${m.from}${m.record ? ` · лучший: ${m.record.time.toFixed(1)} с, ${MEDAL[m.record.medal]}` : ''}`;
-    else if (m.kind === 'hunt') route = `${m.from} · пиратов: ${m.count}`;
-    else route += ` · ${m.cargo}, ${m.cargoMass} кг`;
+    let route;
+    if (m.kind === 'course') route = m.record ? t('{0} · лучший: {1} с, {2}', m.from, m.record.time.toFixed(1), MEDAL[m.record.medal]) : m.from;
+    else if (m.kind === 'hunt') route = t('{0} · пиратов: {1}', m.from, m.count);
+    else route = t('{0} → {1} · {2}, {3} кг', m.from, m.to, m.cargo, m.cargoMass);
     card.append(el('div', 'gm-route', route));
-    if (!compact) card.append(el('div', 'gm-text', m.status === 'locked' ? 'Сначала выполни: ' + m.requires.join(', ') : m.text));
+    if (!compact) card.append(el('div', 'gm-text', m.status === 'locked' ? t('Сначала выполни: {0}', m.requires.join(', ')) : m.text));
     if (m.kind === 'course' && !compact)
-      card.append(el('div', 'gm-route', `золото ${m.medals.gold} с · серебро ${m.medals.silver} с · бронза ${m.medals.bronze} с`));
+      card.append(el('div', 'gm-route', t('золото {0} с · серебро {1} с · бронза {2} с', m.medals.gold, m.medals.silver, m.medals.bronze)));
     const bottom = el('div', 'gm-card-bottom');
     bottom.append(
       el(
@@ -101,10 +107,10 @@ export function createMenu(root, source, actions) {
       ),
     );
     if (m.status === 'open' || m.status === 'done') {
-      const b = el('button', 'gm-btn', m.status === 'done' ? 'Ещё раз' : 'Взять');
+      const b = el('button', 'gm-btn', m.status === 'done' ? t('Ещё раз') : t('Взять'));
       b.addEventListener('click', (e) => {
         e.stopPropagation();
-        say(actions.selectMission(m.id), 'Задание выбрано: ' + m.title);
+        say(actions.selectMission(m.id), t('Задание выбрано: {0}', m.title));
       });
       bottom.append(b);
     }
@@ -187,7 +193,7 @@ export function createMenu(root, source, actions) {
         }
         c.font = '600 12px system-ui, sans-serif';
         c.fillStyle = '#fff';
-        c.fillText(`${i.name} · ${Math.round(i.altitude / 1000)} км вверх`, X(i.east), Y(i.north) - 19);
+        c.fillText(t('{0} · {1} км вверх', i.name, Math.round(i.altitude / 1000)), X(i.east), Y(i.north) - 19);
         continue;
       }
       if (i.thumbnail) c.drawImage(i.thumbnail, X(i.east) - half, Y(i.north) - half, half * 2, half * 2);
@@ -201,7 +207,7 @@ export function createMenu(root, source, actions) {
       }
       c.font = '600 12px system-ui, sans-serif';
       c.fillStyle = '#fff';
-      c.fillText(i.name + (i.floating ? ` · ${Math.round(i.altitude)} м` : ''), X(i.east), Y(i.north) - half - 5);
+      c.fillText(i.floating ? t('{0} · {1} м', i.name, Math.round(i.altitude)) : i.name, X(i.east), Y(i.north) - half - 5);
     }
     c.font = '11px system-ui, sans-serif';
     c.fillStyle = 'rgba(255,255,255,0.75)';
@@ -223,7 +229,7 @@ export function createMenu(root, source, actions) {
     for (const q of data.quarries) {
       if (q.north === undefined) continue;
       c.fillStyle = '#ff9a4a';
-      c.fillText('▲ ' + q.name + (q.owned ? ' — твой' : ''), X(q.east), Y(q.north) - 9);
+      c.fillText('▲ ' + (q.owned ? t('{0} — твой', q.name) : q.name), X(q.east), Y(q.north) - 9);
     }
     // resident traders under way
     c.fillStyle = '#ffd27a';
@@ -368,7 +374,7 @@ export function createMenu(root, source, actions) {
     });
     // the side panel: the chosen mission, the list of the others, then what the marks mean
     const shown = data.list.find((m) => m.id === chosenId);
-    side.append(el('div', 'gm-side-head', shown ? 'Задание' : 'Заданий сейчас нет'));
+    side.append(el('div', 'gm-side-head', shown ? t('Задание') : t('Заданий сейчас нет')));
     if (shown) side.append(missionCard(shown, false));
     if (note) side.append(el('div', 'gm-note', note));
     const order = { active: 0, open: 1, done: 2, unavailable: 3, locked: 4 };
@@ -386,9 +392,9 @@ export function createMenu(root, source, actions) {
       });
       rows.append(row);
     }
-    side.append(el('div', 'gm-side-head', `Все задания · ${data.list.length}`), rows);
+    side.append(el('div', 'gm-side-head', t('Все задания · {0}', data.list.length)), rows);
     const legend = el('div', 'gm-legend');
-    legend.append(el('div', 'gm-side-head', 'Как читать карту'));
+    legend.append(el('div', 'gm-side-head', t('Как читать карту')));
     for (const [kind, label] of Object.entries(KIND)) {
       const row = el('div', 'gm-legend-row');
       const dot = el('span', 'gm-dot');
@@ -400,7 +406,9 @@ export function createMenu(root, source, actions) {
       el(
         'div',
         'gm-text',
-        'Кружок — начало задания: нажми на него, появится путь. Серый — пока недоступно. Колесо мыши — ближе и дальше, приблизив, карту можно двигать. Белая стрелка — ты. Пунктирное кольцо — остров в воздухе. ◆ — место для ныряния. ▲ — карьер. ⚓ — причал: там торгуют с воды.',
+        t(
+          'Кружок — начало задания: нажми на него, появится путь. Серый — пока недоступно. Колесо мыши — ближе и дальше, приблизив, карту можно двигать. Белая стрелка — ты. Пунктирное кольцо — остров в воздухе. ◆ — место для ныряния. ▲ — карьер. ⚓ — причал: там торгуют с воды.',
+        ),
       ),
     );
     side.append(legend);
@@ -427,7 +435,7 @@ export function createMenu(root, source, actions) {
   };
 
   const drawHangar = (data) => {
-    if (data.locked) body.append(el('div', 'gm-note', 'Сменить аппарат сейчас нельзя: ' + data.locked + '.'));
+    if (data.locked) body.append(el('div', 'gm-note', t('Сменить аппарат сейчас нельзя: {0}.', data.locked)));
     if (note) body.append(el('div', 'gm-note', note));
     const grid = el('div', 'gm-grid');
     for (const a of data.craft) {
@@ -436,24 +444,24 @@ export function createMenu(root, source, actions) {
       const lent = a.cardLeft > 0 && !a.owned;
       top.append(
         el('span', 'gm-kind', a.tags.join(' · ')),
-        el('span', 'gm-reward', a.owned ? 'в ангаре' : lent ? `по карточке ${Math.ceil(a.cardLeft / 60)} мин` : `${a.price} монет`),
+        el('span', 'gm-reward', a.owned ? t('в ангаре') : lent ? t('по карточке {0} мин', Math.ceil(a.cardLeft / 60)) : t('{0} монет', a.price)),
       );
       card.append(top, el('div', 'gm-card-title', a.name), el('div', 'gm-text', a.text));
       card.append(
-        bar('Скорость', (a.topSpeedKmh || 100) / 1100, a.topSpeedKmh ? `до ${a.topSpeedKmh} км/ч` : '—'),
-        bar('Груз', a.kit.capacity / 400, `${a.kit.capacity} кг`),
+        bar(t('Скорость'), (a.topSpeedKmh || 100) / 1100, a.topSpeedKmh ? t('до {0} км/ч', a.topSpeedKmh) : '—'),
+        bar(t('Груз'), a.kit.capacity / 400, t('{0} кг', a.kit.capacity)),
       );
       const bottom = el('div', 'gm-card-bottom');
-      bottom.append(el('span', 'gm-state', a.current ? 'сейчас летаешь на нём' : ''));
+      bottom.append(el('span', 'gm-state', a.current ? t('сейчас летаешь на нём') : ''));
       if (!a.owned && !lent) {
-        const b = el('button', 'gm-btn', a.affordable ? 'Купить' : 'Не хватает монет');
+        const b = el('button', 'gm-btn', a.affordable ? t('Купить') : t('Не хватает монет'));
         b.disabled = !a.affordable;
-        b.addEventListener('click', () => say(actions.buyAircraft(a.id), 'Куплено: ' + a.name));
+        b.addEventListener('click', () => say(actions.buyAircraft(a.id), t('Куплено: {0}', a.name)));
         bottom.append(b);
       } else if (!a.current) {
-        const b = el('button', 'gm-btn', 'Выбрать');
+        const b = el('button', 'gm-btn', t('Выбрать'));
         b.disabled = !!data.locked;
-        b.addEventListener('click', () => say(actions.chooseAircraft(a.id), 'Ты на ближайшем аэродроме, аппарат: ' + a.name));
+        b.addEventListener('click', () => say(actions.chooseAircraft(a.id), t('Ты на ближайшем аэродроме, аппарат: {0}', a.name)));
         bottom.append(b);
       }
       card.append(bottom);
@@ -461,10 +469,10 @@ export function createMenu(root, source, actions) {
         for (const u of a.upgrades) {
           const row = el('div', 'gm-upgrade');
           row.append(el('span', 'gm-upgrade-name', u.name), el('span', 'gm-pips', '◆'.repeat(u.level) + '◇'.repeat(u.max - u.level)));
-          const b = el('button', 'gm-btn gm-btn-small', u.price === null ? 'максимум' : `${u.price}`);
+          const b = el('button', 'gm-btn gm-btn-small', u.price === null ? t('максимум') : `${u.price}`);
           b.title = u.text;
           b.disabled = u.price === null || data.coins < u.price;
-          b.addEventListener('click', () => say(actions.buyUpgrade(u.id), 'Улучшение установлено: ' + u.name));
+          b.addEventListener('click', () => say(actions.buyUpgrade(u.id), t('Улучшение установлено: {0}', u.name)));
           row.append(b);
           card.append(row);
         }
@@ -479,7 +487,7 @@ export function createMenu(root, source, actions) {
       el(
         'div',
         'gm-text gm-lead',
-        'Пулемёт нужен против пиратов и для заданий-охот. Покупается один раз и переставляется на любой аппарат. Огонь — клавиша Q (держать).',
+        t('Пулемёт нужен против пиратов и для заданий-охот. Покупается один раз и переставляется на любой аппарат. Огонь — клавиша Q (держать).'),
       ),
     );
     if (note) body.append(el('div', 'gm-note', note));
@@ -488,20 +496,23 @@ export function createMenu(root, source, actions) {
       const card = el('div', 'gm-card gm-craft' + (w.mounted ? ' gm-active' : ''));
       card.style.setProperty('--accent', '#ff5a4a');
       const top = el('div', 'gm-card-top');
-      top.append(el('span', 'gm-kind', 'оружие'), el('span', 'gm-reward', w.owned ? 'куплено' : `${w.price} монет`));
+      top.append(el('span', 'gm-kind', t('оружие')), el('span', 'gm-reward', w.owned ? t('куплено') : t('{0} монет', w.price)));
       card.append(top, el('div', 'gm-card-title', w.name), el('div', 'gm-text', w.text));
       card.append(
-        bar('Темп', w.rate / 14, `${w.rate} в секунду`),
-        bar('Урон', w.damage / 34, `${w.damage}`),
-        bar('Дальность', w.range / 800, `${w.range} м`),
+        bar(t('Темп'), w.rate / 14, t('{0} в секунду', w.rate)),
+        bar(t('Урон'), w.damage / 34, `${w.damage}`),
+        bar(t('Дальность'), w.range / 800, t('{0} м', w.range)),
       );
       const bottom = el('div', 'gm-card-bottom');
-      bottom.append(el('span', 'gm-state', w.mounted ? 'установлено' : ''));
+      bottom.append(el('span', 'gm-state', w.mounted ? t('установлено') : ''));
       if (!w.mounted) {
-        const b = el('button', 'gm-btn', w.owned ? 'Установить' : w.affordable ? 'Купить' : 'Не хватает монет');
+        const b = el('button', 'gm-btn', w.owned ? t('Установить') : w.affordable ? t('Купить') : t('Не хватает монет'));
         b.disabled = !w.owned && !w.affordable;
         b.addEventListener('click', () =>
-          say(w.owned ? actions.mountWeapon(w.id) : actions.buyWeapon(w.id), (w.owned ? 'Установлено: ' : 'Куплено и установлено: ') + w.name),
+          say(
+            w.owned ? actions.mountWeapon(w.id) : actions.buyWeapon(w.id),
+            w.owned ? t('Установлено: {0}', w.name) : t('Куплено и установлено: {0}', w.name),
+          ),
         );
         bottom.append(b);
       }
@@ -514,22 +525,22 @@ export function createMenu(root, source, actions) {
   // ----- the market -----
   const coinsText = (p) => (p >= 20 ? p.toFixed(0) : p.toFixed(1));
   // a share as a percentage, a weight as a multiplier: '5%', '1,5%', '1,5'
-  const factor = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+  const factor = (x) => String(Math.round(x * 10) / 10).replace('.', t(','));
   const percent = (share) => factor(share * 100) + '%';
-  const KIND_TEXT = { cheap: 'здесь дёшево', dear: 'здесь дорого', normal: '' };
+  const KIND_TEXT = { cheap: t('здесь дёшево'), dear: t('здесь дорого'), normal: '' };
   const holdBar = (data) => {
     const box = el('div', 'gm-hold');
     const cargo = data.hold.capacityAll - data.hold.capacity; // the cargo of a mission on board
     box.append(
       bar(
-        'Трюм',
+        t('Трюм'),
         (data.hold.mass + cargo) / Math.max(1, data.hold.capacityAll),
-        `${Math.round(data.hold.mass + cargo)} / ${data.hold.capacityAll} кг`,
+        t('{0} / {1} кг', Math.round(data.hold.mass + cargo), data.hold.capacityAll),
       ),
     );
-    const parts = data.hold.list.map((h) => `${h.name} ${Math.round(h.kg)} кг`);
-    if (cargo > 0) parts.push(`груз задания ${Math.round(cargo)} кг`);
-    box.append(el('div', 'gm-text', parts.length ? parts.join(' · ') : 'Трюм пуст.'));
+    const parts = data.hold.list.map((h) => t('{0} {1} кг', h.name, Math.round(h.kg)));
+    if (cargo > 0) parts.push(t('груз задания {0} кг', Math.round(cargo)));
+    box.append(el('div', 'gm-text', parts.length ? parts.join(' · ') : t('Трюм пуст.')));
     return box;
   };
   const drawMarket = (data) => {
@@ -537,13 +548,13 @@ export function createMenu(root, source, actions) {
     const top = el('div', 'gm-market-top');
     const title = el('div', '');
     title.append(
-      el('div', 'gm-card-title', m ? m.name : 'Ты не на рынке'),
+      el('div', 'gm-card-title', m ? m.name : t('Ты не на рынке')),
       el(
         'div',
         'gm-text',
         m
-          ? 'Покупай, что здесь дёшево, и вези туда, где это дорого. Продашь много сразу — цена просядет и потом вернётся.'
-          : 'Торговать можно, стоя на аэродроме острова или на воде у причала (⚓ на карте): сядь или подойди и остановись. Ниже — цены везде.',
+          ? t('Покупай, что здесь дёшево, и вези туда, где это дорого. Продашь много сразу — цена просядет и потом вернётся.')
+          : t('Торговать можно, стоя на аэродроме острова или на воде у причала (⚓ на карте): сядь или подойди и остановись. Ниже — цены везде.'),
       ),
     );
     top.append(title, holdBar(data));
@@ -554,15 +565,15 @@ export function createMenu(root, source, actions) {
       const p = m.people;
       const line = el('div', 'gm-edge' + (edge > 0 ? ' gm-edge-on' : ''));
       line.append(
-        el('b', '', `${p.people}: ты здесь ${p.rankName}.`),
+        el('b', '', t('{0}: ты здесь {1}.', p.people, p.rankName)),
         el(
           'span',
           '',
           edge > 0
-            ? ` Тебе продают на ${percent(edge)} дешевле и платят на ${percent(edge)} больше — цены ниже уже твои.`
+            ? ' ' + t('Тебе продают на {0} дешевле и платят на {0} больше — цены ниже уже твои.', percent(edge))
             : p.next
-              ? ` Цены для тебя обычные. Со ступени «${p.next.rankName}» будут лучше (вкладка «Острова»).`
-              : ' Цены для тебя обычные.',
+              ? ' ' + t('Цены для тебя обычные. Со ступени «{0}» будут лучше (вкладка «Острова»).', p.next.rankName)
+              : ' ' + t('Цены для тебя обычные.'),
         ),
       );
       body.append(line);
@@ -572,15 +583,15 @@ export function createMenu(root, source, actions) {
       // ore waiting in the stores of the player's quarries on this island
       for (const q of data.quarries.filter((x) => x.owned && x.market === m.id && x.store >= 1)) {
         const row = el('div', 'gm-store');
-        row.append(el('span', '', `Склад: ${q.name} — ${Math.round(q.store)} кг (${q.goodName}). Твоя руда, грузится бесплатно.`));
-        const b = el('button', 'gm-btn', 'Погрузить');
-        b.addEventListener('click', () => say(actions.loadOre(q.id), 'Руда в трюме. Вези туда, где она дорога.'));
+        row.append(el('span', '', t('Склад: {0} — {1} кг ({2}). Твоя руда, грузится бесплатно.', q.name, Math.round(q.store), q.goodName)));
+        const b = el('button', 'gm-btn', t('Погрузить'));
+        b.addEventListener('click', () => say(actions.loadOre(q.id), t('Руда в трюме. Вези туда, где она дорога.')));
         row.append(b);
         body.append(row);
       }
       const table = el('div', 'gm-goods');
       const head = el('div', 'gm-goods-row gm-goods-head');
-      for (const t of ['Товар', 'Купить, за кг', 'Продать, за кг', 'В трюме', '']) head.append(el('span', '', t));
+      for (const label of [t('Товар'), t('Купить, за кг'), t('Продать, за кг'), t('В трюме'), '']) head.append(el('span', '', label));
       table.append(head);
       for (const g of m.quote) {
         const row = el('div', 'gm-goods-row gm-goods-' + g.kind);
@@ -589,9 +600,9 @@ export function createMenu(root, source, actions) {
         if (KIND_TEXT[g.kind]) name.append(el('i', 'gm-tag gm-tag-' + g.kind, KIND_TEXT[g.kind]));
         const hint =
           g.kind === 'dear' && g.cheapest
-            ? `дешевле всего: ${g.cheapest.name}, около ${coinsText(g.cheapest.price)}`
+            ? t('дешевле всего: {0}, около {1}', g.cheapest.name, coinsText(g.cheapest.price))
             : g.best
-              ? `дороже всего: ${g.best.name}, около ${coinsText(g.best.price)}`
+              ? t('дороже всего: {0}, около {1}', g.best.name, coinsText(g.best.price))
               : '';
         if (hint) name.append(el('small', '', hint));
         const act = el('span', 'gm-goods-act');
@@ -603,16 +614,28 @@ export function createMenu(root, source, actions) {
         };
         const room = data.hold.capacity - data.hold.mass;
         if (!g.ore) {
-          button('+10', () => say(actions.buyGoods(g.good, 10), `Куплено: ${g.name}, 10 кг`), room < 10);
-          button('Макс', () => say(actions.buyGoods(g.good, Infinity), `Куплено: ${g.name}, сколько влезло и на сколько хватило монет`), room < 1);
+          button('+10', () => say(actions.buyGoods(g.good, 10), t('Куплено: {0}, 10 кг', g.name)), room < 10);
+          button(
+            t('Макс'),
+            () => say(actions.buyGoods(g.good, Infinity), t('Куплено: {0}, сколько влезло и на сколько хватило монет', g.name)),
+            room < 1,
+          );
         }
-        button('−10', () => say(actions.sellGoods(g.good, 10), `Продано: ${g.name}, 10 кг`), g.inHold < 1, true);
-        button('Всё', () => say(actions.sellGoods(g.good, Infinity), `Продано: ${g.name}, всё`), g.inHold < 1, true);
+        button('−10', () => say(actions.sellGoods(g.good, 10), t('Продано: {0}, 10 кг', g.name)), g.inHold < 1, true);
+        button(t('Всё'), () => say(actions.sellGoods(g.good, Infinity), t('Продано: {0}, всё', g.name)), g.inHold < 1, true);
         row.append(
           name,
           el('span', 'gm-num', g.ore ? '—' : coinsText(g.buy * (1 - edge))),
           el('span', 'gm-num gm-num-sell', coinsText(g.sell * (1 + edge)) + (g.moved > 0.15 ? ' ▼' : g.moved < -0.15 ? ' ▲' : '')),
-          el('span', 'gm-num', g.inHold >= 1 ? `${Math.round(g.inHold)} кг` + (g.paidPerKg > 0 ? ` по ${coinsText(g.paidPerKg)}` : '') : '—'),
+          el(
+            'span',
+            'gm-num',
+            g.inHold < 1
+              ? '—'
+              : g.paidPerKg > 0
+                ? t('{0} кг по {1}', Math.round(g.inHold), coinsText(g.paidPerKg))
+                : t('{0} кг', Math.round(g.inHold)),
+          ),
           act,
         );
         table.append(row);
@@ -620,7 +643,7 @@ export function createMenu(root, source, actions) {
       body.append(table);
     }
     // prices on every island
-    body.append(el('div', 'gm-side-head gm-gap', 'Цены на всех островах — за сколько там купят килограмм'));
+    body.append(el('div', 'gm-side-head gm-gap', t('Цены на всех островах — за сколько там купят килограмм')));
     const grid = el('div', 'gm-prices');
     grid.style.gridTemplateColumns = `150px repeat(${data.prices.markets.length}, minmax(0, 1fr))`;
     grid.append(el('span', 'gm-prices-head', ''));
@@ -635,25 +658,32 @@ export function createMenu(root, source, actions) {
     }
     body.append(
       grid,
-      el('div', 'gm-text gm-gap', 'Зелёное — там товар делают, он дёшев: покупай. Жёлтое — там он нужен: вези продавать. Точка — там им не торгуют.'),
+      el(
+        'div',
+        'gm-text gm-gap',
+        t('Зелёное — там товар делают, он дёшев: покупай. Жёлтое — там он нужен: вези продавать. Точка — там им не торгуют.'),
+      ),
     );
     // the neighbours who trade too
     if (data.traders && data.traders.length) {
-      body.append(el('div', 'gm-side-head gm-gap', 'Соседи-торговцы — они возят товар сами, и цены от этого тоже меняются'));
-      for (const t of data.traders) {
-        const what = !t.travelling
-          ? `стоит на рынке: ${t.at}`
-          : t.kg > 0
-            ? `везёт ${t.kg} кг, ${t.good.toLowerCase()}: ${t.from} → ${t.to}`
-            : `идёт порожняком: ${t.from} → ${t.to}`;
-        body.append(el('div', 'gm-text', `${t.kind === 'plane' ? '✈' : '⛴'} ${t.name} — ${what}. Наторговал ${t.profit} монет.`));
+      body.append(el('div', 'gm-side-head gm-gap', t('Соседи-торговцы — они возят товар сами, и цены от этого тоже меняются')));
+      for (const tr of data.traders) {
+        const who = (tr.kind === 'plane' ? '✈' : '⛴') + ' ' + tr.name;
+        const what = !tr.travelling
+          ? t('{0} — стоит на рынке: {1}. Наторговал {2} монет.', who, tr.at, tr.profit)
+          : tr.kg > 0
+            ? t('{0} — везёт {1} кг, {2}: {3} → {4}. Наторговал {5} монет.', who, tr.kg, tr.good.toLowerCase(), tr.from, tr.to, tr.profit)
+            : t('{0} — идёт порожняком: {1} → {2}. Наторговал {3} монет.', who, tr.from, tr.to, tr.profit);
+        body.append(el('div', 'gm-text', what));
       }
       if (data.deals.length) {
-        body.append(el('div', 'gm-side-head gm-gap', 'Последние сделки соседей'));
+        body.append(el('div', 'gm-side-head gm-gap', t('Последние сделки соседей')));
         for (const d of data.deals) {
           const minutes = Math.max(0, Math.round(d.ago / 60));
-          const when = minutes < 1 ? 'только что' : `${minutes} мин назад`;
-          body.append(el('div', 'gm-text', `${d.name}: ${d.kg} кг, ${d.good.toLowerCase()} — ${d.place}, выручил ${d.coins} монет · ${when}`));
+          const when = minutes < 1 ? t('только что') : t('{0} мин назад', minutes);
+          body.append(
+            el('div', 'gm-text', t('{0}: {1} кг, {2} — {3}, выручил {4} монет · {5}', d.name, d.kg, d.good.toLowerCase(), d.place, d.coins, when)),
+          );
         }
       }
     }
@@ -661,25 +691,25 @@ export function createMenu(root, source, actions) {
 
   // what a hired driver is doing, in words
   const DRIVER_STATUS = {
-    idle: 'заводит мотор',
-    digging: 'сгребает руду',
-    hauling: 'везёт руду на склад',
-    full: 'ждёт: склад полон, вывези руду',
-    unpaid: 'ждёт: нечем заплатить за ходку',
-    done: 'пласт выработан, отдыхает',
-    driven: 'ждёт, пока ты за рулём',
+    idle: t('Водитель заводит мотор.'),
+    digging: t('Водитель сгребает руду.'),
+    hauling: t('Водитель везёт руду на склад.'),
+    full: t('Водитель ждёт: склад полон, вывези руду.'),
+    unpaid: t('Водитель ждёт: нечем заплатить за ходку.'),
+    done: t('Водитель пласт выработан, отдыхает.'),
+    driven: t('Водитель ждёт, пока ты за рулём.'),
   };
 
   // ----- "the business": the ways of earning and the quarries -----
   const drawBusiness = (data) => {
     if (note) body.append(el('div', 'gm-note', note));
-    body.append(el('div', 'gm-text gm-lead', 'Пять способов заработать. Ни один не обязателен — можно просто летать.'));
+    body.append(el('div', 'gm-text gm-lead', t('Пять способов заработать. Ни один не обязателен — можно просто летать.')));
     const ways = el('div', 'gm-grid');
     const way = (title, coinsEarned, color, lines, button) => {
       const card = el('div', 'gm-card');
       card.style.setProperty('--accent', color);
       const top = el('div', 'gm-card-top');
-      top.append(el('span', 'gm-kind', 'путь'), el('span', 'gm-reward', `принёс ${Math.round(coinsEarned)} монет`));
+      top.append(el('span', 'gm-kind', t('путь')), el('span', 'gm-reward', t('принёс {0} монет', Math.round(coinsEarned))));
       card.append(top, el('div', 'gm-card-title', title));
       for (const line of lines) card.append(el('div', 'gm-text', line));
       const bottom = el('div', 'gm-card-bottom');
@@ -692,52 +722,56 @@ export function createMenu(root, source, actions) {
     };
     const open = data.list.filter((x) => x.status === 'open').length;
     way(
-      'Задания',
+      t('Задания'),
       data.ledger.missions,
       KIND_COLOR.delivery,
-      ['Доставки, трассы на время, сброс груза. Монеты сразу, вкладывать ничего не нужно.', `Сейчас доступно: ${open}.`],
-      ['Карта заданий', 'map'],
+      [t('Доставки, трассы на время, сброс груза. Монеты сразу, вкладывать ничего не нужно.'), t('Сейчас доступно: {0}.', open)],
+      [t('Карта заданий'), 'map'],
     );
-    const routes = data.routes.map((r) => `${r.name}: ${r.from} → ${r.to}, около +${coinsText(r.margin)} за кг`);
+    const routes = data.routes.map((r) => t('{0}: {1} → {2}, около +{3} за кг', r.name, r.from, r.to, coinsText(r.margin)));
     way(
-      'Торговля',
+      t('Торговля'),
       data.ledger.trade,
       '#7fe0a0',
       [
-        'Купил, где дёшево, — продал, где дорого. Чем больше трюм, тем больше прибыль с рейса.',
-        ...(routes.length ? ['Сейчас выгодно:', ...routes] : []),
+        t('Купил, где дёшево, — продал, где дорого. Чем больше трюм, тем больше прибыль с рейса.'),
+        ...(routes.length ? [t('Сейчас выгодно:'), ...routes] : []),
       ],
-      ['Рынок и цены', 'market'],
+      [t('Рынок и цены'), 'market'],
     );
     const mine = data.quarries.filter((q) => q.owned).length;
     way(
-      'Добыча',
+      t('Добыча'),
       data.ledger.mining,
       '#ff9a4a',
       [
-        'Купи карьер, сгреби руду грузовиком, свези на склад, вывези самолётом и продай. Копать можно самому — тогда весь доход твой — или нанять водителя за долю.',
-        mine ? `Твоих карьеров: ${mine}.` : 'Карьеров у тебя пока нет — они ниже.',
+        t(
+          'Купи карьер, сгреби руду грузовиком, свези на склад, вывези самолётом и продай. Копать можно самому — тогда весь доход твой — или нанять водителя за долю.',
+        ),
+        mine ? t('Твоих карьеров: {0}.', mine) : t('Карьеров у тебя пока нет — они ниже.'),
       ],
-      ['Цены на руду', 'market'],
+      [t('Цены на руду'), 'market'],
     );
     way(
-      'Охота на пиратов',
+      t('Охота на пиратов'),
       data.ledger.hunting,
       KIND_COLOR.hunt,
-      ['Награда за каждого сбитого и за задания-охоты. Нужен пулемёт.'],
-      ['Оружие', 'weapons'],
+      [t('Награда за каждого сбитого и за задания-охоты. Нужен пулемёт.')],
+      [t('Оружие'), 'weapons'],
     );
     way(
-      'Рыбалка',
+      t('Рыбалка'),
       data.ledger.fishing,
       '#66d9ff',
       [
-        'Сядь на воду или подойди на лодке, остановись и жми E. Поплавок дёрнулся — снова E. Улов идёт в трюм, продаётся на рынках; за редкую рыбу платят сразу.',
-        `Поймано ${Math.round(data.fishing.caught)} кг, видов ${data.fishing.kinds} из ${data.fishing.of}. В открытом море берегись акул.`,
+        t(
+          'Сядь на воду или подойди на лодке, остановись и жми E. Поплавок дёрнулся — снова E. Улов идёт в трюм, продаётся на рынках; за редкую рыбу платят сразу.',
+        ),
+        t('Поймано {0} кг, видов {1} из {2}. В открытом море берегись акул.', Math.round(data.fishing.caught), data.fishing.kinds, data.fishing.of),
       ],
-      ['Где рыба дорога', 'market'],
+      [t('Где рыба дорога'), 'market'],
     );
-    body.append(ways, el('div', 'gm-side-head gm-gap', 'Карьеры'));
+    body.append(ways, el('div', 'gm-side-head gm-gap', t('Карьеры')));
     const grid = el('div', 'gm-grid');
     for (const q of data.quarries) {
       const card = el('div', 'gm-card' + (q.owned ? ' gm-active' : ''));
@@ -745,7 +779,7 @@ export function createMenu(root, source, actions) {
       const top = el('div', 'gm-card-top');
       top.append(
         el('span', 'gm-kind', `${q.place} · ${q.goodName}`),
-        el('span', 'gm-reward', q.owned ? 'твой' : q.taken ? 'куплен агентом' : `${q.price} монет`),
+        el('span', 'gm-reward', q.owned ? t('твой') : q.taken ? t('куплен агентом') : t('{0} монет', q.price)),
       );
       card.append(top, el('div', 'gm-card-title', q.name));
       // a quarry an outside agent has bought in this world is not for sale any more
@@ -754,7 +788,12 @@ export function createMenu(root, source, actions) {
           el(
             'div',
             'gm-text',
-            `Этот карьер купил ИИ-агент «${q.ownerId.replace(/^agent:/, '')}». В земле ${Math.round(q.left)} кг, на складе ${Math.round(q.store)} кг.`,
+            t(
+              'Этот карьер купил ИИ-агент «{0}». В земле {1} кг, на складе {2} кг.',
+              q.ownerId.replace(/^agent:/, ''),
+              Math.round(q.left),
+              Math.round(q.store),
+            ),
           ),
         );
         grid.append(card);
@@ -762,12 +801,12 @@ export function createMenu(root, source, actions) {
       }
       if (q.owned) {
         card.append(
-          bar(`Пласт ${q.layer}/${q.layers}`, q.progress, `${Math.round(q.progress * 100)}%`),
-          el('div', 'gm-route', `В земле ${Math.round(q.left)} кг · на складе ${Math.round(q.store)} кг`),
+          bar(t('Пласт {0}/{1}', q.layer, q.layers), q.progress, `${Math.round(q.progress * 100)}%`),
+          el('div', 'gm-route', t('В земле {0} кг · на складе {1} кг', Math.round(q.left), Math.round(q.store))),
           el(
             'div',
             'gm-text',
-            q.done ? (q.nextLayerPrice === null ? 'Карьер выработан полностью.' : 'Пласт выработан. Глубже руды больше.') : q.hint,
+            q.done ? (q.nextLayerPrice === null ? t('Карьер выработан полностью.') : t('Пласт выработан. Глубже руды больше.')) : q.hint,
           ),
         );
         const d = q.driver;
@@ -777,41 +816,48 @@ export function createMenu(root, source, actions) {
               'div',
               'gm-text',
               d.hired
-                ? `Водитель ${DRIVER_STATUS[d.status] || ''}. Привёз ${Math.round(d.brought)} кг за ${d.loads} ходок, получил ${d.paid} монет.`
-                : `Водителя нет. Наёмный копает и возит сам, берёт ${Math.round(d.wageShare * 100)}% цены руды: около ${d.wagePerLoad} монет за полный кузов.`,
+                ? sentences(
+                    DRIVER_STATUS[d.status] || '',
+                    t('Привёз {0} кг за {1} ходок, получил {2} монет.', Math.round(d.brought), d.loads, d.paid),
+                  )
+                : t(
+                    'Водителя нет. Наёмный копает и возит сам, берёт {0}% цены руды: около {1} монет за полный кузов.',
+                    Math.round(d.wageShare * 100),
+                    d.wagePerLoad,
+                  ),
             ),
           );
       } else {
         card.append(
-          el('div', 'gm-route', `Руды в первом пласте: ${Math.round(q.total)} кг`),
-          el('div', 'gm-text', `Если продать всю там, где она дороже всего, выйдет около ${q.worth} монет. Глубже — ещё два пласта.`),
+          el('div', 'gm-route', t('Руды в первом пласте: {0} кг', Math.round(q.total))),
+          el('div', 'gm-text', t('Если продать всю там, где она дороже всего, выйдет около {0} монет. Глубже — ещё два пласта.', q.worth)),
         );
       }
       const bottom = el('div', 'gm-card-bottom');
-      bottom.append(el('span', 'gm-state', q.owned && q.done && q.nextLayerPrice === null ? 'выработан' : ''));
+      bottom.append(el('span', 'gm-state', q.owned && q.done && q.nextLayerPrice === null ? t('выработан') : ''));
       if (q.owned && q.driver && actions.hireDriver && !(q.done && q.nextLayerPrice === null && !q.driver.hired)) {
-        const b = el('button', 'gm-btn gm-btn-second', q.driver.hired ? 'Рассчитать водителя' : 'Нанять водителя');
+        const b = el('button', 'gm-btn gm-btn-second', q.driver.hired ? t('Рассчитать водителя') : t('Нанять водителя'));
         b.addEventListener('click', () =>
           q.driver.hired
-            ? say(actions.dismissDriver(q.id), 'Водитель рассчитан. Грузовик ждёт тебя.')
-            : say(actions.hireDriver(q.id), `Водитель нанят: ${q.name}. Он копает и возит на склад, платишь за каждую ходку.`),
+            ? say(actions.dismissDriver(q.id), t('Водитель рассчитан. Грузовик ждёт тебя.'))
+            : say(actions.hireDriver(q.id), t('Водитель нанят: {0}. Он копает и возит на склад, платишь за каждую ходку.', q.name)),
         );
         bottom.append(b);
       }
       if (!q.owned) {
-        const b = el('button', 'gm-btn', q.affordable ? 'Купить' : 'Не хватает монет');
+        const b = el('button', 'gm-btn', q.affordable ? t('Купить') : t('Не хватает монет'));
         b.disabled = !q.affordable;
-        b.addEventListener('click', () => say(actions.buyQuarry(q.id), `Карьер твой: ${q.name}. Лети на остров и садись в грузовик.`));
+        b.addEventListener('click', () => say(actions.buyQuarry(q.id), t('Карьер твой: {0}. Лети на остров и садись в грузовик.', q.name)));
         bottom.append(b);
       } else if (q.done && q.nextLayerPrice !== null) {
-        const b = el('button', 'gm-btn', `Следующий пласт · ${q.nextLayerPrice}`);
+        const b = el('button', 'gm-btn', t('Следующий пласт · {0}', q.nextLayerPrice));
         b.disabled = data.coins < q.nextLayerPrice;
-        b.addEventListener('click', () => say(actions.buyLayer(q.id), 'Новый пласт открыт.'));
+        b.addEventListener('click', () => say(actions.buyLayer(q.id), t('Новый пласт открыт.')));
         bottom.append(b);
       } else if (!q.done && actions.driveTruck) {
-        const b = el('button', 'gm-btn', q.inTruck ? 'Вернуться в самолёт' : 'Сесть в грузовик');
+        const b = el('button', 'gm-btn', q.inTruck ? t('Вернуться в самолёт') : t('Сесть в грузовик'));
         b.disabled = !q.canDrive;
-        b.title = q.canDrive ? '' : 'Сядь и остановись на аэродроме этого острова';
+        b.title = q.canDrive ? '' : t('Сядь и остановись на аэродроме этого острова');
         b.addEventListener('click', () => {
           const problem = actions.driveTruck(q.id);
           if (problem) say(problem, '');
@@ -827,14 +873,14 @@ export function createMenu(root, source, actions) {
 
   // ----- the peoples of the islands: the name the player has made among each of them -----
   const DEED = {
-    mission: 'задание',
-    trade: 'товар',
-    find: 'находка',
-    trial: 'кубический мир',
-    pirate: 'сбитый пират',
-    fire: 'пожар',
-    cargoLost: 'потерянный груз',
-    crash: 'авария на полосе',
+    mission: t('задание'),
+    trade: t('товар'),
+    find: t('находка'),
+    trial: t('кубический мир'),
+    pirate: t('сбитый пират'),
+    fire: t('пожар'),
+    cargoLost: t('потерянный груз'),
+    crash: t('авария на полосе'),
   };
   const RANK_COLOR = ['#7f8fa0', '#66d9ff', '#7fe0a0', '#ffd23c'];
   const drawPeoples = (data) => {
@@ -843,7 +889,9 @@ export function createMenu(root, source, actions) {
       el(
         'div',
         'gm-text gm-lead',
-        'На каждом острове свой народ, и у каждого своя память. Имя зарабатывают делом: довёз груз, привёз нужный товар, сбил пирата, потушил пожар, нашёл что-то рядом. Потерял их груз или разбился на их полосе — имя падает. Чем выше имя, тем лучше цены на рынке острова и награда за задания, которые там начинаются; за каждую новую ступень дарят монеты.',
+        t(
+          'На каждом острове свой народ, и у каждого своя память. Имя зарабатывают делом: довёз груз, привёз нужный товар, сбил пирата, потушил пожар, нашёл что-то рядом. Потерял их груз или разбился на их полосе — имя падает. Чем выше имя, тем лучше цены на рынке острова и награда за задания, которые там начинаются; за каждую новую ступень дарят монеты.',
+        ),
       ),
     );
     if (note) body.append(el('div', 'gm-note', note));
@@ -856,30 +904,30 @@ export function createMenu(root, source, actions) {
       card.append(top, el('div', 'gm-card-title', p.people), el('div', 'gm-text', p.text));
       card.append(
         bar(
-          p.next ? `до «${p.next.rankName}»` : 'имя',
+          p.next ? t('до «{0}»', p.next.rankName) : t('имя'),
           p.progress,
-          p.next ? `${Math.floor(p.points)} из ${p.next.at}` : `${Math.floor(p.points)} из 100`,
+          p.next ? t('{0} из {1}', Math.floor(p.points), p.next.at) : t('{0} из 100', Math.floor(p.points)),
         ),
       );
-      card.append(el('div', 'gm-route', `«${p.greeting}»`));
+      card.append(el('div', 'gm-route', t('«{0}»', p.greeting)));
       const liked = p.values.filter((v) => v.weight > 1).map((v) => `${v.name} ×${factor(v.weight)}`);
       const cold = p.values.filter((v) => v.weight < 1).map((v) => v.name);
-      if (liked.length) card.append(el('div', 'gm-text', 'Ценят: ' + liked.join(', ') + '.'));
-      if (p.goods.length) card.append(el('div', 'gm-text', 'Особенно ждут: ' + p.goods.map((g) => g.name.toLowerCase()).join(', ') + '.'));
-      if (cold.length) card.append(el('div', 'gm-text gm-people-cold', 'Мало ценят: ' + cold.join(', ') + '.'));
+      if (liked.length) card.append(el('div', 'gm-text', t('Ценят: {0}.', liked.join(', '))));
+      if (p.goods.length) card.append(el('div', 'gm-text', t('Особенно ждут: {0}.', p.goods.map((g) => g.name.toLowerCase()).join(', '))));
+      if (cold.length) card.append(el('div', 'gm-text gm-people-cold', t('Мало ценят: {0}.', cold.join(', '))));
       const gives = [];
-      if (p.market) gives.push(p.edge > 0 ? `цены на рынке лучше на ${percent(p.edge)}` : 'цены на рынке обычные');
-      else gives.push('рынка здесь нет');
-      gives.push(p.missionBonus > 0 ? `награда за задания отсюда +${percent(p.missionBonus)}` : 'награда за задания обычная');
-      card.append(el('div', 'gm-text gm-people-gives', 'Сейчас: ' + gives.join(', ') + '.'));
+      if (p.market) gives.push(p.edge > 0 ? t('цены на рынке лучше на {0}', percent(p.edge)) : t('цены на рынке обычные'));
+      else gives.push(t('рынка здесь нет'));
+      gives.push(p.missionBonus > 0 ? t('награда за задания отсюда +{0}', percent(p.missionBonus)) : t('награда за задания обычная'));
+      card.append(el('div', 'gm-text gm-people-gives', t('Сейчас: {0}.', gives.join(', '))));
       const bottom = el('div', 'gm-card-bottom');
       bottom.append(
-        el('span', 'gm-people-next', p.next ? `За ступень «${p.next.rankName}» подарят ${p.next.gift} монет.` : 'Выше имени не бывает.'),
+        el('span', 'gm-people-next', p.next ? t('За ступень «{0}» подарят {1} монет.', p.next.rankName, p.next.gift) : t('Выше имени не бывает.')),
         el(
           'span',
           'gm-people-last',
           p.last && DEED[p.last.deed]
-            ? `последнее: ${DEED[p.last.deed]}, ${p.last.points > 0 ? '+' : '−'}${Math.abs(p.last.points).toFixed(1).replace('.', ',')}`
+            ? t('последнее: {0}, {1}', DEED[p.last.deed], (p.last.points > 0 ? '+' : '−') + decimal(Math.abs(p.last.points)))
             : '',
         ),
       );
@@ -896,11 +944,17 @@ export function createMenu(root, source, actions) {
       el(
         'div',
         'gm-text gm-lead',
-        `В архипелаге спрятано ${finds.list.length} вещей: места, существа, чьи-то следы. Найдено ${finds.count}, это принесло ${finds.earned} монет. Подлети поближе, сядь рядом или нырни — и находка попадёт сюда.`,
+        t(
+          'В архипелаге спрятано {0} вещей: места, существа, чьи-то следы. Найдено {1}, это принесло {2} монет. Подлети поближе, сядь рядом или нырни — и находка попадёт сюда.',
+          finds.list.length,
+          finds.count,
+          finds.earned,
+        ),
       ),
     );
     const sets = el('div', 'gm-finds-sets');
-    for (const s of finds.sets) sets.append(el('span', 'gm-finds-set' + (s.done ? ' gm-finds-set-done' : ''), `${s.name}: ${s.found} из ${s.of}`));
+    for (const s of finds.sets)
+      sets.append(el('span', 'gm-finds-set' + (s.done ? ' gm-finds-set-done' : ''), t('{0}: {1} из {2}', s.name, s.found, s.of)));
     body.append(sets);
     // what the world gives back as the finds add up
     for (const rung of finds.ladder || [])
@@ -908,7 +962,7 @@ export function createMenu(root, source, actions) {
         el(
           'div',
           'gm-text gm-ladder' + (rung.done ? ' gm-ladder-done' : ''),
-          rung.done ? `✦ ${rung.name}. ${rung.text}` : `За ${rung.at} находок мир чем-то ответит (осталось ${rung.at - finds.count}).`,
+          rung.done ? `✦ ${rung.name}. ${rung.text}` : t('За {0} находок мир чем-то ответит (осталось {1}).', rung.at, rung.at - finds.count),
         ),
       );
     const grid = el('div', 'gm-grid');
@@ -917,8 +971,8 @@ export function createMenu(root, source, actions) {
       card.style.setProperty('--accent', f.found ? '#ffe680' : '#4a6480');
       const top = el('div', 'gm-card-top');
       top.append(
-        el('span', 'gm-kind', (f.found ? 'найдено' : 'не найдено') + (f.when === 'night' ? ' · только ночью' : '')),
-        el('span', 'gm-reward', `${f.found ? '+' : ''}${f.reward} монет`),
+        el('span', 'gm-kind', (f.found ? t('найдено') : t('не найдено')) + (f.when === 'night' ? ' · ' + t('только ночью') : '')),
+        el('span', 'gm-reward', t('{0} монет', (f.found ? '+' : '') + f.reward)),
       );
       card.append(top, el('div', 'gm-card-title', f.name), el('div', 'gm-text', f.text));
       grid.append(card);
@@ -928,14 +982,16 @@ export function createMenu(root, source, actions) {
 
   // ----- the cube worlds: games inside the game -----
   const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-  const WORLD_MEDAL = { gold: 'золото', silver: 'серебро', bronze: 'бронза', '': 'без медали' };
+  const WORLD_MEDAL = { gold: t('золото'), silver: t('серебро'), bronze: t('бронза'), '': t('без медали') };
   const drawWorlds = (data) => {
     if (note) body.append(el('div', 'gm-note', note));
     body.append(
       el(
         'div',
         'gm-text gm-lead',
-        'Кубические миры — маленькие игры внутри игры. У некоторых аэродромов стоят ворота из кубов: сядь, остановись и входи. Внутри ты идёшь пешком по полосе препятствий над лавой до ворот в конце. На время, с медалями; в каждом мире спрятаны три кристалла.',
+        t(
+          'Кубические миры — маленькие игры внутри игры. У некоторых аэродромов стоят ворота из кубов: сядь, остановись и входи. Внутри ты идёшь пешком по полосе препятствий над лавой до ворот в конце. На время, с медалями; в каждом мире спрятаны три кристалла.',
+        ),
       ),
     );
     const grid = el('div', 'gm-grid');
@@ -944,24 +1000,30 @@ export function createMenu(root, source, actions) {
       card.style.setProperty('--accent', '#c58cff');
       const top = el('div', 'gm-card-top');
       top.append(
-        el('span', 'gm-kind', `${w.place} · сложность ${'★'.repeat(w.difficulty)}`),
-        el('span', 'gm-reward', w.done ? 'пройден' : `${w.reward} монет`),
+        el('span', 'gm-kind', t('{0} · сложность {1}', w.place, '★'.repeat(w.difficulty))),
+        el('span', 'gm-reward', w.done ? t('пройден') : t('{0} монет', w.reward)),
       );
       card.append(
         top,
         el('div', 'gm-card-title', w.name),
         el('div', 'gm-text', w.text),
-        el('div', 'gm-route', `Медали: золото до ${clock(w.times.gold)} · серебро до ${clock(w.times.silver)} · бронза до ${clock(w.times.bronze)}`),
         el(
           'div',
           'gm-route',
-          w.done ? `Твоё лучшее время ${clock(w.best)} — ${WORLD_MEDAL[w.medal]} · кристаллы ${w.crystals} из 3` : `Кристаллы ${w.crystals} из 3`,
+          t('Медали: золото до {0} · серебро до {1} · бронза до {2}', clock(w.times.gold), clock(w.times.silver), clock(w.times.bronze)),
+        ),
+        el(
+          'div',
+          'gm-route',
+          w.done
+            ? t('Твоё лучшее время {0} — {1} · кристаллы {2} из 3', clock(w.best), WORLD_MEDAL[w.medal], w.crystals)
+            : t('Кристаллы {0} из 3', w.crystals),
         ),
         el('div', 'gm-text', w.hint),
       );
       const bottom = el('div', 'gm-card-bottom');
       bottom.append(el('span', 'gm-state', ''));
-      const b = el('button', 'gm-btn', w.done ? 'Пройти ещё раз' : 'Войти');
+      const b = el('button', 'gm-btn', w.done ? t('Пройти ещё раз') : t('Войти'));
       b.disabled = !w.canEnter;
       b.addEventListener('click', () => {
         const problem = actions.enterTrial(w.id);

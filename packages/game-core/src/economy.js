@@ -11,6 +11,8 @@
 // account, the resident traders (residents.js) and, later, outside agents are the others. The prices
 // are common: whoever sells pushes them down for everybody.
 
+import { t } from './text.js';
+
 export const DEFAULT_ECONOMY_CONFIG = {
   priceFactor: 1, // multiplier of every price
   spread: 0.12, // buying costs this much more than selling brings
@@ -231,11 +233,11 @@ export class Economy {
   // capacity: kg the craft can still take (its hold minus the cargo of a mission).
   buy(marketId, goodId, kg, capacity, who = this.player) {
     const market = this.marketById.get(marketId);
-    if (!market || this._nominal(market, goodId) === null) return 'здесь этим не торгуют';
-    if (!(kg > 0)) return 'нечего покупать';
-    if (this.holdMass(who) + kg > capacity + 1e-6) return `в трюм влезет ещё ${Math.max(0, Math.floor(capacity - this.holdMass(who)))} кг`;
+    if (!market || this._nominal(market, goodId) === null) return t('здесь этим не торгуют');
+    if (!(kg > 0)) return t('нечего покупать');
+    if (this.holdMass(who) + kg > capacity + 1e-6) return t('в трюм влезет ещё {0} кг', Math.max(0, Math.floor(capacity - this.holdMass(who))));
     const cost = Math.ceil(this._cost(market, goodId, kg) * (1 - this.edge(marketId, who)));
-    if (cost > who.wallet.coins) return `не хватает ${cost - who.wallet.coins} монет`;
+    if (cost > who.wallet.coins) return t('не хватает {0} монет', cost - who.wallet.coins);
     who.wallet.coins -= cost;
     this.glut[`${marketId}:${goodId}`] = (this.glut[`${marketId}:${goodId}`] || 0) - kg;
     this._put(goodId, kg, cost, 0, who);
@@ -259,9 +261,9 @@ export class Economy {
 
   sell(marketId, goodId, kg, who = this.player) {
     const market = this.marketById.get(marketId);
-    if (!market || this._nominal(market, goodId) === null) return 'здесь это не покупают';
+    if (!market || this._nominal(market, goodId) === null) return t('здесь это не покупают');
     const item = who.hold[goodId];
-    if (!item || !(kg > 0)) return 'нечего продавать';
+    if (!item || !(kg > 0)) return t('нечего продавать');
     kg = Math.min(kg, item.kg);
     const revenue = Math.floor(this._revenue(market, goodId, kg) * (1 + this.edge(marketId, who)));
     const share = kg / item.kg;
@@ -478,9 +480,9 @@ export class Economy {
   // who: the account that buys (the player if not given). A quarry has one owner.
   buyQuarry(id, who = this.player) {
     const q = this.quarryById.get(id);
-    if (!q) return 'такого карьера нет';
-    if (this.owned[id]) return this.quarryOwner(id) === who ? 'карьер уже твой' : 'карьер уже куплен другим';
-    if (who.wallet.coins < q.price) return `не хватает ${q.price - who.wallet.coins} монет`;
+    if (!q) return t('такого карьера нет');
+    if (this.owned[id]) return this.quarryOwner(id) === who ? t('карьер уже твой') : t('карьер уже куплен другим');
+    if (who.wallet.coins < q.price) return t('не хватает {0} монет', q.price - who.wallet.coins);
     who.wallet.coins -= q.price;
     this.owned[id] = this._openLayer(q, 1);
     if (who !== this.player) this.owned[id].owner = who.id;
@@ -490,11 +492,11 @@ export class Economy {
   buyLayer(id, who = this.player) {
     const q = this.quarryById.get(id);
     const state = this.owned[id];
-    if (!q || !state || this.quarryOwner(id) !== who) return 'карьер не куплен';
-    if (this.quarryLeft(id) > 0) return 'сначала выработай этот пласт';
+    if (!q || !state || this.quarryOwner(id) !== who) return t('карьер не куплен');
+    if (this.quarryLeft(id) > 0) return t('сначала выработай этот пласт');
     const price = this.layerPrice(id);
-    if (price === null) return 'глубже копать некуда: карьер выработан полностью';
-    if (who.wallet.coins < price) return `не хватает ${price - who.wallet.coins} монет`;
+    if (price === null) return t('глубже копать некуда: карьер выработан полностью');
+    if (who.wallet.coins < price) return t('не хватает {0} монет', price - who.wallet.coins);
     who.wallet.coins -= price;
     this.owned[id] = this._openLayer(q, state.layer + 1);
     return '';
@@ -541,10 +543,10 @@ export class Economy {
   loadFromStore(id, kg, capacity, who = this.player) {
     const q = this.quarryById.get(id);
     const state = this.owned[id];
-    if (!q || !state || this.quarryOwner(id) !== who) return 'карьер не куплен';
-    if (state.store < 0.5) return 'склад карьера пуст';
+    if (!q || !state || this.quarryOwner(id) !== who) return t('карьер не куплен');
+    if (state.store < 0.5) return t('склад карьера пуст');
     const room = capacity - this.holdMass(who);
-    if (room < 1) return 'трюм полон';
+    if (room < 1) return t('трюм полон');
     kg = Math.min(kg, state.store, room);
     state.store -= kg;
     this._put(q.good, kg, 0, kg, who);

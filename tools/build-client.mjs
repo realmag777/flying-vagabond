@@ -36,6 +36,12 @@ export async function buildClient({ dev = false } = {}) {
   mkdirSync(join(dist, 'textures'), { recursive: true });
   if (existsSync(pictures))
     for (const name of readdirSync(pictures)) if (name.endsWith('.webp')) copyFileSync(join(pictures, name), join(dist, 'textures', name));
+  // the dictionaries of the other languages (data/i18n/en.json ...): the page loads the one it needs
+  const languages = join(root, 'data', 'i18n');
+  mkdirSync(join(dist, 'i18n'), { recursive: true });
+  for (const name of readdirSync(languages))
+    if (/^[a-z]{2}\.json$/.test(name))
+      writeFileSync(join(dist, 'i18n', name), JSON.stringify(JSON.parse(readFileSync(join(languages, name), 'utf8'))));
   const sizes = {};
   let total = { raw: 0, gzip: 0, brotli: 0 };
   for (const name of readdirSync(dist)) {

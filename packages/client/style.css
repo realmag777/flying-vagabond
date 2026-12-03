@@ -557,6 +557,10 @@ body {
   overflow: hidden;
 }
 .gm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 8px 40px 10px 22px;
   font-size: 12.5px;
   color: #8ea5bb;
@@ -1341,4 +1345,36 @@ body {
 }
 .fv-coach:not(.fv-hidden) ~ .fv-toasts {
   top: 236px;
+}
+
+/* ---------- the switch of the language: on the start screen and in the foot of the menu ---------- */
+.fv-lang-box {
+  display: flex;
+  gap: 4px;
+}
+.fv-lang-start {
+  float: right;
+  margin: 6px 16px 0 14px;
+}
+.fv-lang {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #9fb6cc;
+  background: #0f1c2b;
+  border: 1px solid #2f4d6a;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.fv-lang:hover {
+  color: #fff;
+  background: #1c3148;
+}
+.fv-lang-on,
+.fv-lang-on:hover {
+  color: #1a1408;
+  background: #ffd23c;
+  border-color: #ffd23c;
+  cursor: default;
 }

@@ -1,9 +1,10 @@
 // Camera rig: cockpit (head look), chase, free orbit and the tower view.
 
+import { t } from '../i18n.js';
 import * as THREE from 'three';
 
 export const CAMERA_MODES = ['cockpit', 'chase', 'orbit', 'tower'];
-export const CAMERA_NAMES = { cockpit: 'Кабина', chase: 'Сзади', orbit: 'Облёт', tower: 'Вышка' };
+export const CAMERA_NAMES = { cockpit: t('Кабина'), chase: t('Сзади'), orbit: t('Облёт'), tower: t('Вышка') };
 
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
