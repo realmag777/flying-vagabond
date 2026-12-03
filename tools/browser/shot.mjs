@@ -1607,6 +1607,147 @@ if (scenario === 'moon') {
     ),
   );
 }
+if (scenario === 'pirates-models') {
+  // what the three kinds of pirates look like: each kind is put right in front of the player and the moment is frozen
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const pose = (craft, kind, name) =>
+    page
+      .evaluate(
+        ([craftId, k]) => {
+          const g = window.__fv.game;
+          g.paused = false;
+          g.combat.recover();
+          g.combat.config.enabled = false;
+          g.setAircraft(craftId, { grant: true });
+          if (k !== 'sea') g.reset('cruise', 'home');
+          const s = g.sim.getState();
+          g.combat.spawn(
+            { north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading, speed: s.groundSpeed },
+            2,
+            300,
+            k,
+          );
+          const ch = Math.cos(s.heading);
+          const sh = Math.sin(s.heading);
+          g.combat.pirates.forEach((p, i) => {
+            const side = i ? 11 : -11;
+            p.north = s.position.north + ch * 26 - sh * side;
+            p.east = s.position.east + sh * 26 + ch * side;
+            p.altitude = k === 'sea' ? 0 : s.position.altitude + 2;
+            p.heading = s.heading;
+          });
+          g._updateCombat(s, 0); // draws them where they were put
+          g.hud.quietPause = true;
+          g.paused = true;
+          const rig = g.rig;
+          rig.setMode('orbit');
+          rig.orbitDistance = 46;
+          rig.orbitPitch = 0.2;
+          rig.orbitYaw = -s.heading - 0.6;
+        },
+        [craft, kind],
+      )
+      .then(() => page.waitForTimeout(900))
+      .then(() => shot(name));
+  await pose('gull', 'sea', 'pirate-kind-sea');
+  await pose('vagabond', 'air', 'pirate-kind-air');
+  await pose('vagabond', 'moon', 'pirate-kind-moon');
+}
+if (scenario === 'pirates-sea') {
+  // pirate boats go for a boat out at sea, stop it and board it; then what the raiders of the Moon look like
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = {};
+  result.setup = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const problem = g.setAircraft('gull', { grant: true });
+    g.combat.config.enabled = false;
+    g.missions.coins = 1000;
+    const s = g.sim.getState();
+    // out to the open sea, wherever the boat was put
+    let north = s.position.north;
+    const east = s.position.east;
+    for (let i = 0; i < 40 && (!g._farFromPorts(north, east) || g.world.seabed(north, east) > -8); i++) north -= 400;
+    g.sim.setState({ north, east, altitude: s.position.altitude, heading: Math.PI, pitch: 0, roll: 0, u: 0, v: 0, w: 0 });
+    g.input.setLevers({ throttle: 0.7 });
+    return { problem, north: Math.round(north), east: Math.round(east), depth: Math.round(-g.world.seabed(north, east)) };
+  });
+  await page.waitForTimeout(6000);
+  result.afloat = await page.evaluate(() => {
+    const g = window.__fv.game;
+    const s = g.sim.getState();
+    g.combat.spawn(
+      { north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading, speed: s.groundSpeed },
+      2,
+      500,
+      'sea',
+    );
+    const rig = g.rig;
+    // from in front of the bow, looking back past the boat at those who chase it
+    g.hud.quietPause = true;
+    rig.setMode('orbit');
+    rig.orbitDistance = 42;
+    rig.orbitPitch = 0.16;
+    rig.orbitYaw = -s.heading + Math.PI - 0.35;
+    return { kmh: Math.round(s.groundSpeed * 3.6), floats: s.floatsInWater, zone: g._combatView.zone };
+  });
+  await page.waitForFunction(() => window.__fv.game.combat.shots.length >= 4, null, { timeout: 90000 }).catch(() => {});
+  await page.evaluate(() => (window.__fv.game.paused = true));
+  await page.waitForTimeout(400);
+  await shot('pirate-boats');
+  await page.evaluate(() => (window.__fv.game.paused = false));
+  result.boarded = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const coins = g.missions.coins;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 240000 && !g.combat.downed && g.combat.fighting().length) await new Promise((r) => setTimeout(r, 200));
+    const taken = coins - g.missions.coins;
+    await new Promise((r) => setTimeout(r, 3000));
+    const s = g.sim.getState();
+    return {
+      seconds: Math.round((performance.now() - t0) / 1000),
+      downed: g.combat.downed,
+      robbed: g.combat.robbed,
+      taken,
+      hits: g.combat.hits,
+      fired: g.combat.fired,
+      zone: g._combatView.zone,
+      kmhAfter: Math.round(s.groundSpeed * 3.6),
+      boatsOnWater: g.combat.pirates.every((p) => p.altitude === 0),
+    };
+  });
+  await shot('pirate-boarded');
+  result.repaired = await page.evaluate(async () => {
+    const g = window.__fv.game;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 60000 && g.combat.downed) await new Promise((r) => setTimeout(r, 200));
+    return { downed: g.combat.downed, armour: Math.round(g.combat.armour), seconds: Math.round((performance.now() - t0) / 1000) };
+  });
+  // the raiders of the Moon: the rocket shape in black and red
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.combat.recover();
+    g.setAircraft('vagabond', { grant: true });
+    g.reset('cruise', 'home');
+    g.combat.config.enabled = false;
+    const s = g.sim.getState();
+    g.combat.spawn(
+      { north: s.position.north, east: s.position.east, altitude: s.position.altitude, heading: s.heading, speed: s.groundSpeed },
+      2,
+      110,
+      'moon',
+    );
+    const rig = g.rig;
+    rig.setMode('orbit');
+    rig.orbitDistance = 40;
+    rig.orbitPitch = 0.12;
+    rig.orbitYaw = -s.heading + Math.PI - 0.3;
+  });
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => (window.__fv.game.paused = true));
+  await page.waitForTimeout(400);
+  await shot('pirate-moon');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'pirates-look') {
   // what the fire and the smoke look like: a pirate behind with bullets in the air, then the aircraft shot down
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });

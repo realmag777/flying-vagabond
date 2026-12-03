@@ -128,7 +128,8 @@ export class Hud {
       c.fillStyle = '#fff';
       c.fillText(warn, w / 2, 98 * scale);
     }
-    if (info.paused) {
+    // (quietPause: a picture is being taken of a frozen moment, the banner would cover its middle)
+    if (info.paused && !this.quietPause) {
       c.font = `bold ${30 * scale}px system-ui, sans-serif`;
       c.textAlign = 'center';
       c.fillStyle = 'rgba(0,0,0,0.5)';

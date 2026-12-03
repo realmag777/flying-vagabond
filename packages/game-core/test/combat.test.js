@@ -292,6 +292,61 @@ test('giving in: the pirates take the cargo, or coins from an empty hold, and le
   assert.equal(rich.surrender({ ...empty, coins: 1e6 }).coins, rich.config.robMax);
 });
 
+test('pirate boats go for a craft afloat at sea: they stop it and board it; a dive or a take-off shakes them off', () => {
+  // a boat that sails straight on, 9 m/s, with cargo
+  const boat = (extra = {}) => player({ altitude: 0, agl: 0, speed: 9, vn: 9, settled: true, zone: 'sea', ...extra });
+  // they come by themselves at sea, and only there
+  const coming = (view) => {
+    const c = new Combat({ quietSeconds: 5 }, shop.weapons);
+    const kinds = new Set();
+    for (let t = 0; t < 3600; t += 0.1) {
+      for (const e of c.update(view, 0.1)) if (e.type === 'attack') kinds.add(e.kind);
+      c.pirates.length = 0;
+    }
+    return [...kinds].join(',');
+  };
+  assert.equal(coming(boat()), 'sea');
+  assert.equal(coming(boat({ zone: 'air' })), '', 'afloat in a port: nobody');
+  assert.equal(coming(player({ zone: 'moon', altitude: 30000, agl: 500 })), 'moon');
+  assert.equal(coming(player()), 'air');
+  // the fight
+  const combat = new Combat({ enabled: false }, shop.weapons);
+  const view = boat();
+  combat.spawn(view, 2, 900, 'sea');
+  let events = [];
+  for (let t = 0; t < 400 && !combat.downed; t += 0.05) {
+    view.north += view.speed * 0.05;
+    events = events.concat(combat.update(view, 0.05).map((e) => ({ ...e })));
+    for (const p of combat.pirates) assert.equal(p.altitude, 0, 'a boat stays on the water');
+  }
+  const robbed = events.find((e) => e.type === 'robbed');
+  assert.ok(robbed && robbed.boarded && robbed.cargo, `events: ${[...new Set(events.map((e) => e.type))].join(',')}`);
+  assert.equal(robbed.coins, 150);
+  assert.equal(combat.downed, true, 'the engine is dead');
+  assert.ok(!events.some((e) => e.type === 'shotDown'));
+  assert.ok(combat.hits < combat.fired * 0.9, `from the waves they miss more: ${combat.hits} of ${combat.fired}`);
+  assert.equal(combat.fighting().length, 0);
+  // repaired once they are gone
+  for (let t = 0; t < 60; t += 0.05) combat.update(view, 0.05);
+  assert.equal(combat.downed, false);
+  assert.equal(combat.pirates.length, 0);
+  // a submarine dives: no hits under the water, and they give up
+  const sub = new Combat({ enabled: false }, shop.weapons);
+  const deep = boat({ zone: 'under', settled: false, altitude: -15 });
+  sub.spawn(deep, 2, 400, 'sea');
+  const seen = run(sub, deep, 60);
+  assert.equal(sub.fired, 0);
+  assert.ok(seen.includes('gaveUp'));
+  assert.equal(sub.fighting().length, 0);
+  // a seaplane takes off: the boats stay on the water and are left behind
+  const air = new Combat({ enabled: false }, shop.weapons);
+  const plane = player({ speed: 60, zone: 'air', altitude: 300, agl: 300 });
+  air.spawn(plane, 2, 400, 'sea');
+  run(air, plane, 60);
+  assert.equal(air.hits, 0);
+  assert.equal(air.fighting().length, 0);
+});
+
 test('landing ends the shooting: pirates do not fire at an aircraft on the ground', () => {
   const combat = new Combat({}, shop.weapons);
   const view = player({ speed: 0, settled: true, agl: 0 });

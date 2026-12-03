@@ -15,7 +15,7 @@ Node.js 22 or newer.
 ```
 npm install
 npm run dev            # http://127.0.0.1:8157 - rebuilds when a source file changes
-npm test               # 219 tests, about 25 s on a healthy machine
+npm test               # 220 tests, about 25 s on a healthy machine
 npm run lint
 npm run format:check
 npm run test:browser   # a real flight in headless Chromium; needs the dev server running
@@ -31,7 +31,7 @@ Seeing the picture without opening a window:
 node tools/browser/shot.mjs --scenario=<name>     # PNG files in tools/browser/out (not in git)
 ```
 
-Scenarios: `views panel world missions menu trade quarry crew sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates pirates-look dive secrets voxel night coach`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/sheet.mjs <prefix> 3` puts many screenshots on one sheet. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README. `node tools/browser/compare.mjs <old address> <new address>` measures two running builds in turn: the speed of this machine changes from minute to minute, so a change of speed is only believable when both builds were measured side by side.
+Scenarios: `views panel world missions menu trade quarry crew sound mountains boats fishing crash life water hangar fleet kinds towns houses traders moon pirates pirates-look pirates-sea pirates-models dive secrets voxel night coach`. Look at the PNG files after every visual change: a test that passes says nothing about how it looks. `node tools/browser/sheet.mjs <prefix> 3` puts many screenshots on one sheet. `node tools/browser/docs-shots.mjs` turns the chosen ones into the pictures of the README. `node tools/browser/compare.mjs <old address> <new address>` measures two running builds in turn: the speed of this machine changes from minute to minute, so a change of speed is only believable when both builds were measured side by side.
 
 Other tools: `node tools/economy/traders-sim.mjs [hours] [lever=value ...]` runs the economy with the traders without the screen; `tools/world/*.mjs` find places on the generated islands (`secret-spots.mjs`: summits, capes, open sea); `tools/testpilot/` is the autopilot that flies in the tests; `tools/agent/` is the way in for AI agents (an MCP server, a benchmark of models, see `docs/agents.md`); `tools/audio/eleven.mjs` orders music from ElevenLabs and needs your own key in `ELEVENLABS_API_KEY` (never commit a key).
 

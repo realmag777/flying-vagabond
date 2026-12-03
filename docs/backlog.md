@@ -304,3 +304,11 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **A pirate in front flies exactly on the line of the player's nose** and follows it when the player turns: easy to hit, not very lifelike. Found, not done.
 - **The autorotation landing has a narrow window** (flare between 8 and 12 m with the lever at 20% on the way down; 5 m is too late, 18 m too early at zero lever) and no assist of the easy presets helps with it. Not verified with the "lever sets the vertical speed" assist. Found, not done.
 - **In the last browser run the aircraft was in a 30 degree bank** during the duel (no hits of 14 shots): something of the scenario left it turning. The straight-flight numbers come from the rules, not from this run. Not verified.
+
+## After the pirates at sea and near the Moon (3 Dec, tag `pirates-sea-v1`)
+
+- **A boat cannot dodge**: it turns too slowly for the bullets to miss, so against boats the only answers are the gun, giving in, a dive (the submarine) or taking off (a seaplane). Found, not done.
+- **A fight near the Moon was not flown**: the raiders were only looked at next to an aircraft over the home island. In weak gravity and without air the rocket may behave differently from what the rules expect of "the player". Not verified.
+- **The raiders stand upright** like the lander they are drawn from, also when they fly sideways. Found, not done.
+- **Pirate boats have no wake and no gun flash**, and nothing shows the boarding itself: the message says it. Found, not done.
+- **"Far from the ports" means 1.5 km from a runway**; the piers and the town on the water are not counted separately. Found, not done.

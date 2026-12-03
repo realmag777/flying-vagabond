@@ -544,6 +544,22 @@ export function createDevPanel(game, root) {
         (v) => (cc.perMinuteEmpty = v),
       ),
       slider(
+        'Нападения на воде, доля от воздушных',
+        0,
+        3,
+        0.1,
+        () => cc.seaRate,
+        (v) => (cc.seaRate = v),
+      ),
+      slider(
+        'Нападения у Луны, во сколько раз чаще',
+        0,
+        6,
+        0.25,
+        () => cc.moonRate,
+        (v) => (cc.moonRate = v),
+      ),
+      slider(
         'Доля нападений стаей',
         0,
         1,
@@ -665,6 +681,8 @@ export function createDevPanel(game, root) {
     pirateBar.append(
       button('Вызвать пирата', () => game.combat.spawn(here(), 1)),
       button('Вызвать стаю из трёх', () => game.combat.spawn(here(), 3)),
+      button('Вызвать два катера (на воде)', () => game.combat.spawn(here(), 2, 700, 'sea')),
+      button('Вызвать лунных налётчиков', () => game.combat.spawn(here(), 2, 2200, 'moon')),
       button('Убрать пиратов', () => {
         game.combat.pirates.length = 0;
         game.combat.shots.length = 0;

@@ -275,7 +275,8 @@ export class Game {
     this.scene.add(this.smokeTrail.group);
     this._hitAt = -1e9; // wall clock of the last hit, ms
     this.dropEffect = createDropEffect();
-    this.pirateView = createPirates(data.aircraftList.find((a) => a.id === 'swift'));
+    const shape = (id) => data.aircraftList.find((a) => a.id === id);
+    this.pirateView = createPirates(shape('swift'), { boat: shape('gull'), rocket: shape('comet') });
     this.scene.add(this.pirateView.group);
     this.traderView = createTraders(
       this.residents.defs,
@@ -1888,6 +1889,11 @@ export class Game {
     view.ve = s.velocityWorld[1];
     view.vd = s.velocityWorld[2];
     view.settled = (s.floatsInWater || 0) >= 6 || s.wheelsOnGround >= 3;
+    // where it is: under the water, afloat away from every port, near the Moon, or just in the air
+    const afloat = (s.floatsInWater || 0) >= 6;
+    if (this.sim.ac.hull && s.position.altitude < -2) view.zone = 'under';
+    else if (afloat && this._farFromPorts(s.position.north, s.position.east)) view.zone = 'sea';
+    else view.zone = s.position.altitude > 15000 ? 'moon' : 'air';
     view.crashed = s.crashed;
     view.loaded = this.sim.payload > 0;
     view.coins = ms.coins;
@@ -1902,10 +1908,16 @@ export class Game {
         const gun = this.hangar.weapon
           ? 'После очередей пират проскакивает вперёд — тогда бей, Q.'
           : 'Оружия нет: садись, мотай их, пока не кончатся патроны, или сдайся — Backspace.';
-        this.ui.toast(
-          `${e.count > 1 ? `Пираты! Стая из ${e.count}.` : 'Пират на хвосте!'} На скорости не уйти — виляй, меняй высоту. ${gun}`,
-          'warn',
-        );
+        if (e.kind === 'sea')
+          this.ui.toast(
+            `${e.count > 1 ? `Пиратские катера: ${e.count}!` : 'Пиратский катер!'} Остановят — ограбят. ${this.hangar.weapon ? 'Огонь — Q.' : 'Взлетай, ныряй или сдайся — Backspace.'}`,
+            'warn',
+          );
+        else
+          this.ui.toast(
+            `${e.kind === 'moon' ? (e.count > 1 ? `Лунные налётчики: ${e.count}!` : 'Лунный налётчик!') : e.count > 1 ? `Пираты! Стая из ${e.count}.` : 'Пират на хвосте!'} На скорости не уйти — виляй, меняй высоту. ${gun}`,
+            'warn',
+          );
       } else if (e.type === 'pass') {
         if (this.hangar.weapon && !this._passSaid) {
           this._passSaid = true;
@@ -1934,9 +1946,17 @@ export class Game {
           this.sim.payload = this._payload();
         }
         this.audio.thump(0.8);
-        this.ui.toast(`Ограбили: ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Пулемёт продаётся в ангаре — G.`, 'warn');
+        this.ui.toast(
+          e.boarded
+            ? `Взяли на абордаж: забрали ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Мотор разбит — починишься на месте.`
+            : `Ограбили: ${e.cargo ? 'груз и ' : ''}${e.coins} монет. Пулемёт продаётся в ангаре — G.`,
+          'warn',
+        );
       } else if (e.type === 'gaveUp') {
-        this.ui.toast(e.reason === 'ammo' ? 'У пиратов кончились патроны — уходят.' : 'Пираты отстали.', 'good');
+        this.ui.toast(
+          e.reason === 'ammo' ? 'У пиратов кончились патроны — уходят.' : e.reason === 'dive' ? 'Катера потеряли тебя и ушли.' : 'Пираты отстали.',
+          'good',
+        );
       }
     }
     // a dead engine does not answer the lever until the craft is repaired
@@ -1969,7 +1989,13 @@ export class Game {
     if (ms.phase === 'hunt' && !combat.active().length && ms.huntLost())
       this.ui.toast('Пираты ушли. Вернись в район, чтобы начать охоту заново.', 'info');
     // their fire is drawn bullet by bullet, where each bullet really is
-    this.pirateView.update(combat.pirates, this.sim.t, dt, combat.shots);
+    this.pirateView.update(combat.pirates, this.sim.t, dt, combat.shots, waveHeight);
+  }
+
+  // Out at sea: no runway of the archipelago within a kilometre and a half (ports are at the airfields).
+  _farFromPorts(north, east) {
+    for (const a of this.world.airfields) if (Math.hypot(north - a.runway.north, east - a.runway.east) < 1500) return false;
+    return true;
   }
 
   // The player gives in to the pirates (Backspace): they take the cargo, or coins from an empty hold.

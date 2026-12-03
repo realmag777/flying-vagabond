@@ -21,6 +21,12 @@
 // bursts ('run'), then overshoots and flies for a few seconds in front of the player's nose
 // ('pass' - this is when the player shoots), then turns away, flies back past the player ('back')
 // and comes round for the next run.
+//
+// Three kinds, by where the attack starts (view.zone): 'air' pirates; 'moon' raiders near the Moon,
+// the same in everything but the look; and 'sea' pirates in boats, which go for a craft afloat.
+// A boat does not leave the water, shoots worse from the waves, and gives the chase up when the
+// player dives or takes off. When the armour of a craft afloat is gone the boats board it: the
+// cargo and a share of the coins are taken, and the engine is dead until it is repaired.
 
 const DEG = Math.PI / 180;
 
@@ -45,6 +51,12 @@ export const DEFAULT_COMBAT_CONFIG = {
   pirateRange: 380, // they open fire within this distance, m
   pirateKeep: 190, // and do not come nearer than this, m
   pirateAim: 14, // and within this angle off their nose, deg
+  seaRate: 0.6, // attacks on a craft afloat at sea, as a share of the rate in the air
+  moonRate: 2, // and near the Moon
+  boatSpeed: 16, // a pirate boat goes at least this fast, m/s
+  boatSpeedMax: 42, // and never faster than this, whatever it chases
+  seaSpread: 2, // how many times wider a boat's fire scatters
+  diveSeconds: 20, // a boat gives up after losing the player under the water or in the air for this long
   lethal: true, // armour gone: the aircraft is shot down (false: the pirates only rob)
   shotSpeed: 260, // speed of a pirate's bullet as it leaves the gun, m/s (the speed of the pirate is added)
   shotRate: 5, // shots per second within a burst
@@ -119,8 +131,8 @@ export class Combat {
   }
 
   // Starts an attack: `count` pirates appear around the player, a couple of kilometres away.
-  // view: { north, east, altitude, heading }.
-  spawn(view, count = 1, distance = 2200) {
+  // view: { north, east, altitude, heading }. kind: 'air', 'moon' or 'sea' (boats).
+  spawn(view, count = 1, distance = 2200, kind = 'air') {
     const bearing = view.heading + Math.PI + (nextRandom(this) - 0.5) * 2.4; // mostly from behind
     for (let i = 0; i < count; i++) {
       const spread = (i - (count - 1) / 2) * 90;
@@ -128,9 +140,10 @@ export class Combat {
         id: this.nextId++,
         north: view.north + Math.cos(bearing) * distance - Math.sin(bearing) * spread,
         east: view.east + Math.sin(bearing) * distance + Math.cos(bearing) * spread,
-        altitude: Math.max(120, view.altitude + 150 + i * 40),
+        kind,
+        altitude: kind === 'sea' ? 0 : Math.max(120, view.altitude + 150 + i * 40),
         heading: wrap(bearing + Math.PI),
-        speed: Math.max(this.config.pirateSpeed * 0.9, view.speed || 0),
+        speed: kind === 'sea' ? this.config.boatSpeed : Math.max(this.config.pirateSpeed * 0.9, view.speed || 0),
         vu: 0, // rate of climb, m/s
         health: this.config.pirateHealth,
         slot: i,
@@ -183,7 +196,7 @@ export class Combat {
       du = view.altitude - p.altitude + (p.avu - gu) * time;
     }
     const length = Math.hypot(dn, de, du) || 1;
-    const scatter = cfg.shotSpread * DEG;
+    const scatter = cfg.shotSpread * (p.kind === 'sea' ? cfg.seaSpread : 1) * DEG;
     dn = dn / length + (nextRandom(this) - 0.5) * 2 * scatter;
     de = de / length + (nextRandom(this) - 0.5) * 2 * scatter;
     du = du / length + (nextRandom(this) - 0.5) * 2 * scatter;
@@ -205,13 +218,15 @@ export class Combat {
   //   vn, ve, vd - velocity in the world, m/s (left out: taken from the heading and the speed)
   // dt: simulated seconds. Returns the events of this call (the same array every time):
   //   'attack' ({ count }), 'hit' ({ count }), 'shotDown', 'repaired', 'robbed' ({ coins, cargo }),
-  //   'gaveUp' ({ reason: 'lost' or 'ammo' }), 'pass' ({ pirate }) - a pirate overshoots.
+  //   'gaveUp' ({ reason: 'lost', 'ammo' or 'dive' }), 'pass' ({ pirate }) - a pirate overshoots.
+  //   view.zone: 'air' (or left out), 'sea' (afloat away from the ports), 'under' (dived), 'moon'.
   update(view, dt) {
     const events = this.events;
     events.length = 0;
     const cfg = this.config;
     if (this.gunHeat > 0) this.gunHeat -= dt;
-    if (view.settled) {
+    const boats = this.pirates.some((p) => p.kind === 'sea' && p.down < 0 && !(p.leaving >= 0));
+    if (view.settled && !boats) {
       this.armour = Math.min(cfg.armour, this.armour + cfg.armourRepair * dt);
       if (this.downed && this.armour >= cfg.armour) {
         this.downed = false;
@@ -234,18 +249,22 @@ export class Combat {
 
     // ----- a new attack -----
     if (this.quiet > 0) this.quiet -= dt;
-    else if (cfg.enabled && !this.downed && !view.settled && view.agl > cfg.safeHeight && !this.active().length) {
-      const perMinute = view.loaded ? cfg.perMinuteLoaded : cfg.perMinuteEmpty;
-      if (nextRandom(this) < (perMinute * dt) / 60) {
+    else if (cfg.enabled && !this.downed && !this.active().length) {
+      // who comes depends on where the player is: boats for a craft afloat at sea, raiders near the Moon
+      const flying = !view.settled && view.agl > cfg.safeHeight;
+      const kind = view.zone === 'sea' ? 'sea' : !flying ? '' : view.zone === 'moon' ? 'moon' : 'air';
+      const share = kind === 'sea' ? cfg.seaRate : kind === 'moon' ? cfg.moonRate : 1;
+      const perMinute = (view.loaded ? cfg.perMinuteLoaded : cfg.perMinuteEmpty) * share;
+      if (kind && nextRandom(this) < (perMinute * dt) / 60) {
         const count = nextRandom(this) < cfg.packChance ? 2 + Math.floor(nextRandom(this) * (cfg.packMax - 1)) : 1;
-        events.push({ type: 'attack', count: this.spawn(view, count) });
+        events.push({ type: 'attack', count: this.spawn(view, count, kind === 'sea' ? 900 : 2200, kind), kind });
       }
     }
 
     // ----- the bullets in the air: how near each one passes during this step -----
     let hits = 0;
     if (this.shots.length) {
-      const exposed = !view.settled && !this.downed;
+      const exposed = !this.downed && view.zone !== 'under' && (!view.settled || view.zone === 'sea');
       let kept = 0;
       for (let i = 0; i < this.shots.length; i++) {
         const b = this.shots[i];
@@ -281,11 +300,17 @@ export class Combat {
     const perBurst = Math.max(1, Math.round(cfg.shotRate * cfg.burstSeconds));
     const lag = Math.min(1, dt / Math.max(0.01, cfg.reaction));
     let spent = false;
+    let dived = false;
     for (const p of this.pirates) {
+      const sea = p.kind === 'sea';
+      // a boat keeps up with a boat, not with an aircraft, and does not leave the water
+      const pTop = sea ? Math.min(cfg.boatSpeedMax, Math.max(cfg.boatSpeed, view.speed * cfg.pirateEdge)) : top;
+      const pClimb = sea ? 0 : climb;
+      const slow = sea ? 3 : 35;
       if (p.down >= 0) {
-        // shot down: falls, turning slowly
+        // shot down: falls, turning slowly (a boat goes under)
         p.down += dt;
-        p.altitude -= (25 + 18 * p.down) * dt;
+        p.altitude -= (sea ? 1.2 : 25 + 18 * p.down) * dt;
         p.heading = wrap(p.heading + 0.6 * dt);
         p.north += Math.cos(p.heading) * p.speed * 0.6 * dt;
         p.east += Math.sin(p.heading) * p.speed * 0.6 * dt;
@@ -303,13 +328,22 @@ export class Combat {
         p.firing = false;
         const off = wrap(Math.atan2(-de, -dn) - p.heading);
         p.heading = wrap(p.heading + Math.max(-turn, Math.min(turn, off)));
-        p.speed += Math.min(push * dt, top - p.speed);
+        p.speed += Math.min(push * dt, pTop - p.speed);
         p.north += Math.cos(p.heading) * p.speed * dt;
         p.east += Math.sin(p.heading) * p.speed * dt;
-        p.vu = cfg.pirateClimb * 0.4;
+        p.vu = sea ? 0 : cfg.pirateClimb * 0.4;
         p.altitude += p.vu * dt;
         if (distance > 2500 || p.leaving > 25) p.gone = true;
         continue;
+      }
+      if (sea) {
+        // a boat cannot follow under the water or into the air
+        p.lostT = view.zone === 'under' || view.agl > 120 ? (p.lostT || 0) + dt : 0;
+        if (p.lostT > cfg.diveSeconds) {
+          p.leaving = 0;
+          dived = true;
+          continue;
+        }
       }
       // the gunner's idea of how the player flies follows the truth with a delay
       if (p.avn === null || p.avn === undefined) {
@@ -337,7 +371,9 @@ export class Combat {
           const off = sideSign * (beside ? 35 : 6);
           want = Math.atan2(view.east + sh * far + ch * off - p.east, view.north + ch * far - sh * off - p.north);
           wantSpeed =
-            along < cfg.passAhead - 60 ? view.speed + cfg.passSpeed : view.speed + Math.max(-12, Math.min(6, (cfg.passAhead - along) * 0.2));
+            along < cfg.passAhead - 60
+              ? view.speed + (sea ? Math.min(8, cfg.passSpeed) : cfg.passSpeed)
+              : view.speed + Math.max(-12, Math.min(6, (cfg.passAhead - along) * 0.2));
           wantHeight = view.altitude + Math.sin(view.pitch || 0) * Math.max(0, along);
           if (along > 80) p.aheadT += dt;
           if (p.aheadT >= cfg.passSeconds || p.modeT > cfg.passSeconds + 12) {
@@ -347,7 +383,7 @@ export class Combat {
         } else {
           // away to its side and back past the player, to come round behind it
           want = wrap(view.heading + Math.PI - sideSign * 0.35);
-          wantSpeed = top * 0.85;
+          wantSpeed = pTop * 0.85;
           wantHeight = view.altitude + 30;
           if (along < -220 || p.modeT > 20) {
             p.mode = 'run';
@@ -357,10 +393,10 @@ export class Combat {
         }
         const off = wrap(want - p.heading);
         p.heading = wrap(p.heading + Math.max(-turn, Math.min(turn, off)));
-        p.speed += Math.max(-push * 1.4 * dt, Math.min(push * dt, Math.max(35, wantSpeed) - p.speed));
+        p.speed += Math.max(-push * 1.4 * dt, Math.min(push * dt, Math.max(slow, Math.min(pTop, wantSpeed)) - p.speed));
         p.north += Math.cos(p.heading) * p.speed * dt;
         p.east += Math.sin(p.heading) * p.speed * dt;
-        const rise = Math.max(-climb * dt, Math.min(climb * dt, wantHeight - p.altitude));
+        const rise = Math.max(-pClimb * dt, Math.min(pClimb * dt, wantHeight - p.altitude));
         p.altitude += rise;
         p.vu = dt > 0 ? rise / dt : 0;
         if (distance > cfg.giveUpDistance || p.age > cfg.giveUpSeconds) p.gone = true;
@@ -379,17 +415,25 @@ export class Combat {
       // as fast as needed to catch up, never faster than the craft can go; a pirate keeps its
       // distance for shooting and falls back when it has come too near
       const pace = Math.max(-10, Math.min(6, (distance - cfg.pirateKeep) * 0.25));
-      const wantSpeed = distance > 300 ? top : Math.max(35, Math.min(top, view.speed + pace));
+      const wantSpeed = distance > 300 ? pTop : Math.max(slow, Math.min(pTop, view.speed + pace));
       p.speed += Math.max(-push * 1.4 * dt, Math.min(push * dt, wantSpeed - p.speed));
       p.north += Math.cos(p.heading) * p.speed * dt;
       p.east += Math.sin(p.heading) * p.speed * dt;
-      const dh = view.altitude + 8 - p.altitude;
-      const rise = Math.max(-climb * dt, Math.min(climb * dt, dh));
+      const dh = view.altitude + (sea ? 0 : 8) - p.altitude;
+      const rise = Math.max(-pClimb * dt, Math.min(pClimb * dt, dh));
       p.altitude += rise;
       p.vu = dt > 0 ? rise / dt : 0;
       // fire: close enough, the player in front of the nose, and the player in the air; in bursts
       const aim = Math.abs(wrap(Math.atan2(de, dn) - p.heading));
-      p.firing = !view.settled && !this.downed && p.ammo > 0 && distance < cfg.pirateRange && aim < cfg.pirateAim * DEG && Math.abs(dh) < 60;
+      // (a boat fires at a craft afloat too, and nobody fires at one that is under the water)
+      p.firing =
+        (!view.settled || sea) &&
+        view.zone !== 'under' &&
+        !this.downed &&
+        p.ammo > 0 &&
+        distance < cfg.pirateRange &&
+        aim < cfg.pirateAim * DEG &&
+        Math.abs(dh) < 60;
       if (p.heat > 0) p.heat -= dt;
       if (p.firing && p.heat <= 0) {
         this._shoot(p, view);
@@ -417,6 +461,7 @@ export class Combat {
     this.pirates = this.pirates.filter((p) => !p.gone && !(p.down >= 0 && (p.altitude < -5 || p.down > 30)));
     if (!this.fighting().length && !this.pirates.some((p) => p.down >= 0)) {
       if (spent) events.push({ type: 'gaveUp', reason: 'ammo' });
+      else if (dived) events.push({ type: 'gaveUp', reason: 'dive' });
       else if (lost) events.push({ type: 'gaveUp', reason: 'lost' });
     }
 
@@ -425,7 +470,15 @@ export class Combat {
       this.hits += hits;
       this.armour -= cfg.shotDamage * hits;
       events.push({ type: 'hit', count: hits });
-      if (this.armour <= 0 && cfg.lethal) {
+      if (this.armour <= 0 && boats) {
+        // stopped at sea: the boats come alongside, take what there is and go; the engine is dead
+        const coins = Math.min(cfg.robMax, Math.round((view.coins || 0) * cfg.robShare));
+        this.armour = 0;
+        this.downed = true;
+        this.robbed++;
+        for (const p of this.pirates) if (p.down < 0 && !(p.leaving >= 0)) p.leaving = 0;
+        events.push({ type: 'robbed', coins, cargo: !!view.loaded, boarded: true });
+      } else if (this.armour <= 0 && cfg.lethal) {
         // shot down: the engine is dead; the pirates turn away
         this.armour = 0;
         this.downed = true;
@@ -531,6 +584,7 @@ export class Combat {
       modeT: 0,
       runBursts: 0,
       aheadT: 0,
+      kind: 'air',
       ...p,
     }));
     this.shots = (data.shots || []).map((b) => ({ ...b }));
