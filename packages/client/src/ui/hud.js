@@ -5,6 +5,8 @@ const KT = 0.514444;
 const FT = 0.3048;
 const DEG = Math.PI / 180;
 
+import { t } from '../i18n.js';
+
 export class Hud {
   constructor(canvas) {
     this.canvas = canvas;
@@ -45,8 +47,19 @@ export class Hud {
     const vs = this.metric ? s.verticalSpeed : s.verticalSpeed / 0.00508;
     const heading = (((s.heading / DEG) % 360) + 360) % 360;
 
-    this._tape(c, 26 * scale, h / 2, 74 * scale, 300 * scale, speed, this.metric ? 20 : 10, this.metric ? 'КМ/Ч' : 'УЗЛЫ', s.stallWarning, true);
-    this._tape(c, w - 100 * scale, h / 2, 84 * scale, 300 * scale, altitude, this.metric ? 50 : 100, this.metric ? 'М' : 'ФУТЫ', false, false);
+    this._tape(
+      c,
+      26 * scale,
+      h / 2,
+      74 * scale,
+      300 * scale,
+      speed,
+      this.metric ? 20 : 10,
+      this.metric ? t('КМ/Ч') : t('УЗЛЫ'),
+      s.stallWarning,
+      true,
+    );
+    this._tape(c, w - 100 * scale, h / 2, 84 * scale, 300 * scale, altitude, this.metric ? 50 : 100, this.metric ? t('М') : t('ФУТЫ'), false, false);
     this._vsi(c, w - 12 * scale, h / 2, 300 * scale, vs, this.metric ? 10 : 2000, scale);
     this._heading(c, w / 2, 20 * scale, 360 * scale, heading, scale);
     // flow angles mean nothing while standing still: show them as zero below taxi speed
@@ -66,17 +79,17 @@ export class Hud {
       c.font = `bold ${12 * scale}px system-ui, sans-serif`;
       c.textAlign = 'left';
       c.fillStyle = cb.pirates ? '#ff8a6a' : 'rgba(255,255,255,0.85)';
-      c.fillText(cb.downed ? 'ПОДБИТ — САДИСЬ' : cb.pirates ? `ПИРАТЫ: ${cb.pirates}` : 'БРОНЯ', bx + 10 * scale, by + 17 * scale);
+      c.fillText(cb.downed ? t('ПОДБИТ — САДИСЬ') : cb.pirates ? t('ПИРАТЫ: {0}', cb.pirates) : t('БРОНЯ'), bx + 10 * scale, by + 17 * scale);
       c.textAlign = 'right';
       c.font = `${12 * scale}px system-ui, sans-serif`;
       c.fillStyle = 'rgba(255,255,255,0.8)';
-      if (!cb.downed) c.fillText(cb.gun ? cb.gun + ' · Q' : 'оружия нет', bx + bw - 10 * scale, by + 17 * scale);
+      if (!cb.downed) c.fillText(cb.gun ? cb.gun + ' · Q' : t('оружия нет'), bx + bw - 10 * scale, by + 17 * scale);
       c.fillStyle = 'rgba(255,255,255,0.18)';
       c.fillRect(bx + 10 * scale, by + 27 * scale, bw - 20 * scale, 7 * scale);
       c.fillStyle = cb.armour > 0.5 ? '#6fd08c' : cb.armour > 0.25 ? '#e0b03c' : '#e0563c';
       c.fillRect(bx + 10 * scale, by + 27 * scale, (bw - 20 * scale) * Math.max(0, cb.armour), 7 * scale);
       // what to do this second, in big letters under the box
-      const cue = cb.downed ? '' : cb.underFire ? 'ПОД ОГНЁМ — ВИЛЯЙ' : cb.target && cb.gun ? 'ПИРАТ ВПЕРЕДИ — ОГОНЬ, Q' : '';
+      const cue = cb.downed ? '' : cb.underFire ? t('ПОД ОГНЁМ — ВИЛЯЙ') : cb.target && cb.gun ? t('ПИРАТ ВПЕРЕДИ — ОГОНЬ, Q') : '';
       if (cue && Math.floor(performance.now() / 280) % 2 === 0) {
         c.font = `bold ${15 * scale}px system-ui, sans-serif`;
         c.textAlign = 'left';
@@ -95,21 +108,25 @@ export class Hud {
     c.font = `${12 * scale}px system-ui, sans-serif`;
     c.fillStyle = 'rgba(255,255,255,0.85)';
     c.textAlign = 'left';
-    const gs = this.metric ? `${(s.groundSpeed * 3.6).toFixed(0)} км/ч` : `${(s.groundSpeed / KT).toFixed(0)} уз`;
-    c.fillText(`путевая ${gs}`, 26 * scale, h / 2 + 172 * scale);
-    c.fillText(`перегрузка ${s.loadFactor.toFixed(1)}`, 26 * scale, h / 2 + 188 * scale);
+    const gs = this.metric ? t('{0} км/ч', (s.groundSpeed * 3.6).toFixed(0)) : t('{0} уз', (s.groundSpeed / KT).toFixed(0));
+    c.fillText(t('путевая {0}', gs), 26 * scale, h / 2 + 172 * scale);
+    c.fillText(t('перегрузка {0}', s.loadFactor.toFixed(1)), 26 * scale, h / 2 + 188 * scale);
     c.textAlign = 'right';
-    const agl = this.metric ? `${s.agl.toFixed(0)} м` : `${(s.agl / FT).toFixed(0)} фт`;
-    c.fillText(info.depth >= 0 ? `глубина ${info.depth.toFixed(0)} м` : `над землёй ${agl}`, w - 16 * scale, h / 2 + 172 * scale);
-    c.fillText(this.metric ? `${vs.toFixed(1)} м/с` : `${(Math.round(vs / 10) * 10).toFixed(0)} фт/мин`, w - 16 * scale, h / 2 + 188 * scale);
+    const agl = this.metric ? t('{0} м', s.agl.toFixed(0)) : t('{0} фт', (s.agl / FT).toFixed(0));
+    c.fillText(info.depth >= 0 ? t('глубина {0} м', info.depth.toFixed(0)) : t('над землёй {0}', agl), w - 16 * scale, h / 2 + 172 * scale);
+    c.fillText(
+      this.metric ? t('{0} м/с', vs.toFixed(1)) : t('{0} фт/мин', (Math.round(vs / 10) * 10).toFixed(0)),
+      w - 16 * scale,
+      h / 2 + 188 * scale,
+    );
 
     this._shadow(c, false);
 
     // warnings
     let warn = '';
-    if (s.stallWarning) warn = 'СВАЛИВАНИЕ';
-    else if (s.overspeed) warn = 'ПРЕВЫШЕНА СКОРОСТЬ';
-    else if (info.parkingBrake && s.controls.throttle > 0.3 && s.onGround) warn = 'СТОЯНОЧНЫЙ ТОРМОЗ — B';
+    if (s.stallWarning) warn = t('СВАЛИВАНИЕ');
+    else if (s.overspeed) warn = t('ПРЕВЫШЕНА СКОРОСТЬ');
+    else if (info.parkingBrake && s.controls.throttle > 0.3 && s.onGround) warn = t('СТОЯНОЧНЫЙ ТОРМОЗ — B');
     if (!warn && info.hint) {
       c.font = `${15 * scale}px system-ui, sans-serif`;
       c.textAlign = 'center';
@@ -135,14 +152,20 @@ export class Hud {
       c.fillStyle = 'rgba(0,0,0,0.5)';
       c.fillRect(w / 2 - 110, h / 2 - 34, 220, 54);
       c.fillStyle = '#fff';
-      c.fillText('ПАУЗА', w / 2, h / 2 + 4);
+      c.fillText(t('ПАУЗА'), w / 2, h / 2 + 4);
     }
     // top-left: camera and hints
     c.font = `${12 * scale}px system-ui, sans-serif`;
     c.textAlign = 'left';
     c.fillStyle = 'rgba(255,255,255,0.8)';
     this._shadow(c, true);
-    c.fillText(`${info.camera}${info.mouseYoke ? ' · мышь-штурвал' : ''} · H — справка · J — карта и задания`, 14, 18);
+    c.fillText(
+      info.mouseYoke
+        ? t('{0} · мышь-штурвал · H — справка · J — карта и задания', info.camera)
+        : t('{0} · H — справка · J — карта и задания', info.camera),
+      14,
+      18,
+    );
     this._shadow(c, false);
     c.restore();
   }
@@ -160,14 +183,14 @@ export class Hud {
       near = dist < 60;
       bearing = ((Math.atan2(de, dn) * 180) / Math.PI + 360) % 360;
       if (m.progress < 0) {
-        let far = this.metric ? `${(dist / 1000).toFixed(1)} км` : `${(dist / 1852).toFixed(1)} мор. миль`;
-        if (dist < 1500) far = `${Math.round(dist / 10) * 10} м`;
-        line +=
-          m.line.includes('ольц') || m.line.includes('Сбрось')
-            ? ` · ${far}`
-            : near
-              ? ' · остановись в круге'
-              : ` · ${far} · курс ${String(Math.round(bearing) % 360).padStart(3, '0')}°`;
+        let far = this.metric ? t('{0} км', (dist / 1000).toFixed(1)) : t('{0} мор. миль', (dist / 1852).toFixed(1));
+        if (dist < 1500) far = t('{0} м', Math.round(dist / 10) * 10);
+        // a ring or a drop is flown through: only the distance; a circle is stopped in
+        line += m.flyBy
+          ? ` · ${far}`
+          : near
+            ? ' · ' + t('остановись в круге')
+            : ` · ${far} · ` + t('курс {0}°', String(Math.round(bearing) % 360).padStart(3, '0'));
       }
     }
     c.font = `${12 * scale}px system-ui, sans-serif`;
@@ -178,24 +201,28 @@ export class Hud {
     c.textBaseline = 'alphabetic';
     c.font = `bold ${13 * scale}px system-ui, sans-serif`;
     c.fillStyle = '#ffd23c';
-    c.fillText(`● ${m.coins} монет`, x + 10 * scale, y + 18 * scale);
+    c.fillText(t('● {0} монет', m.coins), x + 10 * scale, y + 18 * scale);
     if (m.card > 0 && !(m.payload > 0)) {
       c.textAlign = 'right';
       c.font = `${12 * scale}px system-ui, sans-serif`;
       c.fillStyle = m.card < 60 ? '#ff8a6a' : 'rgba(255,255,255,0.8)';
-      c.fillText(`по карточке ${Math.floor(m.card / 60)}:${String(Math.floor(m.card % 60)).padStart(2, '0')}`, x + w - 10 * scale, y + 18 * scale);
+      c.fillText(
+        t('по карточке {0}:{1}', Math.floor(m.card / 60), String(Math.floor(m.card % 60)).padStart(2, '0')),
+        x + w - 10 * scale,
+        y + 18 * scale,
+      );
       c.textAlign = 'left';
     }
     if (m.payload > 0) {
       c.textAlign = 'right';
       c.font = `${12 * scale}px system-ui, sans-serif`;
       c.fillStyle = 'rgba(255,255,255,0.8)';
-      c.fillText(`груз ${Math.round(m.payload)} кг`, x + w - 10 * scale, y + 18 * scale);
+      c.fillText(t('груз {0} кг', Math.round(m.payload)), x + w - 10 * scale, y + 18 * scale);
       c.textAlign = 'left';
     }
     c.font = `bold ${13 * scale}px system-ui, sans-serif`;
     c.fillStyle = '#fff';
-    c.fillText(m.active ? m.title : 'Свободный полёт', x + 10 * scale, y + 37 * scale);
+    c.fillText(m.active ? m.title : t('Свободный полёт'), x + 10 * scale, y + 37 * scale);
     c.font = `${12 * scale}px system-ui, sans-serif`;
     c.fillStyle = m.active ? color : 'rgba(255,255,255,0.7)';
     c.fillText(line, x + 10 * scale, y + 55 * scale);
@@ -311,7 +338,7 @@ export class Hud {
     c.textAlign = 'center';
     c.fillStyle = 'rgba(255,255,255,0.9)';
     c.strokeStyle = 'rgba(255,255,255,0.7)';
-    const names = { 0: 'С', 90: 'В', 180: 'Ю', 270: 'З' };
+    const names = { 0: t('С'), 90: t('В'), 180: t('Ю'), 270: t('З') };
     for (let d = Math.floor((heading - 50) / 5) * 5; d < heading + 50; d += 5) {
       const x = cx + (d - heading) * pxPerDeg;
       const norm = ((d % 360) + 360) % 360;
@@ -458,7 +485,7 @@ export class Hud {
     c.fillStyle = 'rgba(255,255,255,0.92)';
     for (const { island, x, y, half } of labels) {
       const label = island.floating
-        ? `${island.name} · ${this.metric ? Math.round(island.altitude) + ' м' : Math.round(island.altitude / FT / 100) * 100 + ' фт'}`
+        ? `${island.name} · ${this.metric ? t('{0} м', Math.round(island.altitude)) : t('{0} фт', Math.round(island.altitude / FT / 100) * 100)}`
         : island.name;
       const width = c.measureText(label).width;
       for (const ly of [y - half - 3, y + half + lineHeight]) {
@@ -543,8 +570,8 @@ export class Hud {
     c.fillStyle = 'rgba(255,255,255,0.8)';
     c.font = `${10 * scale}px system-ui, sans-serif`;
     c.textAlign = 'center';
-    c.fillText('С', cx, cy - r + 11 * scale);
-    c.fillText(`карта ${Math.round(range / 1000)} км · N`, cx, cy + r + 12 * scale);
+    c.fillText(t('С'), cx, cy - r + 11 * scale);
+    c.fillText(t('карта {0} км · N', Math.round(range / 1000)), cx, cy + r + 12 * scale);
   }
 
   _panel(c, x, y, s, info, scale) {
@@ -567,17 +594,17 @@ export class Hud {
       c.fillStyle = '#fff';
       c.fillText(text, bx + bw + 8 * scale, row(i));
     };
-    bar(0, info.lever || 'ГАЗ', s.controls.throttle, `${Math.round(s.controls.throttle * 100)}%`);
+    bar(0, info.lever || t('ГАЗ'), s.controls.throttle, `${Math.round(s.controls.throttle * 100)}%`);
     const rpmMax = info.rpmMax || 2700;
-    bar(1, 'ОБОРОТЫ', s.rpm / rpmMax, `${Math.round(s.rpm / 10) * 10}`, s.rpm > rpmMax * 1.03 ? '#e0563c' : '#6fb6d0');
-    bar(2, 'ЗАКРЫЛКИ', s.controls.flapsDeg / 30, `${Math.round(s.controls.flapsDeg)}°`, '#d0b46f');
+    bar(1, t('ОБОРОТЫ'), s.rpm / rpmMax, `${Math.round(s.rpm / 10) * 10}`, s.rpm > rpmMax * 1.03 ? '#e0563c' : '#6fb6d0');
+    bar(2, t('ЗАКРЫЛКИ'), s.controls.flapsDeg / 30, `${Math.round(s.controls.flapsDeg)}°`, '#d0b46f');
     // angle of attack with the stall zone
     const alpha = s.tas > 8 ? s.alpha : 0;
     const aoa = Math.max(0, Math.min(1, (alpha / DEG + 2) / 20));
-    bar(3, 'УГОЛ АТАКИ', aoa, `${(alpha / DEG).toFixed(0)}°`, s.stallWarning ? '#e0563c' : aoa > 0.6 ? '#e0b03c' : '#6fd08c');
+    bar(3, t('УГОЛ АТАКИ'), aoa, `${(alpha / DEG).toFixed(0)}°`, s.stallWarning ? '#e0563c' : aoa > 0.6 ? '#e0b03c' : '#6fd08c');
     // trim: centred marker
     c.fillStyle = 'rgba(255,255,255,0.85)';
-    c.fillText('ТРИММЕР', x + 10 * scale, row(4));
+    c.fillText(t('ТРИММЕР'), x + 10 * scale, row(4));
     const tx = x + 78 * scale;
     const tw = 96 * scale;
     c.fillStyle = 'rgba(255,255,255,0.18)';
@@ -594,9 +621,9 @@ export class Hud {
       c.fillText(text, lx + 31 * scale, row(5));
       c.textAlign = 'left';
     };
-    lamp(x + 10 * scale, info.brake > 0, 'ТОРМОЗ', '#f0c040');
-    lamp(x + 80 * scale, info.parkingBrake > 0, 'СТОЯН.', '#f06040');
-    lamp(x + 150 * scale, s.onGround, s.onWater ? 'ВОДА' : 'ЗЕМЛЯ', s.onWater ? '#7fc4f0' : '#8fd08f');
+    lamp(x + 10 * scale, info.brake > 0, t('ТОРМОЗ'), '#f0c040');
+    lamp(x + 80 * scale, info.parkingBrake > 0, t('СТОЯН.'), '#f06040');
+    lamp(x + 150 * scale, s.onGround, s.onWater ? t('ВОДА') : t('ЗЕМЛЯ'), s.onWater ? '#7fc4f0' : '#8fd08f');
     c.textBaseline = 'alphabetic';
   }
 }
