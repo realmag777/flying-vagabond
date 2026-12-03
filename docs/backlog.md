@@ -337,3 +337,12 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The white shark only swims**: it does not attack a craft that sits down beside it, though its text warns of that. The sharks of the fishing (`sealife.js`) are a separate thing. Found, not done.
 - **With the day cycle of 24 minutes a night lasts a few minutes**: whether that is enough to fly to a thing of the night once its beam is seen was not tried. Not verified.
 - **The ghost is found by flying over the lighthouse**, a moment after the lighthouse itself; nothing asks the player to land. Found, not done.
+
+## After the guests of the game (3 Dec, tag `guests-v1`)
+
+- **No language model has been a guest yet**: the run was a script. How a model copes with a world that goes on while it thinks, and with flights that take real minutes, is not known. Not verified.
+- **A guest is not saved with the game**; its account stays in the saved economy as an orphan, and a quarry it bought is dropped on loading (`Economy.restore` drops a quarry whose owner is gone). Found, not done.
+- **The guest's aircraft flies on rails** at a fixed height and passes through anything in its way; parked, it stands 16 m east of the middle of the runway, also where that is not a good place. Found, not done.
+- **The bridge trusts whoever reaches 127.0.0.1:8160**: any program on this computer can make moves as a guest. It cannot touch the player's coins, only its own account. Found, not done.
+- **In the headless browser the world's time runs slower than real time** (16 steps of the rules a picture at most), so the test flight of 3.4 minutes took several real minutes. On a normal screen it should take 3.4; not measured.
+- **With more than six guests or two with the same name** the game refuses; the bridge keeps no list of who is in. Found, not done.

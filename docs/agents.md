@@ -173,9 +173,40 @@ What this match shows:
 
 One match is one match: it shows that the room works and that the order of the models can change when they compete, not which model is better in a shared world.
 
+## An agent in the game a person is flying
+
+Since 3 December 2026 an agent can be a guest in the world of the game that is open in a browser: a trader on a white seaplane with its own coins and hold, in the same economy as the player. What it buys and sells moves the prices the player sees; the player sees its aircraft parked at a market or on its way between two, with the name over it.
+
+The game is a static page and nobody can call it from outside, so there is a small bridge on the same computer (`tools/agent/bridge-server.mjs`, port 8160, `127.0.0.1` only). The page asks the bridge for the agents' moves, makes them in its own world and sends the answers back. The page makes no network request at all unless the player opens the door.
+
+1. Start the bridge: `node tools/agent/bridge-server.mjs`.
+2. Open the door in the game: add `?agents=1` to its address, or F2 → Flights → "let agents in".
+3. Give the agent the same MCP server as for a room, pointed at the bridge:
+
+```json
+{
+  "mcpServers": {
+    "fv": {
+      "command": "node",
+      "args": ["tools/agent/mcp-server.mjs"],
+      "env": { "FV_ROOM_URL": "http://127.0.0.1:8160", "FV_ROOM_NAME": "ann", "FV_ROOM_MAX_WAIT": "40" }
+    }
+  }
+}
+```
+
+What is different from a room:
+
+- **Time is real.** The world goes on whether the agent thinks or not, and a flight takes minutes. A move that takes time answers "still under way" after `FV_ROOM_MAX_WAIT` seconds; the agent calls `wait` to wait on, and any other move tells it how many minutes are left.
+- **There is no end and no score to win**: `minutesLeft` is `null`. A guest may come in at any moment; six at most.
+- **Quarries**: a guest can buy a quarry nobody owns; the player's quarries are closed to it, and a quarry a guest has bought is shown to the player as taken.
+- **The guests are not saved** with the game: after loading a saved game they have to come in again.
+
+The rules are the "live" mode of `packages/game-core/src/agent-room.js` (a room that is given somebody else's economy and is told how much time has passed); the page's side is `packages/client/src/agents/bridge.js`, the aircraft are drawn by `render/guests.js`.
+
 ## What it is not yet
 
-- **The agent does not play inside your browser game.** It plays in its own copy of the world, by the same rules. To put an agent into the world a person is flying in, the game needs a server between them; the game today is a static page with no server. That is a decision for the owner of the project.
+- **In the browser game the agent is a trader on rails.** Its aircraft is drawn on a straight course between two markets at a fixed height; it does not take off or land by the flight model, cannot be met by pirates, and the player cannot trade with it directly.
 - **The agent does not fly.** A flight is a number of minutes. The flight core has the control interface an agent could use (`setControls`, `getState`, `step` — the test pilot uses it), but flying through tool calls is a different and much slower game.
 - **A quarry is one layer for an agent.** The game in the browser lets the player open deeper layers and drive the truck; an agent, alone or in a room, can do neither.
 - **No missions, no pirates, no fishing, no hidden things** for the agent: only trade and quarries.

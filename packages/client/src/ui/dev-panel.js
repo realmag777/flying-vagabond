@@ -697,6 +697,15 @@ export function createDevPanel(game, root) {
         game.mountWeapon(game.hangar.guns[game.hangar.guns.length - 1].id);
       }),
     );
+    const guestBar = el('div', { class: 'fv-bar' });
+    const guestStatus = el('div', { class: 'fv-note' });
+    guestBar.append(
+      button('Впустить агентов (мост 127.0.0.1:8160)', () => {
+        const problem = game.letAgentsIn();
+        if (problem) guestStatus.textContent = problem;
+      }),
+      button('Закрыть дверь', () => game.keepAgentsOut()),
+    );
     const saves = el('div', { class: 'fv-bar' });
     const say = (problem, ok) => (status.textContent = problem ? 'не вышло: ' + problem : ok);
     saves.append(
@@ -713,6 +722,9 @@ export function createDevPanel(game, root) {
       ...rows,
       section('Быстро'),
       jump,
+      section('ИИ-агенты в этом мире (гости-торговцы)'),
+      guestBar,
+      guestStatus,
       section('Пираты'),
       ...pirateRows,
       pirateBar,
@@ -723,6 +735,7 @@ export function createDevPanel(game, root) {
     return () => {
       for (const row of rows) row.sync();
       for (const row of pirateRows) row.sync();
+      guestStatus.textContent = game.guestInfo();
       const m = ms.mission();
       const latest = game.latestSave();
       status.textContent =

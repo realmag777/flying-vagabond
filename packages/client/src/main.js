@@ -53,6 +53,12 @@ const game = new Game({ canvas: document.getElementById('view'), hudCanvas: docu
 window.__fv = { game, timings: {} };
 // `?noglow` in the address switches the glow of bright things off (for measuring what it costs)
 if (new URLSearchParams(location.search).has('noglow')) game.glow.enabled = false;
+// `?agents=1` lets outside AI agents in as guests (through the bridge on this computer); a full
+// address of the bridge may be given instead of 1
+{
+  const agents = new URLSearchParams(location.search).get('agents');
+  if (agents) game.letAgentsIn(/^https?:/.test(agents) ? agents : undefined);
+}
 
 // The hints of the first flight: for somebody who has not been through them yet. The automatic
 // tools (`?autostart`) fly without them.

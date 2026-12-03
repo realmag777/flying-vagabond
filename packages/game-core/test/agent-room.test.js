@@ -425,3 +425,64 @@ test('the MCP server in room mode lists the quarry tools too', async () => {
     );
   assert.match(tools.find((t) => t.name === 'neighbours').description, /who owns which quarry/);
 });
+
+test('a live world: guests in an economy somebody else runs - no end, in at any moment, time comes from outside', async () => {
+  const { Economy, Residents, residentPlaces, Crew } = await import('../src/index.js');
+  // the world of a player, run by its own loop
+  const economy = new Economy(data.economy, { coins: 5000 });
+  const residents = new Residents(data.residents, economy, residentPlaces(data.world, data.economy));
+  const crew = new Crew(economy, data.world.islands);
+  const room = new AgentRoom(data, { coins: 1500 }, { economy, residents, crew });
+  assert.equal(room.live, true);
+  assert.equal(room.economy, economy, 'the same economy, not a copy');
+  const run = (seconds) => {
+    let answers = [];
+    for (let t = 0; t < seconds; t++) {
+      economy.tick(1);
+      residents.tick(1);
+      crew.tick(1);
+      answers = answers.concat(room.tick(1));
+    }
+    return answers;
+  };
+  assert.throws(() => room.step(), /tick/);
+  run(120);
+  // a guest comes in when the world has been going for a while
+  assert.ok(room.join('ann'));
+  assert.equal(room.act('ann', 'look').minutesLeft, null, 'a live world has no end');
+  // the guest and the player move the same prices
+  const before = economy.quote('home').find((g) => g.good === 'fish').buy;
+  assert.ok(room.act('ann', 'buy', { good: 'fish', kg: 300 }).ok);
+  assert.ok(economy.quote('home').find((g) => g.good === 'fish').buy > before, 'the player sees the price the guest has moved');
+  assert.equal(economy.wallet.coins, 5000, "the player's coins are its own");
+  // under way: other moves are refused with the time left, "wait" keeps waiting, and the answer
+  // comes when the outside clock has reached the arrival
+  assert.deepEqual(room.act('ann', 'fly', { market: 'skyhaven' }), { ok: true, pending: true });
+  const seconds = room.flightSeconds('home', 'skyhaven');
+  assert.match(room.act('ann', 'sell', { good: 'fish', kg: 1 }).error, /more minutes: call "wait"/);
+  assert.deepEqual(room.act('ann', 'wait', { minutes: 1 }), { ok: true, pending: true });
+  assert.equal(room.act('ann', 'look').at, 'in the air to skyhaven');
+  const half = room.view()[0];
+  assert.deepEqual(run(Math.floor(seconds / 2)), []);
+  const mid = room.view()[0];
+  assert.ok(mid.flying && mid.from === 'home' && mid.to === 'skyhaven' && mid.progress > 0.4 && mid.progress < 0.6 && half.progress < 0.05);
+  assert.ok(Math.abs(mid.kg - 300) < 1 && mid.good === 'fish');
+  const arrived = run(Math.ceil(seconds / 2) + 2);
+  assert.equal(arrived.length, 1);
+  assert.equal(arrived[0].name, 'ann');
+  assert.equal(arrived[0].result.at, 'skyhaven');
+  assert.equal(arrived[0].result.minutesLeft, null);
+  assert.ok(room.act('ann', 'sell', { good: 'fish', kg: 300 }).ok);
+  assert.equal(room.view()[0].flying, false);
+  // the player's quarry is not for sale to a guest, and a guest's quarry is not the player's
+  assert.equal(economy.buyQuarry('home-iron'), '');
+  assert.match(room.act('ann', 'buy_quarry', { quarry: 'home-iron' }).error, /already belongs/);
+  assert.equal(room.act('ann', 'quarries').quarries.find((q) => q.id === 'home-iron').owner, 'the player of this world');
+  const list = economy.quarryList();
+  assert.ok(list.find((q) => q.id === 'home-iron').owned && !list.find((q) => q.id === 'home-iron').taken);
+  // a second guest, later still
+  assert.ok(room.join('bob'));
+  assert.equal(room.act('bob', 'neighbours').players[0].player, 'ann');
+  // a room of its own still refuses tick()
+  assert.throws(() => new AgentRoom(data).tick(1), /step/);
+});

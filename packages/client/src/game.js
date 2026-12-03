@@ -16,6 +16,7 @@ import {
 } from '../../flight-core/src/index.js';
 import {
   Combat,
+  AgentRoom,
   MissionSystem,
   Economy,
   Residents,
@@ -47,6 +48,8 @@ import { createTrees, createAirfieldBuildings, createRunwayLights, createShadow 
 import { createSettlement } from './render/settlements.js';
 import { createPirates } from './render/pirates.js';
 import { createTraders } from './render/traders.js';
+import { createGuests } from './render/guests.js';
+import { createAgentBridge } from './agents/bridge.js';
 import { createSeabed, createDiveSite } from './render/underwater.js';
 import { generateSettlements } from './world/settlement-gen.js';
 import { createAircraftModel } from './render/aircraft-model.js';
@@ -196,6 +199,14 @@ export class Game {
     this._line = { out: false, bite: false, north: 0, east: 0 };
     // every quarry of the player has a truck; a hired driver or the player works with it
     this.crew = new Crew(this.economy, data.world.islands);
+    // outside AI agents as guests of this world: traders with their own accounts in the same economy.
+    // They come in through a bridge, and only when the player lets them (letAgentsIn).
+    this.guests = new AgentRoom(
+      { economy: data.economy, residents: data.residents || { traders: [] }, world: data.world },
+      {},
+      { economy: this.economy, residents: this.residents, crew: this.crew },
+    );
+    this.agentBridge = this.agentBridge || null; // (the door may have been opened before the world was built)
     this.truck = null; // the truck the player drives now (it belongs to the crew)
     // the hints of the first flight (main.js decides whether this player still needs them)
     this.coach = new Coach();
@@ -284,6 +295,9 @@ export class Game {
       this.residents.places,
     );
     this._traderWorld = { ready: false, cruiseHeight: 0 };
+    this.guestView = createGuests(data.aircraftList.find((a) => a.id === 'mule'));
+    this.scene.add(this.guestView.group);
+    this._guestHeight = (north, east) => this.world.heightAt(north, east, 6000);
     this.scene.add(this.traderView.group);
     this.carriers = createCarriers();
     this.land = new THREE.Group();
@@ -2009,6 +2023,59 @@ export class Game {
     return true;
   }
 
+  // ----- outside AI agents as guests (tools/agent/bridge-server.mjs) -----
+
+  // Opens the door: the game starts asking the bridge on this computer for the agents' moves.
+  // url: where the bridge listens. Returns '' or the reason of the refusal.
+  letAgentsIn(url = 'http://127.0.0.1:8160') {
+    if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) return 'мост должен быть на этом же компьютере (127.0.0.1)';
+    this.agentBridge?.stop();
+    this.agentBridge = createAgentBridge(this, url);
+    this.agentBridge.start();
+    return '';
+  }
+
+  keepAgentsOut() {
+    this.agentBridge?.stop();
+    this.agentBridge = null;
+  }
+
+  _marketName(id) {
+    return this.economy.markets.find((m) => m.id === id)?.name || id;
+  }
+
+  // An agent takes a seat (the bridge calls this).
+  guestJoin(name) {
+    if (typeof name !== 'string' || !/^[\w-]{1,20}$/.test(name)) return { ok: false, error: 'a name is 1-20 letters, digits, "-" or "_"' };
+    if (this.guests.seats.has(name)) return { ok: true, name, again: true, begun: true };
+    if (this.guests.seats.size >= 6) return { ok: false, error: 'this world takes six guests at most' };
+    this.guests.join(name);
+    this.ui.toast(`В мир вошёл ИИ-агент «${name}»: торговец на белом гидроплане.`, 'info');
+    return { ok: true, name, begun: true };
+  }
+
+  // A move of an agent (the bridge calls this).
+  guestAct(name, tool, args) {
+    const result = this.guests.act(name, tool, args);
+    if (tool === 'fly' && result.pending)
+      this.ui.toast(`Агент ${name} вылетел: ${this._marketName(this.guests.seats.get(name).at)} → ${this._marketName(args.market)}.`, 'info');
+    else if (tool === 'buy_quarry' && result.ok) this.ui.toast(`Агент ${name} купил карьер.`, 'warn');
+    return result;
+  }
+
+  // What the developer panel says about the guests.
+  guestInfo() {
+    const bridge = this.agentBridge;
+    const state = !bridge ? 'дверь закрыта' : bridge.connected ? 'мост на связи' : 'мост не отвечает (запусти tools/agent/bridge-server.mjs)';
+    const list = this.guests
+      .view()
+      .map(
+        (g) =>
+          `${g.name}: ${g.flying ? this._marketName(g.from) + ' → ' + this._marketName(g.to) : this._marketName(g.at)}, ${Math.round(g.coins)} монет${g.kg >= 1 ? `, везёт ${Math.round(g.kg)} кг` : ''}`,
+      );
+    return state + (list.length ? ' · ' + list.join(' · ') : ' · гостей нет');
+  }
+
   // The player gives in to the pirates (Backspace): they take the cargo, or coins from an empty hold.
   surrender() {
     const deal = this._combatView ? this.combat.surrender(this._combatView) : null;
@@ -2318,6 +2385,16 @@ export class Game {
       this._traderWorld.ready = !!this.worldReady;
       this._traderWorld.cruiseHeight = this.residents.config.cruiseHeight;
       this.traderView.update(this.residents.view(), sim.t, steps * DT, this._ground, this._traderWorld);
+      // the guests: the flights and waits that are over answer their agents
+      if (this.guests.seats.size) {
+        const answers = this.guests.tick(steps * DT);
+        for (let i = 0; i < answers.length; i++) {
+          const a = answers[i];
+          this.agentBridge?.answer(a.name, a.result);
+          if (a.result.at) this.ui.toast(`Агент ${a.name} прилетел: ${this._marketName(a.result.at)}.`, 'info');
+        }
+        if (this.worldReady) this.guestView.update(this.guests.view(), this.guests.places, this._guestHeight, sim.t, steps * DT);
+      }
       if (this.hangar.tick(steps * DT)) this.ui.toast('Время карточки вышло. Долетай: после посадки аппарат вернётся в ангар.', 'warn');
       if (!this.hangar.usable(this.aircraftId) && !s.crashed && !this.hangarLocked()) {
         this.setAircraft(Object.keys(this.hangar.owned)[0]);

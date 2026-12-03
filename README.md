@@ -81,7 +81,7 @@ A gamepad works too.
 | ---------------------- | ---------------------------------------------------------------------- |
 | `npm run dev`          | local server with the game (rebuilds when a source file changes)       |
 | `npm run build`        | static build in `packages/client/dist`                                 |
-| `npm test`             | 232 automatic tests: physics, rules, the generated world, a test pilot |
+| `npm test`             | 233 automatic tests: physics, rules, the generated world, a test pilot |
 | `npm run test:browser` | a flight in a real headless browser (needs `npm run dev` running)      |
 | `npm run validate`     | the trainer against the flight manual, as a table                      |
 | `npm run lint`         | ESLint                                                                 |

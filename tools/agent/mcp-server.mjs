@@ -12,6 +12,8 @@
 //   FV_AGENT_LOG     a file the result and the story of a game played alone are written to
 //   FV_ROOM_URL      address of a room, e.g. http://127.0.0.1:8159 - then the agent plays there
 //   FV_ROOM_NAME     the seat of the agent in that room
+//   FV_ROOM_MAX_WAIT seconds a flight or a wait is waited for before the model is told "still under
+//                    way" (for the game in a browser, which runs in real time: bridge-server.mjs)
 //
 // The protocol is the Model Context Protocol over standard input and output: one JSON-RPC message
 // per line. Nothing but protocol messages may be written to standard output.

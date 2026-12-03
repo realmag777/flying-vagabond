@@ -1619,6 +1619,66 @@ if (scenario === 'moon') {
     ),
   );
 }
+if (scenario === 'agents') {
+  // an outside agent as a guest of the game: it comes in through the bridge, buys, flies to another
+  // market and sells, while the page shows its aircraft. Start the bridge first
+  // (node tools/agent/bridge-server.mjs) and open the page with --url=...&agents=1
+  const { roomClient } = await import('../agent/room-client.mjs');
+  await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
+  const result = {};
+  const seat = roomClient(arg('bridge', 'http://127.0.0.1:8160'), 'robo', { maxWaitMs: 20000 });
+  // the world runs faster for the test, so that a flight of minutes takes seconds
+  await page.evaluate(() => (window.__fv.game.timeScale = 8));
+  result.join = await seat.join();
+  const look = await seat.act('look');
+  result.look = { at: look.at, coins: look.coins, minutesLeft: look.minutesLeft };
+  const playerSaw = () => page.evaluate(() => Math.round(window.__fv.game.economy.quote('home').find((g) => g.good === 'fish').buy * 100) / 100);
+  result.priceBefore = await playerSaw();
+  const bought = await seat.act('buy', { good: 'fish', kg: 300 });
+  result.bought = { ok: bought.ok, paid: bought.paid };
+  result.priceAfter = await playerSaw();
+  const overview = await seat.act('overview');
+  const near = overview.markets.filter((m) => m.market !== 'home' && m.sell.fish !== '-').sort((a, b) => a.flightMinutes - b.flightMinutes)[0];
+  result.to = { market: near.market, minutes: near.flightMinutes };
+  let fly = await seat.act('fly', { market: near.market });
+  result.busy = (await seat.act('sell', { good: 'fish', kg: 1 })).error;
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.rig.setMode('orbit');
+    g.rig.orbitDistance = 60;
+  });
+  await page.waitForTimeout(2500);
+  await shot('agents-flying');
+  result.panel = await page.evaluate(() => window.__fv.game.guestInfo());
+  let waits = 0;
+  while (fly.underWay && waits < 30) {
+    fly = await seat.act('wait', { minutes: 1 });
+    waits++;
+  }
+  result.arrived = { at: fly.at, tookMinutes: fly.tookMinutes, waits };
+  const sold = await seat.act('sell', { good: 'fish', kg: 300 });
+  result.sold = { ok: sold.ok, received: sold.received, coins: sold.coins };
+  result.neighbours = (await seat.act('neighbours')).residents.length;
+  result.playerCoins = await page.evaluate(() => window.__fv.game.missions.coins);
+  result.guests = await page.evaluate(() => window.__fv.game.guests.view().map((g) => ({ name: g.name, at: g.at, coins: Math.round(g.coins) })));
+  // the guest's aircraft parked at a market: looked at from near by
+  await page.evaluate(() => {
+    const g = window.__fv.game;
+    g.timeScale = 1;
+    const view = g.guests.view()[0];
+    const place = g.guests.places[view.at].plane || g.guests.places[view.at].boat;
+    const h = g._guestHeight(place.north, place.east);
+    g._rigUpdate = g.rig.update.bind(g.rig);
+    g.rig.update = () => {
+      g.camera.position.set(place.east + 16 + 30, h + 10, -(place.north - 34));
+      g.camera.lookAt(place.east + 16, h + 3, -place.north);
+      g.camera.updateMatrixWorld(true);
+    };
+  });
+  await page.waitForTimeout(1500);
+  await shot('agents-parked');
+  console.log(JSON.stringify(result));
+}
 if (scenario === 'pirates-models') {
   // what the three kinds of pirates look like: each kind is put right in front of the player and the moment is frozen
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });

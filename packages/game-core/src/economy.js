@@ -423,7 +423,10 @@ export class Economy {
         goodName: good.name,
         price: q.price,
         affordable: this.wallet.coins >= q.price,
-        owned: !!state,
+        // the player's own; `taken`: bought by another account (an outside agent in the same world)
+        owned: !!state && !state.owner,
+        taken: !!state && !!state.owner,
+        ownerId: state?.owner || '',
         layer: state ? state.layer : 0,
         layers: MAX_LAYERS,
         total: state ? state.total : this._heapOre(q, 1) * q.rows * q.cols,

@@ -718,8 +718,23 @@ export function createMenu(root, source, actions) {
       const card = el('div', 'gm-card' + (q.owned ? ' gm-active' : ''));
       card.style.setProperty('--accent', '#ff9a4a');
       const top = el('div', 'gm-card-top');
-      top.append(el('span', 'gm-kind', `${q.place} · ${q.goodName}`), el('span', 'gm-reward', q.owned ? 'твой' : `${q.price} монет`));
+      top.append(
+        el('span', 'gm-kind', `${q.place} · ${q.goodName}`),
+        el('span', 'gm-reward', q.owned ? 'твой' : q.taken ? 'куплен агентом' : `${q.price} монет`),
+      );
       card.append(top, el('div', 'gm-card-title', q.name));
+      // a quarry an outside agent has bought in this world is not for sale any more
+      if (q.taken) {
+        card.append(
+          el(
+            'div',
+            'gm-text',
+            `Этот карьер купил ИИ-агент «${q.ownerId.replace(/^agent:/, '')}». В земле ${Math.round(q.left)} кг, на складе ${Math.round(q.store)} кг.`,
+          ),
+        );
+        grid.append(card);
+        continue;
+      }
       if (q.owned) {
         card.append(
           bar(`Пласт ${q.layer}/${q.layers}`, q.progress, `${Math.round(q.progress * 100)}%`),

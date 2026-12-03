@@ -2,6 +2,13 @@
 // the same economy, among the same resident traders, and they move the same prices for each other.
 // Pure rules, no clock of its own.
 //
+// Two ways to use it. A room of its own (the default): it makes its own economy, residents and
+// drivers and moves them itself, in step(). Or "live", as guests in a world somebody else runs - the
+// game in the browser: then it is given that world's economy, residents and drivers (`host`), never
+// moves them, has no end, lets a guest in at any moment, and is told how much time has passed with
+// tick(dt). In a live world a flight does not stop the other moves from being asked: a busy seat is
+// told how long it still has, and "wait" means "keep waiting for what I am doing".
+//
 // Time is shared and is driven by the moves: looking, buying and selling are instant; flying and
 // waiting make a seat "busy" until some moment of world time. The world goes on only when every
 // seat that is still playing is busy, and then only as far as the earliest of those moments. So a
@@ -32,13 +39,21 @@ export const DEFAULT_ROOM_CONFIG = {
 const round = (v, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;
 
 export class AgentRoom {
-  // data: { economy, residents, world }
-  constructor(data, config = {}) {
+  // data: { economy, residents, world }; host: { economy, residents, crew } of a world that is run by
+  // somebody else (the game in the browser) - then the room is "live", see above
+  constructor(data, config = {}, host = null) {
     this.config = { ...DEFAULT_ROOM_CONFIG, ...config };
-    this.economy = new Economy(data.economy, { coins: 0 });
+    this.live = !!host;
     this.places = residentPlaces(data.world, data.economy).places;
-    this.residents = new Residents(data.residents || { traders: [] }, this.economy, residentPlaces(data.world, data.economy));
-    this.crew = new Crew(this.economy, data.world.islands);
+    if (host) {
+      this.economy = host.economy;
+      this.residents = host.residents;
+      this.crew = host.crew;
+    } else {
+      this.economy = new Economy(data.economy, { coins: 0 });
+      this.residents = new Residents(data.residents || { traders: [] }, this.economy, residentPlaces(data.world, data.economy));
+      this.crew = new Crew(this.economy, data.world.islands);
+    }
     this.markets = this.economy.markets.filter((m) => !m.far && (this.places[m.id]?.plane || this.places[m.id]?.boat));
     this.seats = new Map(); // name -> seat
     this.t = 0;
@@ -46,12 +61,17 @@ export class AgentRoom {
   }
 
   get limit() {
-    return this.config.hours * 3600;
+    return this.live ? Infinity : this.config.hours * 3600;
+  }
+
+  // Minutes of world time left, or null in a live world, which has no end.
+  _left() {
+    return this.live ? null : round((this.limit - this.t) / 60, 1);
   }
 
   // A new player takes a seat. Returns the seat or null if the name is taken or the game has begun.
   join(name) {
-    if (this.seats.has(name) || this.t > 0) return null;
+    if (this.seats.has(name) || (this.t > 0 && !this.live)) return null;
     const seat = {
       name,
       account: this.economy.account(`agent:${name}`, this.config.coins),
@@ -121,8 +141,16 @@ export class AgentRoom {
     if (tool === 'neighbours') return this.neighbours(seat);
     if (tool === 'quarries') return this.quarries(seat);
     if (this.over || seat.finished) return { ok: false, error: 'the game is over: only looking still answers' };
-    if (seat.busyUntil !== null)
-      return { ok: false, error: `you are busy (${seat.doing}) until the world reaches minute ${round(seat.busyUntil / 60, 1)}` };
+    if (seat.busyUntil !== null) {
+      // in a live world "wait" while under way means "tell me when I am there"
+      if (this.live && tool === 'wait') return { ok: true, pending: true };
+      return {
+        ok: false,
+        error: this.live
+          ? `you are busy (${seat.doing}${seat.to ? ' to ' + seat.to : ''}) for ${round((seat.busyUntil - this.t) / 60, 1)} more minutes: call "wait" to wait for it`
+          : `you are busy (${seat.doing}) until the world reaches minute ${round(seat.busyUntil / 60, 1)}`,
+      };
+    }
     if (tool === 'buy') return this.buy(seat, args.good, args.kg);
     if (tool === 'sell') return this.sell(seat, args.good, args.kg);
     if (tool === 'fly') return this.fly(seat, args.market);
@@ -146,7 +174,8 @@ export class AgentRoom {
       ok: true,
       you: seat.name,
       at: seat.busyUntil !== null && seat.to ? `in the air to ${seat.to}` : seat.at,
-      minutesLeft: round((this.limit - this.t) / 60, 1),
+      minutesLeft: this._left(),
+      busyMinutes: seat.busyUntil !== null ? round((seat.busyUntil - this.t) / 60, 1) : 0,
       coins: seat.account.wallet.coins,
       hold: Object.entries(seat.account.hold).map(([good, item]) => ({ good, kg: round(item.kg, 1), paid: Math.round(item.paid) })),
       freeKg: round(this.config.capacity - this.economy.holdMass(seat.account), 1),
@@ -206,8 +235,8 @@ export class AgentRoom {
     return {
       ok: true,
       quarries: this._quarryList()
-        .filter((q) => q.owned)
-        .map((q) => ({ id: q.id, market: q.market, good: q.good, owner: this.owner(q.id)?.name ?? null })),
+        .filter((q) => q.owned || q.taken)
+        .map((q) => ({ id: q.id, market: q.market, good: q.good, owner: this.owner(q.id)?.name ?? (q.owned ? 'the player of this world' : null) })),
       players: [...this.seats.values()]
         .filter((s) => s !== seat)
         .map((s) => ({
@@ -304,10 +333,10 @@ export class AgentRoom {
           market: q.market,
           good: q.good,
           price: q.price,
-          owner: owner ? owner.name : null,
+          owner: owner ? owner.name : q.owned ? 'the player of this world' : null,
           yours: owner === seat,
           oreInLayerKg: Math.round(q.total),
-          inGroundKg: q.owned ? Math.round(q.left) : Math.round(q.total),
+          inGroundKg: q.owned || q.taken ? Math.round(q.left) : Math.round(q.total),
           storeKg: Math.round(q.store),
           driver: driver.hired ? driver.status : 'none',
           wagePerTruckload: this.crew.wage(q.id, this.economy.config.truckCapacity),
@@ -387,9 +416,45 @@ export class AgentRoom {
     return true;
   }
 
+  // A live world: `dt` seconds have passed in it (its owner has already moved the economy, the
+  // residents and the drivers). Returns the answers of the seats that have arrived or finished waiting.
+  tick(dt) {
+    if (!this.live) throw new Error('tick() is for a live world; a room of its own goes on with step()');
+    this.t += dt;
+    return this._answers();
+  }
+
+  // Where every guest is, for the screen: [{ name, flying, from, to, progress (0..1), at, kg, good, coins }].
+  view() {
+    const list = [];
+    for (const seat of this.seats.values()) {
+      if (seat.finished) continue;
+      const flying = seat.busyUntil !== null && !!seat.to;
+      let good = '';
+      let kg = 0;
+      for (const [id, item] of Object.entries(seat.account.hold)) {
+        kg += item.kg;
+        if (!good || item.kg > seat.account.hold[good].kg) good = id;
+      }
+      list.push({
+        name: seat.name,
+        flying,
+        at: seat.at,
+        from: seat.at,
+        to: flying ? seat.to : seat.at,
+        progress: flying ? Math.max(0, Math.min(1, (this.t - seat.started) / Math.max(1, seat.busyUntil - seat.started))) : 0,
+        kg,
+        good,
+        coins: seat.account.wallet.coins,
+      });
+    }
+    return list;
+  }
+
   // Lets the time pass to the next moment a seat becomes free (or to the end of the game).
   // Returns the answers that were pending: [{ name, result }].
   step() {
+    if (this.live) throw new Error('a live world is moved by its owner: use tick(dt)');
     if (!this.ready()) return [];
     let next = this.limit;
     for (const seat of this.seats.values()) if (!seat.finished && seat.busyUntil !== null && seat.busyUntil < next) next = seat.busyUntil;
@@ -403,6 +468,11 @@ export class AgentRoom {
     this.crew.events.length = 0;
     this.economy.events.length = 0;
     if (this.t >= this.limit - 1e-9) this.over = true;
+    return this._answers();
+  }
+
+  // The answers of the seats whose flight or wait is over by now.
+  _answers() {
     const answers = [];
     for (const seat of this.seats.values()) {
       if (seat.finished || seat.busyUntil === null) continue;
@@ -415,7 +485,7 @@ export class AgentRoom {
         seat.at = seat.to;
         seat.flights++;
         this._note(seat, 'fly', { from, to: seat.to, minutes });
-        result = { ok: true, at: seat.at, tookMinutes: minutes, minutesLeft: round((this.limit - this.t) / 60, 1), finished: this.over };
+        result = { ok: true, at: seat.at, tookMinutes: minutes, minutesLeft: this._left(), finished: this.over };
       } else if (seat.doing === 'fly') {
         this._note(seat, 'fly', { from: seat.at, to: seat.to, arrived: false });
         result = {
@@ -426,7 +496,7 @@ export class AgentRoom {
         };
       } else {
         this._note(seat, 'wait', { minutes });
-        result = { ok: true, waitedMinutes: minutes, minutesLeft: round((this.limit - this.t) / 60, 1), finished: this.over };
+        result = { ok: true, waitedMinutes: minutes, minutesLeft: this._left(), finished: this.over };
       }
       seat.busyUntil = null;
       seat.to = null;
