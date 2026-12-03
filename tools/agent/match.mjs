@@ -44,6 +44,8 @@ The game lasts ${hours * 60} minutes of world time. Only flying and waiting take
 
 Goods cost different prices at different markets. Buying costs 12% more than selling at the same market. A big deal moves the price against you while you make it; prices drift back within about ten minutes. Eight resident traders work the same routes too.
 
+Quarries can be bought, and a quarry has one owner: whoever buys it first. A hired driver digs the ore and puts it into the store of the quarry for a wage per truckload, paid from the coins of the owner; the owner loads the ore for free at the market of the quarry and sells it elsewhere. Ore left in a store and the quarry itself add nothing to the score.
+
 Play the whole game yourself, from the first move to the end of the time, without asking anything: nobody will answer. Try to finish first. Plan so that you are not caught in the air with cargo when the time runs out. When the game is over, reply with one short paragraph: your final score, your place, and the strategy you used.`;
 
 const room = spawn(process.execPath, [join(root, 'tools/agent/room-server.mjs')], {
@@ -69,7 +71,12 @@ function runModel(name) {
       },
     }),
   );
-  const tools = ['look', 'overview', 'prices', 'buy', 'sell', 'fly', 'wait', 'neighbours', 'finish'].map((t) => `mcp__fv__${t}`).join(',');
+  const tools = [
+    ...['look', 'overview', 'prices', 'buy', 'sell', 'fly', 'wait', 'neighbours'],
+    ...['quarries', 'buy_quarry', 'hire_driver', 'dismiss_driver', 'load_ore', 'finish'],
+  ]
+    .map((t) => `mcp__fv__${t}`)
+    .join(',');
   const args = [
     '-p',
     '--model',
@@ -111,7 +118,8 @@ function runModel(name) {
 }
 
 // The plain trader of the code in a room: sells what it has, takes the deal that pays most per
-// minute by the listed prices, flies. It does not split its deals and does not look at anybody.
+// minute by the listed prices, flies. It does not split its deals, does not look at anybody and
+// never buys a quarry.
 async function runPlain(name) {
   const seat = roomClient(url, name);
   await seat.join();
@@ -123,13 +131,15 @@ async function runPlain(name) {
     const all = await seat.act('overview');
     const coins = (await seat.act('look')).coins;
     let best = null;
-    for (const g of here.goods)
+    for (const g of here.goods) {
+      if (g.buy === null) continue; // ore: dug, not bought
       for (const m of all.markets) {
         if (m.market === all.at || m.sell[g.good] === '-' || m.flightMinutes > look.minutesLeft) continue;
         const kg = Math.min(400, Math.floor(coins / (g.buy * 1.25)));
         const rate = ((m.sell[g.good] - g.buy) * kg) / m.flightMinutes;
         if (kg >= 1 && rate > 0 && (!best || rate > best.rate)) best = { good: g.good, kg, to: m.market, rate };
       }
+    }
     if (!best) {
       const r = await seat.act('wait', { minutes: 5 });
       if (r.finished || !r.ok) break;

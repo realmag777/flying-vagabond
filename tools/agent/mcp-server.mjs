@@ -1,7 +1,8 @@
 // An MCP server (stdio) through which an outside AI agent plays Flying Vagabond as a trader:
 // the same economy and resident traders as in the game, without the screen. One process is one
-// agent. It plays either alone in its own copy of the world (packages/game-core/src/agent-world.js,
-// with quarries and hired drivers), or in a room shared with other agents (room-server.mjs, trade only).
+// agent. It plays either alone in its own copy of the world (packages/game-core/src/agent-world.js),
+// or in a room shared with other agents (room-server.mjs). The tools are the same in both: trade,
+// and quarries with hired drivers. In a room a quarry belongs to whoever buys it first.
 //
 //   node tools/agent/mcp-server.mjs
 //
@@ -83,7 +84,7 @@ const quarry = { quarry: { ...text, description: 'quarry id' } };
 const TOOLS = [
   {
     name: 'look',
-    description: 'Where you are, minutes left, coins, what is in the hold, free room, and the score so far. Costs no time.',
+    description: 'Where you are, minutes left, coins, what is in the hold, free room, your quarries, and the score so far. Costs no time.',
     schema: {},
   },
   {
@@ -125,41 +126,41 @@ const TOOLS = [
   {
     name: 'neighbours',
     description: inRoom
-      ? 'The other players and the resident traders: where each one is, what it carries and where to, and the score of every player. Costs no time.'
+      ? 'The other players and the resident traders: where each one is, what it carries and where to, the score of every player, and who owns which quarry. Costs no time.'
       : 'The resident traders: where each one is, what it carries and where to. Their sales push prices down where they land. Costs no time.',
     schema: {},
   },
   {
     name: 'quarries',
-    alone: true,
-    description: 'The quarries: price, ore, what is in the ground and in the store, the wage of a hired driver. Costs no time.',
+    description: inRoom
+      ? 'The quarries: price, ore, who owns each one, what is in the ground and in the store, the wage of a hired driver. Costs no time.'
+      : 'The quarries: price, ore, what is in the ground and in the store, the wage of a hired driver. Costs no time.',
     schema: {},
   },
   {
     name: 'buy_quarry',
-    alone: true,
-    description: 'Buy a quarry (from anywhere). Nothing is dug until a driver is hired.',
+    description: inRoom
+      ? 'Buy a quarry (from anywhere). A quarry has one owner: once somebody has bought it, nobody else can. Nothing is dug until a driver is hired.'
+      : 'Buy a quarry (from anywhere). Nothing is dug until a driver is hired.',
     schema: quarry,
     required: ['quarry'],
   },
   {
     name: 'hire_driver',
-    alone: true,
     description:
       'Hire a driver for a quarry you own (from anywhere). He digs and brings ore to the store by himself, and is paid from your coins for every truckload; with no coins he waits.',
     schema: quarry,
     required: ['quarry'],
   },
-  { name: 'dismiss_driver', alone: true, description: 'Pay off the driver of a quarry.', schema: quarry, required: ['quarry'] },
+  { name: 'dismiss_driver', description: 'Pay off the driver of a quarry you own.', schema: quarry, required: ['quarry'] },
   {
     name: 'load_ore',
-    alone: true,
     description: 'Load ore from the store of your quarry into the hold, free of charge. You must be at the market of the quarry.',
     schema: { ...quarry, kg: number },
     required: ['quarry', 'kg'],
   },
   { name: 'finish', description: 'End your game now and get the final score.', schema: {} },
-].filter((tool) => !inRoom || !tool.alone);
+];
 const byName = new Map(TOOLS.map((t) => [t.name, t]));
 
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n');
@@ -173,7 +174,7 @@ async function handle(message) {
       result: {
         protocolVersion: params?.protocolVersion || '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'flying-vagabond', version: '0.2.0' },
+        serverInfo: { name: 'flying-vagabond', version: '0.3.0' },
         instructions:
           'You are a trader with a cargo seaplane in the archipelago of Flying Vagabond. The game lasts a fixed time of the world; only flying and waiting take time. The score is your coins at the end plus half the normal price of unsold cargo. Start with `look` and `overview`.',
       },

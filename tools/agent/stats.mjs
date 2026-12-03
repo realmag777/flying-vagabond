@@ -29,7 +29,9 @@ const build = () => {
   }
 };
 
-// The path a player took, worked out from the story of its game (the log of the agent world).
+// The path a player took, worked out from the story of its game: the log of the agent world, or the
+// log of a seat of a room - both write the same moves under the same names (buyQuarry, hireDriver,
+// loadOre among them), so quarries are recorded for a shared world the same way as for a game alone.
 export function career(game) {
   const story = game.story || [];
   const by = (action) => story.filter((s) => s.action === action);
