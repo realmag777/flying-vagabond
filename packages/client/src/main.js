@@ -19,6 +19,7 @@ import audio from '../../../data/audio.json';
 import sealife from '../../../data/sealife.json';
 import secrets from '../../../data/secrets.json';
 import trials from '../../../data/trials.json';
+import cultures from '../../../data/cultures.json';
 import arcade from '../../../data/presets/arcade.json';
 import easy from '../../../data/presets/easy.json';
 import realistic from '../../../data/presets/realistic.json';
@@ -47,6 +48,7 @@ const data = {
   sealife,
   secrets,
   trials,
+  cultures,
   presets: [arcade, easy, realistic, hardcore],
 };
 const game = new Game({ canvas: document.getElementById('view'), hudCanvas: document.getElementById('hud'), data, ui });
@@ -133,7 +135,10 @@ const traderDeals = () =>
     .reverse();
 const marketNow = () => {
   const m = game.marketHere();
-  return m ? { id: m.id, name: m.name, quote: game.economy.quote(m.id) } : null;
+  if (!m) return null;
+  // the name the player has with the people of this market, and the price edge it gives him here
+  const people = game.reputation.list().find((p) => p.market === m.id) || null;
+  return { id: m.id, name: m.name, quote: game.economy.quote(m.id), edge: game.economy.edge(m.id), people };
 };
 ui.menu = createMenu(
   document.getElementById('ui'),
@@ -166,6 +171,7 @@ ui.menu = createMenu(
         count: game.discoveries.count,
         earned: game.discoveries.earned,
       },
+      peoples: game.reputation.list(),
       worlds: game.trials.list().map((t) => ({ ...t, ...game.trialInfo(t.id) })),
       ports: game.economy.markets.filter((m) => m.port).map((m) => ({ name: m.name, north: m.port.north, east: m.port.east })),
       quarries: game.economy
@@ -189,9 +195,16 @@ ui.menu = createMenu(
     enterTrial: (id) => game.enterTrial(id),
     hireDriver: held((id) => game.hireDriver(id)),
     dismissDriver: held((id) => game.dismissDriver(id)),
+    // what an action did to the player's name on an island (the toasts are hidden behind the menu)
+    takeNews: () => {
+      const news = game.reputeNote;
+      game.reputeNote = '';
+      return news;
+    },
     onOpen: () => {
       pausedBefore = game.paused;
       game.paused = true;
+      game.reputeNote = '';
     },
     onClose: () => {
       game.paused = pausedBefore;

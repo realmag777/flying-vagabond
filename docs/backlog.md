@@ -354,3 +354,20 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **Shadows of single objects in motion** (trees, houses, clouds) **were not started**: the roadmap keeps them for a spare frame budget, and the speed on Ross's laptop has not been measured on an idle machine. Found, not done.
 - **A pearl loop beats everything else in the economy** (the second match: 5912 against 2817 for the quarry owner): a market takes 400 kg of any good before its price gives way, whether the good costs 1 coin a kilogram or 14. Found; see the next entries of the journal for what was done about it.
 - **The seam of the sand texture is faintly visible** in the 2 x 2 preview (`tools/browser/out/sand-tiles.png`); in the game it was not noticed. Not verified from the air at noon.
+## After cultures and reputation (3 Dec)
+
+- **The numbers are a first guess**: the thresholds, the gifts, the edge, the worth of every deed and the weights of the peoples have not been played by a human. Measured by the rules alone: every mission of the file done once already makes the player "one of us" on the home island (83.7 points), because most missions start there and the island of the loading gets half. Not verified.
+- **A deed that does not change the rank says nothing in flight**: the points are seen only in the menu (the bar, the line "last") and in the note of the market after a sale. Found, not done.
+- **A line on the screen is hidden behind the open menu** (the market shows the news in its own note instead), and of several lines that come right after a find only the first is seen above the card of the find. Found, not done.
+- **Ember values a fire put out, but no mission lights a fire there**: fires burn only on the home island and on Dunes. Lagoon has a weight for a cube world and no cube world. The weights wait for such missions. Found, not done.
+- **Shoal has no mission at all**: its name grows only by trade from the water, one hidden thing (the great pearl shell) and pirates shot down near it. Found, not done.
+- **The table "prices on every island", the best routes of the "Business" tab and the profit hints of the market show the common prices**, without the edge the player has on some islands. Found, not done.
+- **Cargo taken by pirates costs the name as much as cargo dropped by the player** (6 points on both islands). Whether that feels fair was not tried. Not verified.
+- **A repeated mission keeps adding to the name** (less each time only because its reward is halved once): 23 flights with the mail make "one of us" on Dunes. Whether that is too cheap was not tried. Not verified.
+- **Only the player has a name**: the resident traders and the guest agents have none, and an outside agent (`agent-world.js`, `agent-room.js`) does not see the cultures. Found, not done.
+- **The peoples exist only as text**: no flags, clothes, music or buildings of their own; a rank changes numbers, not what the island looks like. Found, not done.
+- **"A crash on their runway" is a rectangle**: the runway plus 60 m at the ends and 25 m at the sides, within 40 m of its height. A wreck on the apron or beside the tower does not count. Found, not done.
+- **The price-edge lever goes to 20%, the economy stops it at 5.09%** (with the spread of 0.12) so that buying and selling at one place never pays; the panel does not show the stopped value. Found, not done.
+- **The menu tabs were narrowed to fit a ninth one.** At 1600 x 900 the scenario measured that the tabs, the coins and the cross fit. Narrower windows were not tried; whether the coins and the cross were cut off with eight tabs of the old width was not checked on the old build. Not verified.
+- **The scenario `trade` of `shot.mjs` stops with `?nodev`** (its default address): a newcomer has no coins, nothing is bought, and the click on a disabled button times out. It passes without `nodev`. Seen on this branch; the build before it was not run. Found, not done.
+- **Not run after this work**: the screenshot scenarios other than `reputation` and `trade`, and Linux with Node 22 (Docker was not started). The browser flight test was run and passed. Not verified.

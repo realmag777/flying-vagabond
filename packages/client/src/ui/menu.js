@@ -1,5 +1,5 @@
 // The game menu: one full-screen panel with tabs - the map of missions, the list of missions, the
-// hangar and the armoury. It replaces the small pop-up windows. While it is open the game is paused.
+// market, the peoples of the islands, the hangar and the armoury. It replaces the small pop-up windows. While it is open the game is paused.
 //
 // createMenu(root, source, actions):
 //   source()  -> everything the menu shows (see main.js)
@@ -18,6 +18,7 @@ const TABS = [
   ['missions', 'Задания'],
   ['market', 'Рынок'],
   ['business', 'Дело'],
+  ['peoples', 'Острова'],
   ['finds', 'Находки'],
   ['worlds', 'Миры'],
   ['hangar', 'Ангар'],
@@ -70,7 +71,9 @@ export function createMenu(root, source, actions) {
   }
 
   const say = (problem, ok) => {
-    note = problem ? 'Не вышло: ' + problem : ok;
+    // what the action did to the player's name on an island is said in the same note
+    const news = actions.takeNews?.() || '';
+    note = problem ? 'Не вышло: ' + problem : ok + (news ? ' · ' + news : '');
     render();
   };
 
@@ -510,6 +513,9 @@ export function createMenu(root, source, actions) {
 
   // ----- the market -----
   const coinsText = (p) => (p >= 20 ? p.toFixed(0) : p.toFixed(1));
+  // a share as a percentage, a weight as a multiplier: '5%', '1,5%', '1,5'
+  const factor = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+  const percent = (share) => factor(share * 100) + '%';
   const KIND_TEXT = { cheap: 'здесь дёшево', dear: 'здесь дорого', normal: '' };
   const holdBar = (data) => {
     const box = el('div', 'gm-hold');
@@ -542,6 +548,25 @@ export function createMenu(root, source, actions) {
     );
     top.append(title, holdBar(data));
     body.append(top);
+    // the name the player has with the people of this market, and what it gives him here
+    const edge = m ? m.edge || 0 : 0;
+    if (m && m.people) {
+      const p = m.people;
+      const line = el('div', 'gm-edge' + (edge > 0 ? ' gm-edge-on' : ''));
+      line.append(
+        el('b', '', `${p.people}: ты здесь ${p.rankName}.`),
+        el(
+          'span',
+          '',
+          edge > 0
+            ? ` Тебе продают на ${percent(edge)} дешевле и платят на ${percent(edge)} больше — цены ниже уже твои.`
+            : p.next
+              ? ` Цены для тебя обычные. Со ступени «${p.next.rankName}» будут лучше (вкладка «Острова»).`
+              : ' Цены для тебя обычные.',
+        ),
+      );
+      body.append(line);
+    }
     if (note) body.append(el('div', 'gm-note', note));
     if (m) {
       // ore waiting in the stores of the player's quarries on this island
@@ -585,8 +610,8 @@ export function createMenu(root, source, actions) {
         button('Всё', () => say(actions.sellGoods(g.good, Infinity), `Продано: ${g.name}, всё`), g.inHold < 1, true);
         row.append(
           name,
-          el('span', 'gm-num', g.ore ? '—' : coinsText(g.buy)),
-          el('span', 'gm-num gm-num-sell', coinsText(g.sell) + (g.moved > 0.15 ? ' ▼' : g.moved < -0.15 ? ' ▲' : '')),
+          el('span', 'gm-num', g.ore ? '—' : coinsText(g.buy * (1 - edge))),
+          el('span', 'gm-num gm-num-sell', coinsText(g.sell * (1 + edge)) + (g.moved > 0.15 ? ' ▼' : g.moved < -0.15 ? ' ▲' : '')),
           el('span', 'gm-num', g.inHold >= 1 ? `${Math.round(g.inHold)} кг` + (g.paidPerKg > 0 ? ` по ${coinsText(g.paidPerKg)}` : '') : '—'),
           act,
         );
@@ -800,6 +825,70 @@ export function createMenu(root, source, actions) {
     body.append(grid);
   };
 
+  // ----- the peoples of the islands: the name the player has made among each of them -----
+  const DEED = {
+    mission: 'задание',
+    trade: 'товар',
+    find: 'находка',
+    trial: 'кубический мир',
+    pirate: 'сбитый пират',
+    fire: 'пожар',
+    cargoLost: 'потерянный груз',
+    crash: 'авария на полосе',
+  };
+  const RANK_COLOR = ['#7f8fa0', '#66d9ff', '#7fe0a0', '#ffd23c'];
+  const drawPeoples = (data) => {
+    const peoples = data.peoples || [];
+    body.append(
+      el(
+        'div',
+        'gm-text gm-lead',
+        'На каждом острове свой народ, и у каждого своя память. Имя зарабатывают делом: довёз груз, привёз нужный товар, сбил пирата, потушил пожар, нашёл что-то рядом. Потерял их груз или разбился на их полосе — имя падает. Чем выше имя, тем лучше цены на рынке острова и награда за задания, которые там начинаются; за каждую новую ступень дарят монеты.',
+      ),
+    );
+    if (note) body.append(el('div', 'gm-note', note));
+    const grid = el('div', 'gm-grid');
+    for (const p of peoples) {
+      const card = el('div', 'gm-card gm-people gm-people-' + p.rank);
+      card.style.setProperty('--accent', RANK_COLOR[p.rankIndex] || RANK_COLOR[0]);
+      const top = el('div', 'gm-card-top');
+      top.append(el('span', 'gm-kind', p.name), el('span', 'gm-reward', p.rankName));
+      card.append(top, el('div', 'gm-card-title', p.people), el('div', 'gm-text', p.text));
+      card.append(
+        bar(
+          p.next ? `до «${p.next.rankName}»` : 'имя',
+          p.progress,
+          p.next ? `${Math.floor(p.points)} из ${p.next.at}` : `${Math.floor(p.points)} из 100`,
+        ),
+      );
+      card.append(el('div', 'gm-route', `«${p.greeting}»`));
+      const liked = p.values.filter((v) => v.weight > 1).map((v) => `${v.name} ×${factor(v.weight)}`);
+      const cold = p.values.filter((v) => v.weight < 1).map((v) => v.name);
+      if (liked.length) card.append(el('div', 'gm-text', 'Ценят: ' + liked.join(', ') + '.'));
+      if (p.goods.length) card.append(el('div', 'gm-text', 'Особенно ждут: ' + p.goods.map((g) => g.name.toLowerCase()).join(', ') + '.'));
+      if (cold.length) card.append(el('div', 'gm-text gm-people-cold', 'Мало ценят: ' + cold.join(', ') + '.'));
+      const gives = [];
+      if (p.market) gives.push(p.edge > 0 ? `цены на рынке лучше на ${percent(p.edge)}` : 'цены на рынке обычные');
+      else gives.push('рынка здесь нет');
+      gives.push(p.missionBonus > 0 ? `награда за задания отсюда +${percent(p.missionBonus)}` : 'награда за задания обычная');
+      card.append(el('div', 'gm-text gm-people-gives', 'Сейчас: ' + gives.join(', ') + '.'));
+      const bottom = el('div', 'gm-card-bottom');
+      bottom.append(
+        el('span', 'gm-people-next', p.next ? `За ступень «${p.next.rankName}» подарят ${p.next.gift} монет.` : 'Выше имени не бывает.'),
+        el(
+          'span',
+          'gm-people-last',
+          p.last && DEED[p.last.deed]
+            ? `последнее: ${DEED[p.last.deed]}, ${p.last.points > 0 ? '+' : '−'}${Math.abs(p.last.points).toFixed(1).replace('.', ',')}`
+            : '',
+        ),
+      );
+      card.append(bottom);
+      grid.append(card);
+    }
+    body.append(grid);
+  };
+
   // ----- the journal of hidden things -----
   const drawFinds = (data) => {
     const finds = data.finds;
@@ -897,6 +986,7 @@ export function createMenu(root, source, actions) {
     else if (tab === 'missions') drawMissions(data);
     else if (tab === 'market') drawMarket(data);
     else if (tab === 'business') drawBusiness(data);
+    else if (tab === 'peoples') drawPeoples(data);
     else if (tab === 'finds') drawFinds(data);
     else if (tab === 'worlds') drawWorlds(data);
     else if (tab === 'hangar') drawHangar(data);

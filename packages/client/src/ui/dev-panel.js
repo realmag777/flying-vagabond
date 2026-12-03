@@ -512,6 +512,7 @@ export function createDevPanel(game, root) {
       button('Сбросить весь прогресс', () => {
         ms.reset();
         game.hangar.reset();
+        game.reputation.reset();
         game._devUnlock();
         game.sim.payload = 0;
       }),
@@ -913,6 +914,46 @@ export function createDevPanel(game, root) {
     ];
     const seaBar = el('div', { class: 'fv-bar' });
     seaBar.append(button('Акула сейчас', () => game.sealife.spawnShark(game._seaState(game.sim.getState()), 170)));
+    // the peoples of the islands: how fast a name is made and lost, what a rank gives
+    const rp = game.reputation;
+    const repLever = (label, min, max, step, key) =>
+      slider(
+        label,
+        min,
+        max,
+        step,
+        () => rp.config[key],
+        (v) => (rp.config[key] = v),
+      );
+    const peoples = [
+      repLever('Имя растёт (множитель всего, что его прибавляет)', 0, 10, 0.25, 'gainFactor'),
+      repLever('Имя падает (множитель потерь)', 0, 10, 0.25, 'lossFactor'),
+      repLever('Цены для «своего» лучше на (доля; не больше, чем позволяет наценка рынка)', 0, 0.2, 0.005, 'edgeTop'),
+      repLever('Награда «своему» за задания с острова больше на (доля)', 0, 1, 0.05, 'missionBonusTop'),
+      repLever('«Гость» с, очков', 1, 100, 1, 'guestAt'),
+      repLever('«Друг» с, очков', 1, 100, 1, 'friendAt'),
+      repLever('«Свой» с, очков', 1, 100, 1, 'ownAt'),
+      repLever('Подарок «гостю», монет', 0, 2000, 50, 'guestGift'),
+      repLever('Подарок «другу», монет', 0, 5000, 50, 'friendGift'),
+      repLever('Подарок «своему», монет', 0, 10000, 100, 'ownGift'),
+      repLever('Торговля: очков за одно насыщение острова', 0, 50, 1, 'tradeMax'),
+      repLever('Торговля: остров насыщается на прибыли, монет', 50, 5000, 50, 'tradeCoins'),
+      repLever('Торговля: аппетит острова возвращается за, с', 30, 7200, 30, 'tradeRecoverSeconds'),
+    ];
+    const peopleStatus = el('p', { class: 'fv-dev-hint' });
+    const peopleBar = el('div', { class: 'fv-bar' });
+    peopleBar.append(
+      button('+20 везде', () => {
+        rp.grant(20);
+        game._reputeNews();
+      }),
+      button('−20 везде', () => {
+        rp.grant(-20);
+        game._reputeNews();
+      }),
+      button('Сбросить имя на всех островах', () => rp.reset()),
+      button('Острова (меню)', () => game.ui.menu?.toggle('peoples')),
+    );
     page.append(
       section('Цены'),
       ...prices,
@@ -929,6 +970,10 @@ export function createDevPanel(game, root) {
       section('Рыбалка и акулы'),
       ...sea,
       seaBar,
+      section('Народы островов и имя среди них'),
+      ...peoples,
+      peopleBar,
+      peopleStatus,
       section('Быстро'),
       bar,
       status,
@@ -940,6 +985,11 @@ export function createDevPanel(game, root) {
       for (const row of finds) row.sync();
       for (const row of voxel) row.sync();
       for (const row of sea) row.sync();
+      for (const row of peoples) row.sync();
+      peopleStatus.textContent = rp
+        .list()
+        .map((p) => `${p.name}: ${Math.floor(p.points)} (${p.rankName})`)
+        .join(' · ');
       const market = game.marketHere();
       const l = eco.ledger;
       status.textContent =
