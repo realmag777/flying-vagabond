@@ -23,6 +23,7 @@ import {
   residentPlaces,
   Crew,
   Discoveries,
+  Reputation,
   Coach,
   Trials,
   VoxelTrial,
@@ -224,6 +225,12 @@ export class Game {
     this.discoveries.ground = (secret, north, east) =>
       secret.on === 'seabed' ? this.world.seabed(north, east) : this.world.heightAt(north, east, secret.altitude + 300);
     this.secretView = createSecretsView(this.discoveries.secrets);
+    // the peoples of the islands and the name the player has made among them; a good name gives a
+    // price edge at their market and a bonus for the missions that start with them
+    this.reputation = new Reputation(data.cultures || { cultures: [] }, data.world, data.economy, this.missions);
+    this.economy.priceEdge = (market) => this.reputation.edge(market);
+    this.missions.bonus = (mission) => this.reputation.missionBonus(mission);
+    this.reputeNote = ''; // what the last deed did to a name, for the note of the menu (toasts are behind it)
     this.scene.add(this.secretView.group);
     // what the world gives back for the finds: fireworks over the nearest town and the northern lights, by night
     this.fireworks = createFireworks();
@@ -679,7 +686,10 @@ export class Game {
   chooseAircraft(id) {
     const locked = this.hangarLocked();
     if (locked) return locked;
-    if (this.missions.payload() > 0) this.missions.abandon();
+    if (this.missions.payload() > 0) {
+      this._cargoGone();
+      this.missions.abandon();
+    }
     return this.setAircraft(id);
   }
 
@@ -767,7 +777,10 @@ export class Game {
     const along = (d) => ({ north: rw.north + Math.cos(course) * d, east: rw.east + Math.sin(course) * d });
     if (sim.ac.hull) where = 'water'; // a boat starts afloat, wherever it was sent
     if (where === 'water' && !sim.ac.hasFloats && !sim.ac.hull) where = 'runway'; // only an amphibian can start afloat
-    if (dropCargo) this.missions.abandon();
+    if (dropCargo) {
+      this._cargoGone();
+      this.missions.abandon();
+    }
     this.combat.recover();
     sim.payload = this._payload();
     sim.reset();
@@ -922,6 +935,7 @@ export class Game {
     save.crew = this.crew.serialize();
     save.discoveries = this.discoveries.serialize();
     save.trials = this.trials.serialize();
+    save.reputation = this.reputation.serialize();
     save.day = { light: this.light, time: this._dayTime };
     try {
       localStorage.setItem(SAVE_KEY(slot), JSON.stringify(save));
@@ -964,6 +978,8 @@ export class Game {
     this.discoveries.restore(save.discoveries);
     if (this.trial) this.leaveTrial(true);
     this.trials.restore(save.trials);
+    this.reputation.restore(save.reputation); // (a save made before the islands had cultures: every name at zero)
+    this.reputeNote = '';
     if (save.day && LIGHTS[save.day.light] && (save.day.light !== this.light || this._fade)) this.setTimeOfDay(save.day.light);
     if (save.day) this._dayTime = save.day.time || 0;
     if (!this.hangar.usable(save.aircraftId)) this.hangar.owned[save.aircraftId] = { levels: {} };
@@ -1030,6 +1046,14 @@ export class Game {
     if (!market) return 'сядь и остановись на аэродроме острова';
     const problem = this.economy.sell(market.id, good, kg);
     this.sim.payload = this._payload();
+    if (!problem) {
+      // goods the island needs add to the player's name there
+      const sale = this.economy.lastSale;
+      const moved = this.reputation.goodsSold(market.id, good, sale.revenue, sale.profit);
+      this._reputeNews(
+        moved >= 0.05 ? `${this._islandName(this.reputation.islandOfMarket(market.id))}: имя +${moved.toFixed(1).replace('.', ',')}.` : '',
+      );
+    }
     return problem;
   }
 
@@ -1341,6 +1365,11 @@ export class Game {
         this.ui.toast(coins ? `Кристалл! +${coins} монет.` : 'Кристалл (этот у тебя уже есть).', 'good');
       } else if (event === 'finish') {
         tr.result = { ...this.trials.finish(tr.def.id, s.t), deaths: s.deaths, crystals: s.crystals.filter(Boolean).length, bot: !!tr.bot };
+        // the people of the island respect whoever got through their world (the bot of the developer does not count)
+        if (!tr.bot) {
+          this.reputation.worldFinished(tr.def.id, tr.def.airfield);
+          this._reputeNews();
+        }
         this.audio.chime(true);
         tr.view.celebrate();
         this.saveGame('auto');
@@ -1438,11 +1467,14 @@ export class Game {
           this.audio.chime(true);
           this.secretView.found(e.secret.id);
           this.ui.showFind?.({ title: e.secret.name, text: e.secret.text, reward: e.reward, count: e.count, of: e.of });
+          const p = finds.place(e.secret, this.sim.t, this._findAt || (this._findAt = {}));
+          this.reputation.thingFound(e.secret.id, p.north, p.east, p.altitude);
         } else if (e.type === 'ladder') this.ui.toast(`Мир отвечает на твои находки: ${e.rung.name.toLowerCase()}. ${e.rung.text}`, 'good');
         else if (e.type === 'set') this.ui.toast(`Собрано всё из набора «${e.name}» (${e.size}). Премия +${e.reward} монет.`, 'good');
         else if (e.type === 'all') this.ui.toast(`Ты нашёл всё, что спрятано в архипелаге. Премия +${e.reward} монет. Настоящий бродяга.`, 'good');
       }
       finds.events.length = 0;
+      this._reputeNews();
       this.saveGame('auto');
     }
     // "something is near": asked twice a second, it does not have to be exact
@@ -1656,6 +1688,9 @@ export class Game {
 
   // The player picks a mission in the journal.
   selectMission(id) {
+    const next = this.missions.byId.get(id);
+    // cargo of another mission on board is dropped by the choice
+    if (next && id !== this.missions.tracked && this.missions.available(next)) this._cargoGone();
     if (!this.missions.select(id)) return false;
     this.sim.payload = this._payload();
     return true;
@@ -1700,6 +1735,10 @@ export class Game {
           this.sim.payload = this._payload();
           if (e.reason === 'timeout') this.ui.toast('Слишком медленно: трасса прервана. Начни с первого кольца.', 'warn');
           else this.crashNote = e.cargoLost ? `Груз потерян: ${m.cargo}.` : '';
+          if (e.cargoLost && !m.scoop) {
+            if (this.reputation.cargoLost(m) < 0) this.crashNote += ' Острова, что его отправили и ждали, это запомнят.';
+            this._reputeNews();
+          }
           break;
         case 'loadingStopped':
           this.ui.toast('Погрузка прервана: остановись в круге и не двигайся.', 'warn');
@@ -1966,6 +2005,7 @@ export class Game {
       } else if (e.type === 'robbed') {
         ms.coins = Math.max(0, ms.coins - e.coins);
         if (e.cargo) {
+          this._cargoGone();
           ms.abandon();
           this.economy.rob();
           this.sim.payload = this._payload();
@@ -2005,6 +2045,8 @@ export class Game {
         ms.coins += shot.bounty;
         this.economy.earned('hunting', shot.bounty);
         this.audio.thump(0.6);
+        this.reputation.pirateShot(view.north, view.east, view.altitude);
+        this._reputeNews();
         const done = ms.huntKill();
         if (done) this._onDelivered(done);
         else this.ui.toast(`Пират сбит. +${shot.bounty} монет.`, 'good');
@@ -2082,6 +2124,7 @@ export class Game {
     if (!deal) return false;
     const ms = this.missions;
     if (deal.cargo) {
+      this._cargoGone();
       ms.abandon();
       this.economy.rob();
       this.sim.payload = this._payload();
@@ -2125,7 +2168,66 @@ export class Game {
       this.ui.toast(`Карточка: «${name}» твой на ${e.card.minutes} минут. Выбери его в ангаре — G.`, 'good');
     }
     if (e.unlocked.length) this.ui.toast('Открыты задания: ' + e.unlocked.join(', ') + '. Карта заданий — J.', 'info');
+    // the islands at both ends of the mission remember it; a fire put out is remembered on top of that
+    this.reputation.missionDelivered(m, e.reward);
+    if (m.fire) this.reputation.fireOut(m.to);
+    this._reputeNews();
     this.saveGame('auto');
+  }
+
+  // ----- the peoples of the islands -----
+
+  _islandName(id) {
+    return this.reputation.byIsland.get(id)?.name || id || '';
+  }
+
+  // Says what the last deeds did to the player's ranks: a line on the screen for every island whose
+  // rank changed, with the gift of a new rank in the same line. said: a line to put first (a sale).
+  _reputeNews(said = '') {
+    const events = this.reputation.events;
+    const lines = said ? [said] : [];
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      // the gifts of a new rank come right after the rank itself
+      let coins = e.type === 'gift' ? e.coins : 0;
+      while (events[i + 1]?.type === 'gift' && events[i + 1].island === e.island) coins += events[++i].coins;
+      const gift = coins ? ` В подарок — ${coins} монет.` : '';
+      const line =
+        e.type === 'gift'
+          ? `${e.name}:${gift}`
+          : e.up
+            ? `${e.name}: теперь ты здесь ${e.rankName}. «${e.greeting}»${gift}`
+            : `${e.name}: имя пошатнулось — теперь ты здесь ${e.rankName}.`;
+      const good = e.type === 'gift' || e.up;
+      if (good) this.audio.chime(true);
+      this.ui.toast(line, good ? 'good' : 'warn');
+      lines.push(line);
+    }
+    events.length = 0;
+    if (lines.length) this.reputeNote = lines.join(' ');
+  }
+
+  // The cargo of a mission is about to be dropped (a restart, another craft or mission, pirates): the
+  // islands that sent it and waited for it mind. Water scooped for a fire is nobody's cargo.
+  _cargoGone() {
+    const m = this.missions.mission();
+    if (!m || m.scoop || !(this.missions.payload() > 0)) return;
+    if (this.reputation.cargoLost(m) < 0) this.ui.toast(`Груз не довезён (${m.cargo}): острова, что его отправили и ждали, это запомнят.`, 'warn');
+    this._reputeNews();
+  }
+
+  // The airfield whose runway (with a margin) this place is on, or null.
+  _runwayUnder(north, east, altitude) {
+    for (const a of this.world.airfields) {
+      const rw = a.runway;
+      const course = (rw.headingDeg * Math.PI) / 180;
+      const dn = north - rw.north;
+      const de = east - rw.east;
+      const along = dn * Math.cos(course) + de * Math.sin(course);
+      const across = de * Math.cos(course) - dn * Math.sin(course);
+      if (Math.abs(along) <= rw.length / 2 + 60 && Math.abs(across) <= rw.width / 2 + 25 && Math.abs(altitude - a.elevation) < 40) return a;
+    }
+    return null;
   }
 
   // The player releases the load of a drop mission (key E).
@@ -2367,6 +2469,7 @@ export class Game {
       if (!this.driving) this._updateSea(s, steps * DT);
       this._updateDay(steps * DT);
       this.economy.tick(steps * DT);
+      this.reputation.tick(steps * DT);
       this.residents.tick(steps * DT);
       this.crew.tick(steps * DT);
       if (this.crew.events.length) this._crewNews();
@@ -2404,7 +2507,16 @@ export class Game {
     if (s.crashed && !this.crashShown) {
       this.crashShown = true;
       this.audio.thump(1);
-      const note = this.crashNote || (this.combat.downed ? 'Тебя сбили пираты.' : '');
+      // a wreck on a runway is remembered by the people of the island
+      const runway = this.recorder.mode === 'playing' ? null : this._runwayUnder(s.position.north, s.position.east, s.position.altitude);
+      const minded = runway && this.reputation.crashedAt(runway.id) < 0;
+      this._reputeNews();
+      const note = [
+        this.crashNote || (this.combat.downed ? 'Тебя сбили пираты.' : ''),
+        minded ? `Обломки на полосе: на острове «${this._islandName(this.reputation.islandOfAirfield(runway.id))}» это запомнят.` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
       this.ui.showCrash(CRASH_TEXT[s.crashReason] || s.crashReason, { note, canLoad: !!this.latestSave() });
       this.crashNote = '';
     } else if (!s.crashed) {
