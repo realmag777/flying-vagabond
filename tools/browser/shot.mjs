@@ -9,7 +9,8 @@ const arg = (name, def) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : def;
 };
-const url = arg('url', 'http://127.0.0.1:8157/?autostart&nodev');
+// (the scenarios read and click Russian texts, so they open the game as it is written: lang=ru)
+const url = arg('url', 'http://127.0.0.1:8157/?autostart&nodev&lang=ru');
 const out = arg('out', 'tools/browser/out');
 const scenario = arg('scenario', 'views');
 mkdirSync(out, { recursive: true });
@@ -2396,14 +2397,18 @@ if (scenario === 'dive') {
   );
   console.log(JSON.stringify(result));
 }
-if (scenario === 'english') {
-  // The game in another language (the address must carry `lang=en`): the start screen, a hint of
+if (scenario === 'english' || scenario === 'language') {
+  // The game in another language (the address must carry `lang=en`, `lang=uk` ...; the pictures are
+  // named lang-<code>-...): the start screen, a hint of
   // the first flight, a toast, every tab of the menu, the key help, the flight with the instruments,
   // the crash card - and the start screen and the flight in Russian, to see that they are as before.
   // Besides the pictures it lists every Russian text left on the screen: in the page and on the canvases.
   await page.waitForFunction(() => window.__fv.worldReady, null, { timeout: 120000 });
   const result = { lang: await page.evaluate(() => document.documentElement.lang), russianLeft: {} };
-  const RU = '[А-Яа-яЁё]';
+  const lang = result.lang;
+  const prefix = 'lang-' + lang;
+  // Russian left on the screen: any Cyrillic letter, or - in Ukrainian - a letter Ukrainian does not have
+  const RU = lang === 'uk' ? '[ыэъёЫЭЪЁ]' : '[А-Яа-яЁё]';
   // the texts drawn on the canvases (the instruments, the map of the menu) are remembered as they are drawn
   const watchCanvas = (p) =>
     p.evaluate(() => {
@@ -2453,7 +2458,7 @@ if (scenario === 'english') {
   await page.waitForTimeout(300);
   await look('first frames');
 
-  const start = await startScreen('en', 'english-start');
+  const start = await startScreen(lang, prefix + '-start');
   const startLeft = [...start.page, ...start.canvas].filter((line) => new RegExp(RU).test(line));
   if (startLeft.length) result.russianLeft.start = startLeft;
   result.startButton = start.page.find((line) => /^(fly|лететь)$/i.test(line));
@@ -2461,12 +2466,12 @@ if (scenario === 'english') {
   // standing on the home runway: a hint of the first flight and a toast
   await page.evaluate(() => window.__fv.game.startCoach());
   await page.waitForTimeout(500);
-  await shot('english-coach');
+  await shot(prefix + '-coach');
   result.coach = (await look('coach')).page.filter((line) => /step|шаг/i.test(line));
   await page.keyboard.press('Delete');
   await page.keyboard.press('KeyK');
   await page.waitForTimeout(400);
-  await shot('english-toast');
+  await shot(prefix + '-toast');
   result.toast = await page.evaluate(() => [...document.querySelectorAll('.fv-toast')].map((n) => n.textContent));
   await look('toast');
 
@@ -2485,7 +2490,7 @@ if (scenario === 'english') {
       await page.waitForTimeout(200);
       result.marketNote = await page.evaluate(() => document.querySelector('.gm-note')?.textContent);
     }
-    await shot('english-menu-' + tab);
+    await shot(prefix + '-menu-' + tab);
     await look('menu ' + tab);
   }
   // the lower part of the long tabs
@@ -2496,12 +2501,12 @@ if (scenario === 'english') {
       body.scrollTop = body.scrollHeight;
     });
     await page.waitForTimeout(300);
-    await shot('english-menu-' + tab + '-2');
+    await shot(prefix + '-menu-' + tab + '-2');
   }
   await page.keyboard.press('Escape');
   await page.keyboard.press('KeyH');
   await page.waitForTimeout(300);
-  await shot('english-help');
+  await shot(prefix + '-help');
   await look('help');
   await page.keyboard.press('KeyH');
 
@@ -2513,11 +2518,11 @@ if (scenario === 'english') {
   });
   await page.keyboard.press('KeyN');
   await page.waitForTimeout(2500);
-  await shot('english-flight');
+  await shot(prefix + '-flight');
   result.hud = (await look('flight')).canvas.filter((line) => /[A-Za-zА-Яа-я]{3}/.test(line)).slice(0, 60);
   await page.keyboard.press('KeyP');
   await page.waitForTimeout(300);
-  await shot('english-paused');
+  await shot(prefix + '-paused');
   await look('paused');
   await page.keyboard.press('KeyP');
 
@@ -2529,14 +2534,14 @@ if (scenario === 'english') {
   await page.waitForFunction(() => window.__fv.game.sim.getState().crashed, null, { timeout: 30000 });
   await page.keyboard.up('ArrowUp');
   await page.waitForTimeout(1500);
-  await shot('english-crash');
+  await shot(prefix + '-crash');
   result.crash = await page.evaluate(() => document.querySelector('.fv-crash .fv-card').innerText.split('\n'));
   await look('crash');
 
-  // the same game in Russian: the start screen and the flight
-  const startRu = await startScreen('ru', 'english-ru-start');
-  result.startButtonRu = startRu.page.find((line) => /^(fly|лететь)$/i.test(line));
-  {
+  // the same game as it is written, in Russian: the start screen and the flight
+  if (lang === 'en') {
+    const startRu = await startScreen('ru', 'lang-ru-start');
+    result.startButtonRu = startRu.page.find((line) => /^(fly|лететь)$/i.test(line));
     const address = new URL(url);
     address.searchParams.set('lang', 'ru');
     const p = await browser.newPage({ viewport: { width: 1600, height: 900 } });
@@ -2549,7 +2554,7 @@ if (scenario === 'english') {
     });
     await p.keyboard.press('KeyN');
     await p.waitForTimeout(2500);
-    await p.screenshot({ path: join(out, 'english-ru-flight.png') });
+    await p.screenshot({ path: join(out, 'lang-ru-flight.png') });
     await p.close();
   }
   console.log(JSON.stringify(result, null, 1));

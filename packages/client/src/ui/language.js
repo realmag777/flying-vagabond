@@ -9,7 +9,7 @@ export function storedLanguage() {
   try {
     return localStorage.getItem(LANGUAGE_KEY);
   } catch {
-    return null; // a browser without storage: the address or Russian decides
+    return null; // a browser without storage: the address or the default decides
   }
 }
 
@@ -35,7 +35,7 @@ export function createLanguageSwitch(className, confirm = null) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'fv-lang' + (l.code === language() ? ' fv-lang-on' : '');
-    b.textContent = l.code.toUpperCase();
+    b.textContent = l.label || l.code.toUpperCase();
     b.title = l.name;
     b.dataset.lang = l.code;
     b.addEventListener('click', () => {

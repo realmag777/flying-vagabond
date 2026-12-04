@@ -6,16 +6,18 @@
 //   packages/game-core/src). The developer panel (ui/dev-panel.js) stays Russian and is left out.
 //
 //   node tools/i18n/extract.mjs            writes data/i18n/strings.ru.json and says what is not translated yet
-//   node tools/i18n/extract.mjs --check    exits with 1 if data/i18n/en.json misses a text, a translation has
-//                                          other markers than its text, a t() call cannot be collected,
-//                                          or strings.ru.json is out of date
+//   node tools/i18n/extract.mjs --check    exits with 1 if the dictionary of any language of the game misses a
+//                                          text, a translation has other markers than its text, a t() call
+//                                          cannot be collected, or strings.ru.json is out of date
 //
-// The translation lives in data/i18n/en.json: { "<the Russian text>": "<the English text>" }.
+// A translation lives in data/i18n/<code>.json: { "<the Russian text>": "<the text in that language>" },
+// one file for every language of LANGUAGES (packages/client/src/i18n.js).
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prettier from 'prettier';
 import { scanFile } from './scan.mjs';
+import { LANGUAGES } from '../../packages/client/src/i18n.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKIP_KEYS = new Set(['notes', 'note', 'source', 'sources', 'comment']);
@@ -24,7 +26,7 @@ const RU = /[А-Яа-яЁё]/;
 export const CODE_FOLDERS = ['packages/client/src', 'packages/game-core/src'];
 export const DEVELOPER_FILES = ['packages/client/src/ui/dev-panel.js'];
 // Russian texts that are right as they are: the name of a language is written in that language
-export const AS_WRITTEN = { 'packages/client/src/i18n.js': ['Русский'] };
+export const AS_WRITTEN = { 'packages/client/src/i18n.js': ['Українська'] };
 
 const short = (file) =>
   file
@@ -108,6 +110,15 @@ export function collect(english = {}) {
   return { found, data, code, calls, bare, problems, missing, stale, broken };
 }
 
+// One dictionary against the collected texts: what it misses, what it has too much, where the markers differ.
+export function against(found, words = {}) {
+  return {
+    missing: [...found.keys()].filter((text) => !words[text]),
+    stale: Object.keys(words).filter((text) => !found.has(text)),
+    broken: [...found.keys()].filter((text) => words[text] && markers(text) !== markers(words[text])),
+  };
+}
+
 // The file with everything collected, formatted the way the project formats its files.
 export async function stringsFile(found) {
   const target = join(root, 'data', 'i18n', 'strings.ru.json');
@@ -119,26 +130,33 @@ export async function stringsFile(found) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const folder = join(root, 'data', 'i18n');
   mkdirSync(folder, { recursive: true });
-  const english = existsSync(join(folder, 'en.json')) ? JSON.parse(readFileSync(join(folder, 'en.json'), 'utf8')) : {};
-  const all = collect(english);
+  const read = (code) => (existsSync(join(folder, code + '.json')) ? JSON.parse(readFileSync(join(folder, code + '.json'), 'utf8')) : {});
+  const all = collect(read('en'));
   const { target, text } = await stringsFile(all.found);
   const list = (title, items) => items.length && console.log(`${title} (${items.length}):\n  ` + items.slice(0, 20).join('\n  '));
   list(
     't() calls that cannot be collected',
     all.problems.map((p) => `${p.file}:${p.line}: ${p.what}`),
   );
-  list('not translated', all.missing);
-  list('translations with other markers than their texts', all.broken);
+  // every language of the game has to say every text
+  let bad = all.problems.length;
+  const summary = [];
+  for (const { code } of LANGUAGES) {
+    const one = against(all.found, read(code));
+    list(`${code}: not translated`, one.missing);
+    list(`${code}: translations with other markers than their texts`, one.broken);
+    if (!process.argv.includes('--check')) list(`${code}: translations of texts that are gone`, one.stale);
+    bad += one.missing.length + one.broken.length;
+    summary.push(`${code} ${all.found.size - one.missing.length}/${all.found.size}`);
+  }
   if (process.argv.includes('--check')) {
     const fresh = existsSync(target) && readFileSync(target, 'utf8').replace(/\r\n/g, '\n') === text;
     if (!fresh) console.log('data/i18n/strings.ru.json is out of date: run `node tools/i18n/extract.mjs`');
-    process.exit(all.problems.length || all.missing.length || all.broken.length || !fresh ? 1 : 0);
+    process.exit(bad || !fresh ? 1 : 0);
   }
   writeFileSync(target, text);
   console.log(
     `${all.found.size} texts: ${all.data} in the data, ${all.found.size - all.data} more in the code ` +
-      `(${all.calls} t() calls with ${all.code} different texts); ` +
-      `${all.missing.length} not translated yet; ${all.stale.length} translations of texts that are gone`,
+      `(${all.calls} t() calls with ${all.code} different texts); translated: ${summary.join(', ')}`,
   );
-  list('translations of texts that are gone', all.stale);
 }

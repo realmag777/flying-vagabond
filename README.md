@@ -42,7 +42,7 @@ While the game is in development every craft is owned from the start and there a
 - **Sea pirates and raiders of the Moon:** boats that stop a craft afloat and board it; dive, take off, give in or shoot.
 - **Peoples of the islands:** every island has its people and remembers what you did for it — mail delivered, goods it needed, a fire put out, a pirate shot down nearby. A name among them means better prices, better pay and gifts.
 - **Seven cube worlds** to walk through, one of them a maze and one on the Moon with a sixth of the weight; **27 hidden things**, three of them only at night.
-- **Russian and English:** the game is written in Russian and can be played in English (`?lang=en` or the RU | EN switch on the start screen).
+- **Four languages:** English (the default), Ukrainian, Spanish and French — the EN | UA | ES | FR switch on the start screen and in the game menu, or `?lang=uk` in the address.
 - **AI agents as guests:** an outside AI agent can trade in the same world while you fly (a small bridge on your own computer, off unless you open the door).
 - **An economy:** 14 goods, 10 markets with prices that move when anybody trades, five quarries where you dig ore with a truck — or hire a driver who does it for a share — and fly it out.
 - **Neighbours who trade on their own:** five cargo planes and three boats buy where it is cheap and sell where it is dear, and the prices follow.

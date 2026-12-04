@@ -23,15 +23,24 @@
 //   page lives: a switch of the language stores the choice and reloads the page. That is why a
 //   table of texts at the top of a module may call t() directly.
 // - The developer panel (ui/dev-panel.js) is a tool of the developer and stays Russian.
+// - The player is offered English (the default), Ukrainian, Spanish and French. Russian, the
+//   language the texts are written in, is reached only with `?lang=ru` in the address.
 //
 // tools/i18n/extract.mjs collects every text passed to t() and checks that data/i18n/en.json has it.
 import { fill, setTranslator } from '../../game-core/src/text.js';
 
+// The languages a player can choose, in the order of the switch. `label` is what the button says.
 export const LANGUAGES = [
-  { code: 'ru', name: 'Русский' },
-  { code: 'en', name: 'English' },
+  { code: 'en', label: 'EN', name: 'English' },
+  { code: 'uk', label: 'UA', name: 'Українська' },
+  { code: 'es', label: 'ES', name: 'Español' },
+  { code: 'fr', label: 'FR', name: 'Français' },
 ];
-const SOURCE = 'ru';
+// The game starts in English unless the address or the remembered choice says otherwise.
+export const DEFAULT_LANGUAGE = 'en';
+// The language the texts are written in. It is not offered in the switch, but `?lang=ru` in the
+// address shows the game as it is written (the screenshot tools and the developer use it).
+export const SOURCE = 'ru';
 
 let current = SOURCE;
 let dictionary = {};
@@ -83,12 +92,13 @@ export function translateData(value) {
   return value;
 }
 
-// Which language to start in: `?lang=en` in the address, else what was chosen last time, else Russian.
-// search: location.search; stored: the remembered code or null.
+// Which language to start in: `?lang=uk` in the address, else what was chosen last time, else
+// English. search: location.search; stored: the remembered code or null.
 export function pickLanguage(search = '', stored = null) {
+  const offered = (code) => LANGUAGES.some((l) => l.code === code);
   const asked = new URLSearchParams(search).get('lang');
-  const code = asked || stored || SOURCE;
-  return LANGUAGES.some((l) => l.code === code) ? code : SOURCE;
+  if (asked && (offered(asked) || asked === SOURCE)) return asked;
+  return offered(stored) ? stored : DEFAULT_LANGUAGE;
 }
 
 // the rules of the game speak through the same dictionary

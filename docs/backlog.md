@@ -395,3 +395,12 @@ Everything that falls outside step 1 or is postponed goes here. Nothing from the
 - **The key help does not fit a window 900 px high** in English: the last lines are reached by scrolling the card. The Russian card was not looked at for this. Not verified.
 - **The game is now loaded by `import('./app.js')` inside one bundle**, so esbuild wraps every module in a function that runs on first use. Speed, old build against new with `compare.mjs`, three rounds: 59.0 / 55.6 / 57.7 frames a second before, 44.2 / 58.1 / 55.5 after. Two rounds are the same within the noise of this machine and one is low; more rounds were not run. Not verified.
 - **Not run after this work**: the screenshot scenarios other than `english`, and Linux with Node 22 (Docker was not started). Not verified.
+
+## After the four languages (4 Dec, tag `languages-v1`)
+
+- **Nobody who speaks Ukrainian, Spanish or French as a first language has read the game**: the translations were made and reviewed by a model. Not verified.
+- **Only 1600 x 900 was looked at**, and of each language a handful of screens; a long label on a narrower window, or in a part of the game the scenario does not open (the cube worlds, the truck, the fishing, the fight), may not fit. Not verified.
+- **A saved game keeps the names of traders in the language it was saved in.** Found, not done.
+- **The language is one for the whole game**: the developer panel stays Russian whatever is chosen. Found, not done (on purpose).
+- **Plural forms are not handled** in any language: a number is put into a sentence that was worded to read with any number. Found, not done.
+- **A player who had chosen Russian before** now gets English, because Russian is no longer among the offered languages. On purpose.

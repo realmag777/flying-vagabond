@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setLanguage, language, t, translateData, pickLanguage, LANGUAGES } from '../src/i18n.js';
+import { setLanguage, language, t, translateData, pickLanguage, LANGUAGES, DEFAULT_LANGUAGE, SOURCE } from '../src/i18n.js';
 
 test('the language of the interface: Russian as written, another language from a dictionary, values filled in', () => {
   setLanguage('ru');
@@ -31,11 +31,22 @@ test('the language of the interface: Russian as written, another language from a
   assert.equal(t('Рыба'), 'Рыба');
 });
 
-test('which language the game starts in: the address, then the remembered choice, then Russian', () => {
-  assert.ok(LANGUAGES.some((l) => l.code === 'ru') && LANGUAGES.some((l) => l.code === 'en'));
-  assert.equal(pickLanguage('', null), 'ru');
-  assert.equal(pickLanguage('?lang=en', null), 'en');
-  assert.equal(pickLanguage('?autostart&lang=en', 'ru'), 'en');
-  assert.equal(pickLanguage('', 'en'), 'en');
-  assert.equal(pickLanguage('?lang=xx', 'en'), 'ru', 'an unknown code is not a language');
+test('which language the game starts in: the address, then the remembered choice, then English', () => {
+  assert.deepEqual(
+    LANGUAGES.map((l) => l.code),
+    ['en', 'uk', 'es', 'fr'],
+    'the four languages a player is offered',
+  );
+  assert.equal(DEFAULT_LANGUAGE, 'en');
+  assert.ok(LANGUAGES.every((l) => l.name && l.label));
+  assert.equal(pickLanguage('', null), 'en');
+  assert.equal(pickLanguage('?lang=uk', null), 'uk');
+  assert.equal(pickLanguage('?autostart&lang=es', 'fr'), 'es', 'the address wins over the remembered choice');
+  assert.equal(pickLanguage('', 'fr'), 'fr');
+  assert.equal(pickLanguage('?lang=xx', 'fr'), 'fr', 'an unknown code in the address is not a language');
+  assert.equal(pickLanguage('?lang=xx', null), 'en');
+  // Russian, the language the texts are written in, is not offered and not remembered, but the address can ask for it
+  assert.ok(!LANGUAGES.some((l) => l.code === SOURCE));
+  assert.equal(pickLanguage('?lang=ru', null), 'ru');
+  assert.equal(pickLanguage('', 'ru'), 'en');
 });

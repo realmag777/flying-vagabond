@@ -12,7 +12,7 @@ const arg = (name, def) => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : process.argv.includes(`--${name}`) ? true : def;
 };
-const url = arg('url', 'http://127.0.0.1:8157/?autostart&nodev');
+const url = arg('url', 'http://127.0.0.1:8157/?autostart&nodev&lang=ru');
 const headed = arg('headed', false);
 const measureSeconds = Number(arg('seconds', 20));
 const KT = 0.514444;
