@@ -20,7 +20,7 @@ What next, by decreasing importance for Ross:
 
 How to work (the pitfalls of this project):
 
-- Work only in `D:/projects/_claude/claude-flyvagabond`. Server: `node tools/dev-server.mjs` in the background → `http://127.0.0.1:8157`.
+- Work only inside the project folder. Server: `node tools/dev-server.mjs` in the background → `http://127.0.0.1:8157`.
 - Checks: `npm test`; browser — `FV_CHROME=<chromium from ms-playwright> node tools/browser/flight-test.mjs`; screenshots — `node tools/browser/shot.mjs --scenario=views|panel|world|missions|menu|trade|quarry|hangar|fleet|kinds|towns|moon|pirates|dive`.
 - Make code edits with a script `.tmp-*.cjs` written with the Write tool (a heredoc in git-bash breaks on quotes and backticks), then delete it. Prettier reformats files: before a point replacement, look at the real text of the line.
 - A new aircraft: describe it in `tools/aircraft/derive.mjs`, run it, add it to `data/shop.json` and to `packages/client/src/app.js`.
